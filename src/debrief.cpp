@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "raid-clock.hpp"
+#include "field-guide.hpp"
 #include <cstdio>
 
 namespace dc {
@@ -66,6 +67,10 @@ void App::debrief() {
     for(int j=0;j<3;j++)ui.rect(x+j*7,32,4,18,tint);
     ui.text(x+33,33,"DEAD CURRENT    /    RAID REPORT",15,white);
     ui.text(end,33,districts[r.district].name,16,mint,1);
+    const int hunted=r.huntTotal();
+    if(hunted && button(x+(span-226)*.5f,23,226,showHunts?"H    /    INJURIES":
+        "H    /    "+to_string(hunted)+(hunted==1?" HORROR KILL":" HORROR KILLS"),showHunts,34))
+        showHunts=!showHunts;
     ui.rect(x,68,span,1,steel);
     const string outcome=ok?"EXTRACTED":r.outcome==End::Consumed?"SWALLOWED":r.outcome==End::Killed?"KILLED IN RAID":
                        r.outcome==End::TimedOut?"OUT OF TIME":"ABANDONED";
@@ -95,23 +100,50 @@ void App::debrief() {
         ui.text(x+13,544,"RAID VOICE",12,gray);
         ui.text(x+13,563,dialogue::names[r.role],20,white);
     }
-    const float rowWidth=std::min(159.f,countWidth*.24f);
-    const float col=table+rowWidth, nameX=table+15;
-    ui.rect(table,172,countWidth,39,{.091f,.151f,.17f});
-    ui.text(nameX,184,"BODY PART",13,mint);
-    ui.text(col,184,"DAMAGE TYPE",13,mint);
-    ui.text(end-14,184,"TOTAL",13,mint,1);
-    const bool systemic=r.total(zoneCount)>0;
-    const float rowH=systemic?48:54.86f;
-    for(int i=0;i<zoneCount+int(systemic);i++) {
-        float y=211+rowH*i;
-        float value=r.total(i);
-        Color tone=value>0 ? chalk:gray;
-        ui.rect(table,y,countWidth,rowH-1,paper,i%2?.77f:.96f);
-        if(value>0) ui.rect(table,y,3,rowH-1,orange,.8f);
-        ui.text(nameX,y+(rowH-18)*.5f,i==zoneCount?"Whole body":zoneNames[i],slim?14:17,tone);
-        rowDamage(ui,r,i,col,y+(rowH-46)*.5f,end-76-col);
-        ui.text(end-14,y+(rowH-19)*.5f,damageText(value),18,value?white:gray,1);
+    if(showHunts && hunted) {
+        const float w=(countWidth-10)*.5f;
+        for(int band=0;band<2;band++) {
+            float left=table+band*(w+10);
+            ui.rect(left,172,w,39,{.091f,.151f,.17f});
+            ui.text(left+13,184,"HORROR",13,mint);
+            ui.text(left+w-101,184,"RAID",13,mint,1);
+            ui.text(left+w-13,184,"LIFETIME",13,mint,1);
+        }
+        int index=0;
+        for(const auto &entry:bestiary::reports) {
+            if(entry.kind==HorrorKind::Count)continue;
+            const auto n=int(entry.kind);
+            const int kills=r.horrorKills[n];
+            const auto lifetime=std::to_string(user().horrorKills[n]);
+            float left=table+(index/7)*(w+10), y=211+(index%7)*50;
+            ui.rect(left,y,w,49,paper,kills?.99f:.63f);
+            if(kills)ui.rect(left,y,3,49,orange);
+            ui.text(left+13,y+16,entry.subject,std::min(17.f,(w-154)/ui.measure(entry.subject,1)),kills?white:gray);
+            ui.text(left+w-101,y+15,kills?to_string(kills):"-",17,kills?mint:gray,1);
+            ui.text(left+w-13,y+16,lifetime,std::min(16.f,69/ui.measure(lifetime,1)),kills?chalk:gray,1);
+            ++index;
+        }
+        const string note="Personal kills count even if you lose the raid or find no parts.";
+        ui.text(table,577,note,std::min(15.f,countWidth/ui.measure(note,1)),gray);
+    } else {
+        const float rowWidth=std::min(159.f,countWidth*.24f);
+        const float col=table+rowWidth, nameX=table+15;
+        ui.rect(table,172,countWidth,39,{.091f,.151f,.17f});
+        ui.text(nameX,184,"BODY PART",13,mint);
+        ui.text(col,184,"DAMAGE TYPE",13,mint);
+        ui.text(end-14,184,"TOTAL",13,mint,1);
+        const bool systemic=r.total(zoneCount)>0;
+        const float rowH=systemic?48:54.86f;
+        for(int i=0;i<zoneCount+int(systemic);i++) {
+            float y=211+rowH*i;
+            float value=r.total(i);
+            Color tone=value>0 ? chalk:gray;
+            ui.rect(table,y,countWidth,rowH-1,paper,i%2?.77f:.96f);
+            if(value>0) ui.rect(table,y,3,rowH-1,orange,.8f);
+            ui.text(nameX,y+(rowH-18)*.5f,i==zoneCount?"Whole body":zoneNames[i],slim?14:17,tone);
+            rowDamage(ui,r,i,col,y+(rowH-46)*.5f,end-76-col);
+            ui.text(end-14,y+(rowH-19)*.5f,damageText(value),18,value?white:gray,1);
+        }
     }
     ui.rect(x,618,span,1,steel);
     const float space=span-(span>735 && ok && b.completed?516:span>590?381:211);

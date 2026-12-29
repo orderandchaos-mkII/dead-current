@@ -85,16 +85,14 @@ void knitHat(V3 h,V3 y,V3 f,Color cloth,Color cuff,bool beanie,bool near) {
 // The face liner, crown, lenses and breather have independent attachment
 // points. Turning the head moves the stack together.
 void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Color hood,
-              bool shield,bool near,bool detail,int role,bool player) {
+              bool shield,bool near,bool detail,int role,bool player,float guardLift=0,bool removeMask=false) {
     using namespace wear;
     const bool helmet=headwear.cover==Cover::Helmet;
-    const int cap=helmet?0:look.line(Hat),lens=look.line(Goggles),mask=look.line(Mask);
+    const int cap=helmet?0:look.line(Hat),lens=look.line(Goggles);
     const auto base=palettes[(role+1)%Lines];
     const auto shell=cap?dyed(look,Hat):helmet?enamel:base.fabric;
     const auto trim=palettes[cap].trim;
-    const auto filter=mask?dyed(look,Mask):rubber;
     const auto glass=lens?dyed(look,Goggles):role==1?Color{.31f,.91f,.39f}:role==2?tape:base.glass;
-    const auto face=h+f*.137f;
     const FaceFit fit{lens};
     const bool baseMask=player && !look.choice(Goggles);
     headPart(GarmentRange::HeadCover);
@@ -244,23 +242,30 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
         const auto edge=shell*.54f;
         const V3 brow=h+y*.054f;
         const bool open=look.off(Mask);
-        const V3 chin=h-y*(open?.144f:.17f);
+        // The lower hoop pivots about the side pins. The brow rail, its
+        // spacers and the lenses stay fixed to the shell.
+        const float angle=guardLift*2.38f;
+        const float cs=std::cos(angle),sn=std::sin(angle);
+        const auto vertical=y*cs-f*sn,forward=f*cs+y*sn;
+        const auto pivot=h+y*.041f+f*.087f;
+        const auto chin=pivot-vertical*(open?.185f:.211f)-forward*.087f;
         // Wrap both rails around the widest cartridge. The lower return
         // sits under the filters, leaving the centre free for the hose.
         for(float s:{-1.f,1.f}) {
             const auto side=X*s;
-            const V3 hinge=h+side*.178f+f*.087f+y*.041f;
+            const V3 hinge=pivot+side*.178f;
             const V3 corner=brow+side*.17f+f*.103f;
-            const V3 base=chin+side*(open?.143f:.17f)+f*(open?.083f:.133f);
-            auto bar=[&](V3 a,V3 b,float half) {
-                block(between(a,b,.5f),(b-a)*(.5f*s),y*half,f*.009f,edge);
+            const V3 base=chin+side*(open?.143f:.17f)+forward*(open?.083f:.133f);
+            auto bar=[&](V3 a,V3 b,bool hinged) {
+                block(between(a,b,.5f),(b-a)*(.5f*s),hinged?vertical*.011f:y*.007f,
+                      (hinged?forward:f)*.009f,edge);
             };
             const V3 upper=brow+side*.094f+f*.185f;
-            const V3 lower=chin+side*.092f+f*(open?.129f:.202f);
-            bar(brow+f*.201f,upper,.007f);
-            bar(upper,corner,.007f);
-            if(look.choice(Mask))bar(chin+f*(open?.164f:.229f),lower,.011f);
-            bar(lower,base,.011f);
+            const V3 lower=chin+side*.092f+forward*(open?.129f:.202f);
+            bar(brow+f*.201f,upper,false);
+            bar(upper,corner,false);
+            if(look.choice(Mask))bar(chin+forward*(open?.164f:.229f),lower,true);
+            bar(lower,base,true);
             const V3 pin=hinge+side*.014f;
             wrap(pin,corner,.012f,.012f,1,edge,near,3);
             wrap(pin,base,.016f,.016f,1,edge,true,3);
@@ -268,7 +273,16 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
             if(near)mould(hinge,y,side,trim,{{.033f,.016f,.016f},{.04f,.014f,.014f}},2);
         }
     }
+    if(!removeMask)lowerMask(look,h,y,f,near,detail,player);
+}
+
+void lowerMask(const wear::Outfit &look,V3 h,V3 y,V3 f,bool near,bool detail,bool player) {
+    using namespace wear;
+    const int mask=look.line(Mask);
     if(!mask && (!player || look.off(Mask)))return;
+    const FaceFit fit{look.line(Goggles)};
+    const auto filter=mask?dyed(look,Mask):rubber;
+    const auto face=h+f*.137f;
     headPart(GarmentRange::Respirator);
     // Only the front half projects over the jaw. Return the sides into
     // the cheeks before the neck and the shell's padded ear cups.

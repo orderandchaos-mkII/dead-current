@@ -11,7 +11,7 @@ using namespace dc;
 namespace {
 constexpr Item kinds[] = {LumenShard, VesperRibbon, KiteSpark};
 bool same(const Bag &a, const Bag &b) {
-    return a == b && a.places == b.places && a.stacks == b.stacks;
+    return a == b && a.places == b.places && a.stacks == b.stacks && a.upper==b.upper;
 }
 void checkGrid(const Bag &bag) {
     CHECK(bag.validLayout());
@@ -80,15 +80,16 @@ void splitMerge(Item k) {
     checkGrid(bag);
 }
 
-void mixed() {
+void mixedRun(bool samples) {
     Bag bag{};
     int units = 0;
     for (int i = 0; i < Count; ++i) {
+        if(samples ? (!specimen(i) && !isStackable(i) && i!=Hauler && i!=Torch) : i>=ChoirLarynx)continue;
         bag[i] = isStackable(i) ? 3 : 1;
         units += bag[i];
     }
     CHECK(bag.arrange() && bag.slots() == units);
-    for (int i = 0; i < Count; ++i) CHECK(bag.owner(bag.anchor(i)) == i);
+    for (int i = 0; i < Count; ++i) if(bag[i])CHECK(bag.owner(bag.anchor(i)) == i);
     checkGrid(bag);
     bag[LumenShard] = 49;
     bag[VesperRibbon] = 0;
@@ -102,6 +103,8 @@ void mixed() {
     CHECK(!bag.place(Torch, bag.anchor(KiteSpark), false) && same(bag, before));
     checkGrid(bag);
 }
+
+void mixed() { mixedRun(false); mixedRun(true); }
 
 void capacity(Item k) {
     Bag bag{};
@@ -130,7 +133,7 @@ void rolledLoot(Item k) {
     CHECK(bag.arrange() && bag.stackCount(k) == 2);
     CHECK(bag.unitsAt(storeSize - 1) == cap && bag.unitsAt(0) == 1);
     CHECK(bag.stackAt(0) == k && bag.anchor(k) == 0);
-    CHECK(bag.stacks[0] == ((int(k) << 8) | 1));
+    CHECK(bag.stacks[0] == (((int(k)&127) << 8) | 1) && (bag.upper[0]&1)==(int(k)>>7));
     CHECK(bag.take(k) && bag.stackCount(k) == 1 && bag.anchor(k) == storeSize - 1);
     CHECK(bag.moveStack(k, 1, storeSize - 1, 6));
     auto split = bag;

@@ -198,7 +198,7 @@ void Game::pulse(int id) {
     auto &shooter=a[id];
     const auto &kit=b.kit();
     if(switchboard.carried(id,time) || b.cd>0 || b.reload>0 || b.holstered ||
-       shooter.swing.frame || shooter.vault.active() || !isFrame(kit.frame))return;
+       shooter.heave || shooter.swing.frame || shooter.vault.active() || !isFrame(kit.frame))return;
     if(!b.gear.arms[b.gear.active].drawShot())return;
     b.cd=kit.cycleTicks()*tick;
     b.shotAge=0;

@@ -59,7 +59,7 @@ You can preview locked pieces. **Remove locked** restores the saved choice in th
 
 Use the same game revision on every computer in a shared raid. The motion and storage packets now carry the active appearance and equipped model variants.
 
-The native multiplayer host saves the wardrobe separately from the guest's session equipment. The client remembers a [guest key](src/wardrobe-save.hpp) for the resolved server address and port. Reconnect from the same local profile to that host to retrieve the wardrobe. Another simultaneous client with the same key has a temporary wardrobe. Changing hosts, losing the key or removing the host save breaks that association. Solo, browser and multiplayer profiles are separate.
+The native multiplayer host saves the wardrobe, [personal Horror kills, tolerance and residual scent](HUNTS.md) separately from the guest's session equipment. The client remembers a [guest key](src/wardrobe-save.hpp) for the resolved server address and port. Reconnect from the same local profile to that host to recover those records. The stash, purchased shelves and trader jobs reset on disconnect. Another simultaneous client with the same key has a temporary profile. Changing hosts, losing the key or removing the host save breaks that association. Solo, browser and multiplayer profiles are separate.
 
 ## Adding content
 

@@ -2,8 +2,8 @@
 #include "health.hpp"
 
 namespace dc {
-// Only the kind of injury and loss are retained. No attacker names, gear
-// data, coordinates or damage avoided by armour in the after-action record.
+// Only injuries and the owner’s species counts reach the after-action
+// record. No attacker names, gear data or coordinates.
 enum class Harm : uint8_t { Shard, Ribbon, Spark, Blow, Lash, Bite, Energy, Bile,
                            Venom, Fall, Light, Heavy, Exhaustion, Cinder, Lace, Wisp, Song, Fist, Grip, Stock, Strain, Portal, Count };
 inline constexpr const char *harmNames[]={
@@ -16,6 +16,13 @@ enum class End : uint8_t { Live, Extracted, Killed, TimedOut, Abandoned, Consume
 struct Report {
     // Row seven is reserved for whole-body loss (depletion, unlocated venom).
     std::array<std::array<float,harmCount>,zoneCount+1> loss{};
+    // Only lethal contributions by the owner. A looted item proves no kill.
+    std::array<uint16_t,huntKinds> horrorKills{};
+    int huntTotal() const {
+        int total=0;
+        for(auto kills:horrorKills)total+=kills;
+        return total;
+    }
     int started=0, duration=0;
     int credits=0; // Total carried on exit, including cash that stayed packed.
     End outcome=End::Live;

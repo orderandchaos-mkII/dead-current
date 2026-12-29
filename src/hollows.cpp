@@ -492,7 +492,7 @@ void Game::hazards() {
             }
         } else if (target>=0) {
             if (shot.kind==Venin) {
-                if (target<clients) {
+                if (target<clients && !p[target].diet.has(Benefit::Purge)) {
                     p[target].venom=3300;
                     emit(Sound::Poisoned,target,a[target].pos,.94f);
                 }

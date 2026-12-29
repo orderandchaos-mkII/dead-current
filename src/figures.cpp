@@ -1135,10 +1135,66 @@ struct Figure {
 #include "wardrobe-draw.inc"
 #include "field-kit.inc"
 #include "raider-face.inc"
+
+    void valveGrille(V3 valve,V3 sight,V3 crown,bool patrol,bool near,bool detail) {
+        headPart(GarmentRange::Respirator);
+        wrap(valve-sight*.074f,valve+sight*.042f,patrol?.071f:.045f,.046f,1,rubber,detail,3);
+        if(near)for(int i=-2;i<=2;i++)
+            patch(valve+sight*.044f+X*(.013f*i),X*.003f,crown*.026f,canvas);
+    }
+
+    // Build the equipped seal, cartridge and valve in their own frame. The
+    // same geometry and dyes travel with the hand in both projections.
+    void releasedMask(const wear::Outfit &style,const WeaponJoint &joint,
+                      bool helmet,bool near,bool detail) {
+        const auto first=out.data.size();
+        const V3 h{0,.102f,-.137f};
+        const int original=style.original(wear::Mask);
+        if(original)rainMask(h,Z,Y,original==2,false,true,near,detail,false);
+        lowerMask(style,h,Y,Z,near,detail,true);
+        if(!style.choice(wear::Mask))
+            valveGrille(Z*(helmet?.007f:-.007f),Z,Y,false,near,detail);
+        if(near) {
+            // The inside is visible to the wearer. Seat a rubber gasket,
+            // perforated backing and two strap buckles against the liner.
+            const V3 rear{0,-.002f,-.103f};
+            mould(rear,X,Z*-1,tar,{{-.018f,.096f,.034f},{.002f,.1f,.039f},
+                  {.011f,.093f,.037f},{.012f,.081f,.029f,0,0,0,1.83f}},2,rim);
+            mould(rear,X,Z*-1,rubber,{{.012f,.038f,.024f},{.016f,.035f,.022f}},2);
+            for(int k=-2;k<=2;++k)
+                patch(rear-Z*.017f+X*(k*.011f),X*.0028f,Y*(.016f-.002f*std::abs(k)),tar);
+            for(float s:{-1.f,1.f}) {
+                const V3 latch=rear+X*(s*.1f)+Y*.008f;
+                block(latch,X*.011f,Y*.026f,Z*.009f,steel);
+                block(latch-Z*.011f,X*.008f,Y*.013f,Z*.004f,canvas);
+            }
+        }
+        for(auto i=first;i<out.data.size();++i) {
+            auto &v=out.data[i];
+            v.paint=v.p;
+            v.p=joint.at(v.p);
+            v.n=joint.turn(v.n);
+        }
+    }
 };
 } // namespace
 
-void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon,const ActorRig *rig,bool legsOnly,bool fitting,vector<GarmentRange> *seams) {
+void maskPose::firstPerson(Renderer &r,const wear::Outfit &style,bool helmet,const WeaponJoint &joint,float release) {
+    Figure g{r};
+    g.releasedMask(style,joint,helmet,true,true);
+    if(!style.choice(wear::Mask) && style.choice(wear::Accessory)==wear::Radio) {
+        const auto socket=joint.at({0,0,helmet?.035f:.021f});
+        auto p=socket;
+        for(int i=1;i<=9;++i) {
+            const float t=i/9.f;
+            const auto q=socket+joint.z*(.079f*t)+V3{-.036f*release,-.52f,-.104f}*(t*t);
+            g.wrap(p,q,.022f,.023f,1,i%2?rubber:tar,true,3);
+            p=q;
+        }
+    }
+}
+
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon,const ActorRig *rig,bool legsOnly,bool fitting,vector<GarmentRange> *seams,const WorldState *scene) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1165,6 +1221,10 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
                lit = (a.look & 8) && !(weapon && weapon->railTorch);
     HumanPose pose(a,time,near,struggle*kicking,flinch,rig);
+#ifndef DC_BIND_OUTFITS
+    if(scene && pose.heave.release>0)
+        maskPose::clearance(pose.filter,a,pose.bodyYaw(a,rig),*scene,pose.heave.release);
+#endif
     const wear::Sleeves sleeves{style,issued};
     const int cut=sleeves.cut;
     pose.fitting=fitting;
@@ -1593,9 +1653,11 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             g.wrap(elbow, shoulder, .093f, .106f, 1, coat, near, 2);
         const bool prosthesis=side>0 && (player?armDetail==wear::Prosthesis:!cut && keeper);
         DC_ZONE(Sleeve, side);
+        const bool supporting=side<0 && near && pose.heave.masked && pose.heave.reach>0;
+        const bool fittedHand=pose.gloved || supporting;
         if (player && near)
-            wear::garmentSleeve(*this,sleeves,pose.gloved?glove:between(elbow,glove,.81f),elbow,
-                                pose.gloved?.051f:.073f,.097f,side);
+            wear::garmentSleeve(*this,sleeves,fittedHand?glove:between(elbow,glove,.81f),elbow,
+                                fittedHand?.051f:.073f,.097f,side);
         else
             g.wrap(elbow, glove, .097f, .066f, 1, prosthesis ? brass : coat * .76f, near, detail ? 1 : 3);
         DC_ZONE(Upper, side);
@@ -1649,7 +1711,11 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
 #endif
         }
 #ifndef DC_BIND_OUTFITS
-        if(!pose.gloved && (detail || armed))
+        if(!pose.gloved && supporting) {
+            auto grip=pose.filter;
+            grip.origin=grip.origin+(glove-pose.bracingWrist());
+            maskPose::emptyHand(*this,grip,pose.heave.grasp);
+        } else if(!pose.gloved && (detail || armed))
             g.wrap(between(elbow, glove, .76f), glove + aim * .046f, .077f, .068f, 1, rubber, near, 2);
 #endif
     }
@@ -1704,6 +1770,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const V3 crown = cross(sight, X);
     const float radius = patrol ? .156f : helmet ? .144f : .13f;
     const V3 mask = head + sight * radius;
+    const bool removed=pose.heave.masked && pose.heave.release>0;
     const size_t collarBegin=data.size();
     const int collar=player?style.choice(wear::Collar):issued;
     const auto colour=collar==4?berry:collar==3?navy:collar==2 || constable?teal*.65f:
@@ -1741,6 +1808,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     if(!patrol && headwear.folded())
         g.foldedHood(neck,up,front,lining,pack || a.faction==scavFaction,near);
     const size_t headBegin=data.size();
+    size_t detachedBegin=0,detachedEnd=0;
     const float headYaw=(cautious ? creep.scan : 0.f) + pose.headYawDelta;
     const bool swivelHead=std::abs(headYaw)>1e-4f;
     const float cs=std::cos(headYaw), sn=std::sin(headYaw);
@@ -1750,7 +1818,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         // Compress the scarf under the moving chin. Keep the folds behind
         // the jaw upright, even when the wearer is looking down.
         const auto axis=swivel(crown),forward=swivel(sight);
-        const float depth=a.fit.shield()?.19f:style.off(wear::Mask)?.126f:.158f;
+        const float depth=a.fit.shield()?.19f:style.off(wear::Mask)?.126f:.158f-.032f*pose.heave.release;
         for(size_t i=collarBegin;i<headBegin;++i) {
             auto &p=data[i].p;
             const V3 d=p-head;
@@ -1767,13 +1835,15 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         if(player) {
             const bool covered=headwear.cover!=wear::Cover::Bare;
             const auto faceBegin=data.size();
-            g.features(head,crown,sight,style,covered,near,detail,time);
+            auto faceStyle=style;
+            if(removed)faceStyle.set(wear::Mask,wear::Off);
+            g.features(head,crown,sight,faceStyle,covered,near,detail,time,pose.heave.gape);
             for(size_t i=faceBegin;i<data.size();++i)
                 if(data[i].material==0)data[i].material=110; // skin and facial ink, scene.frag
             g.hairStyle(head,crown,sight,style,headwear.cover,near,detail);
             if(style.choice(wear::Hair)==4 && headwear.cover!=wear::Cover::Hood)
                 g.braid(head-sight*.109f,crown,neck,up,front,Figure::hairTone[4],detail,near);
-            const int eyes=style.original(wear::Goggles),mouth=style.original(wear::Mask);
+            const int eyes=style.original(wear::Goggles),mouth=faceStyle.original(wear::Mask);
             for(int i=1;i<=2;++i)if(eyes==i || mouth==i)
                 g.rainMask(head,sight,crown,i==2,eyes==i,mouth==i,near,detail,false);
             if(eyes>=3) {
@@ -1795,7 +1865,12 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             g.rainMask(head,sight,crown,mire,!style.line(wear::Goggles),!style.line(wear::Mask),near,detail);
         DC_ZONE(Head, 0);
         g.headgear(style,head,crown,sight,headwear,lining,a.fit.shield(),near,detail,
-                   player?style.original(wear::Goggles):a.raider(),player);
+                   player?style.original(wear::Goggles):a.raider(),player,pose.heave.guardLift,removed);
+        if(removed) {
+            detachedBegin=data.size();
+            g.releasedMask(style,pose.filter,helmet,near,detail);
+            detachedEnd=data.size();
+        }
         const bool originalCollar=!player && (keeper || climber) && headwear.cover==wear::Cover::Bare &&
                                   !style.line(wear::Mask) && !style.line(wear::Goggles);
         if (detail && originalCollar) {
@@ -1868,22 +1943,19 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
 
     DC_ZONE(Head, 0);
     size_t hoseBegin=data.size();
-    if ((near && patrol) || (player && !style.choice(wear::Mask))) {
+    if ((near && patrol) || (player && !removed && !style.choice(wear::Mask))) {
         const V3 valve=mask-crown*(patrol?.086f:.102f);
-        if (!warden) {
-            g.headPart(GarmentRange::Respirator);
-            g.wrap(valve-sight*.074f,valve+sight*.042f,patrol?.071f:.045f,.046f,1,rubber,detail,3);
-            if(near)for (int i = -2; i <= 2; i++)
-                g.patch(valve + sight * .044f + X * (.013f * i), X * .003f, crown * .026f, canvas);
-        }
+        if(!warden)g.valveGrille(valve,sight,crown,patrol,near,detail);
         hoseBegin=data.size();
     }
     if(near && (patrol || (player && !style.choice(wear::Mask) && extra==wear::Radio))) {
         const V3 valve=mask-crown*(patrol?.086f:.102f);
         V3 outlet = warden ? head + X * .138f : valve + sight * .028f;
-        if (swivelHead) outlet=turnHead(outlet);
+        if(removed)outlet=pose.filter.at({0,0,helmet?.035f:.021f});
+        else if (swivelHead) outlet=turnHead(outlet);
         const V3 plug = warden ? neck + X * .213f + front * .103f : radio + front * (player?.047f:.022f);
-        const V3 loop = warden ? head + X * .415f + sight * .132f : neck + X * -.094f + Z * .386f;
+        const V3 slack=V3{-.194f,crawl?-.05f:-.247f,.042f}*pose.heave.aside;
+        const V3 loop = warden ? head + X * .415f + sight * .132f : neck + X * -.094f + Z * .386f + slack;
         V3 point = outlet;
         constexpr int segments = 7;
         const float hose = warden ? .043f : .023f;
@@ -1945,7 +2017,8 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     };
     for (auto i = start; i < data.size(); ++i) {
         auto &v = data[i];
-        v.paint = v.p;
+        // The released mask already carries its own surface coordinates.
+        if(i<detachedBegin || i>=detachedEnd)v.paint=v.p;
         if (swivelHead && i>=headBegin && (i<hoseBegin || i>=hoseEnd)) {
             // Rotate the entire mask as a rigid object. The hose was
             // rebuilt between its moving socket and fixed chest joint.

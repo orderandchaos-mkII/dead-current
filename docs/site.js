@@ -382,6 +382,19 @@
     const [subject,title,source,first,second,third,hint]=data.reports[i];
     $('#transcript').replaceChildren(node('span',source,'field-label'),node('h3',title),
       node('p',first),node('p',second),node('p',third),node('div',hint,'note'));
+    const finds=node('div',null,'finds');
+    const parts=data.items.filter(it=>data.harvest.parts[it.id]?.report===i);
+    if(parts.length){
+      finds.append(node('span','Possible salvage  /  May be empty','field-label'));
+      for(const part of parts){
+        const button=control('',()=>openCatalogue(part));
+        const info=data.harvest.parts[part.id];
+        button.append(picture('items/'+part.key.toLowerCase()),node('strong',part.name),
+          node('small',info.effect+' · '+info.seconds+'s'),icon('arrow'));
+        finds.append(button);
+      }
+    }else finds.append(node('span','Retreats underwater  /  No salvage','field-label'));
+    $('#transcript').append(finds);
     turntable('#transcript',plates[i]);
     $('#drawing').dataset.shot='art'+i;
     $('#drawing img').src='media/figures/'+plates[i]+'.webp';
@@ -623,6 +636,17 @@
       : item.description+(item.bench?' · Safehouse workbench':item.slot>=0?' · Field fit':'');
     detail.replaceChildren(sprite(item.key),node('div',item.group,'tag'),node('h3',item.name),
       node('p',info),node('div',item.width+' × '+item.height+'   /   '+weight+'   /   Stack '+item.stack,'micro'));
+    const dose=data.harvest.parts[item.id];
+    if(dose){
+      const {start,floor,delay,interval}=data.harvest;
+      const use=node('div',null,'ingest');
+      const origin=data.reports[dose.report]?.[0]||'Shared salvage or hidden cache';
+      use.append(node('div',origin+'  /  '+dose.effect+'  ·  '+dose.seconds+'s','tag'),
+        node('p',dose.use+'.'),
+        node('p','Eat in raid. Rejection costs the part and cancels its effect. Risk drops one point every '+interval+' attempts, from '+start+'% to '+floor+'%.'),
+        node('p','Kept doses draw Horrors by scent after about '+delay+' seconds. The trace can last into later raids.'));
+      detail.append(use);
+    }
     for(const source of [item.shop,item.recipe])if(source){
       const extra=node('div',null,'cash-links');
       const label=source.vendor?source.vendor+' · Level '+source.level:source.tool;
@@ -647,11 +671,19 @@
     }
     detail.scrollTop=0;
   }
-  function catalogue() {
+  function specimenTerms(it) {
+    const dose=data.harvest.parts[it.id];
+    return dose?[data.reports[dose.report]?.[0],dose.effect,dose.use]:[];
+  }
+  function catalogue(selected) {
     const group=$('#category').value, term=$('#query').value.trim().toLowerCase();
     const cash=/^(cr|cash|tills?|cash box(?:es)?)$/.test(term);
     const results=items.filter(it=>(!group || group===it.group) &&
-       (cash ? it.key==='Credits' : [it.group,it.description,it.name,it.shop?.vendor,it.recipe?.tool,jobsByCode.get(it.shop?.job)?.name,jobsByCode.get(it.recipe?.job)?.name].join(' ').toLowerCase().includes(term)));
+       (cash ? it.key==='Credits' : [it.group,it.description,it.name,...specimenTerms(it),it.shop?.vendor,it.recipe?.tool,jobsByCode.get(it.shop?.job)?.name,jobsByCode.get(it.recipe?.job)?.name].join(' ').toLowerCase().includes(term)));
+    if(group==='SPECIMENS'){
+      const rank=it=>{const n=data.harvest.parts[it.id].report;return n<0?Infinity:n;};
+      results.sort((a,b)=>rank(a)-rank(b));
+    }
     // A weapon's full name should open its own card before compatible parts.
     if(term)results.sort((a,b)=>Number(b.name.toLowerCase()===term)-Number(a.name.toLowerCase()===term));
     const cards=results.map((item,i)=>{
@@ -663,14 +695,17 @@
     $('#items').replaceChildren(...cards);
     $('#items').scrollTop=0;
     if(!cards.length) $('#items').append(node('p','No matches. Try another item or category.'));
-    details(results[0],0);
+    const index=Math.max(0,results.indexOf(selected));
+    details(results[index],index);
   }
-  $('#open-loot').onclick=()=>{
-    $('#query').value='';
-    $('#category').value='';
-    catalogue();
+  function openCatalogue(part) {
+    $('#query').value=part?data.reports[data.harvest.parts[part.id].report][0]:'';
+    $('#category').value=part?'SPECIMENS':'';
+    catalogue(part);
     show($('#loot'));
-    $('#query').focus({preventScroll:true});
-  };
-  $('#query').oninput=$('#category').onchange=catalogue;
+    const target=part?$('#items button[aria-pressed="true"]'):$('#query');
+    target.focus({preventScroll:true});
+  }
+  $('#open-loot').onclick=()=>openCatalogue();
+  $('#query').oninput=$('#category').onchange=()=>catalogue();
 })();

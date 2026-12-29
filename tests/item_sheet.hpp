@@ -11,7 +11,7 @@ inline void itemSheet(Ui &ui, const string &folder) {
     constexpr float left = 54, right = width - left, gap = 10, gutter = 30;
     constexpr Color paper{.95f,.93f,.84f}, dark{.032f,.042f,.073f}, label{.071f,.104f,.13f};
     constexpr Item rows[][2] = {
-        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, HaloEye}, {RelaySlip, None}
+        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, None}, {HaloEye, None}, {RelaySlip, None}
     };
     array<vector<Item>, groupCount> groups;
     for (int n = 0; n < Count; n++) {
@@ -26,6 +26,15 @@ inline void itemSheet(Ui &ui, const string &folder) {
     weapons.assign(frames.begin(),frames.end());
     for (Item family:{Lumen,Vesper,Kite,Breaker})
         for (auto ammo:ammoTypes(family)) weapons.push_back(ammo);
+    // Catalogue IDs stay stable for saves. Present the two potential finds
+    // from one kill together and leave the shared bonus at the end.
+    auto &salvage=groups[itemGroup(HaloEye)];
+    salvage.clear();
+    for(auto &s:salvageTable) {
+        salvage.push_back(s.common);
+        salvage.push_back(s.uncommon);
+    }
+    salvage.push_back(NerveWhorl);
     auto bands=[&](int group) {
         const int page=group==itemGroup(Lumen) ? frameCount : 12;
         return (int(groups[group].size())+page-1)/page;
@@ -66,7 +75,7 @@ inline void itemSheet(Ui &ui, const string &folder) {
         v.x += 2 * (114 - (1-v.y)*height*.5f)*.115f / width;
     }
     ui.text(right, 69, std::to_string(Count) + " ITEMS     /     " + std::to_string(groupCount) +
-            " TYPES     /     " + std::to_string(int(maxLoad)) + " KG LIMIT", 23, white, 1);
+            " TYPES     /     " + std::to_string(int(maxLoad)) + " KG BASE LIMIT", 23, white, 1);
     ui.text(right, 102, "WIDTH x HEIGHT IN CELLS     /     MAX STACK     /     WEIGHT PER ITEM", 16, gray, 1);
 
     array<bool, Count> drawn{};

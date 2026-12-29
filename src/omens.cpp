@@ -62,7 +62,7 @@ void offer(Game &g,int id) {
     Vec altar=Haunting::choir(world(g.bits).rooms[0]);
     g.emit(Sound::Note,-1,altar,.93f,2);
     Loot gift{altar,2};
-    gift.bag[NerveWhorl]=2;
+    if(g.roll()<.4f)gift.bag[NerveWhorl]=1;
     gift.bag[Pearl]=1;
     constexpr Item rare[]{Carapace,NightGlass,Oracle,Hauler};
     gift.bag[rare[draw(g.raidSeed+801)%4]]=1;

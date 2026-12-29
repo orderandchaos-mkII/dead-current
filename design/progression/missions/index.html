@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Fieldwork · Dead Current mission studies</title>
+  <link rel="stylesheet" href="board.css">
+  <script defer src="../../../docs/catalogue.js"></script>
+  <script defer src="../../../docs/atlas/contracts.js"></script>
+  <script defer src="../../../docs/atlas/data-H.js"></script>
+  <script defer src="../../../docs/atlas/data-P.js"></script>
+  <script defer src="census.js"></script>
+  <script defer src="briefs.js"></script>
+  <script defer src="model.js"></script>
+  <script defer src="board.js"></script>
+</head>
+<body>
+  <header>
+    <div class="mast">
+      <span class="badge">Dead Current</span>
+      <span>Design study &nbsp;/&nbsp; 01</span>
+      <a href="RESEARCH.md">Research notes ↗</a>
+    </div>
+    <div class="brand"><h1>FIELDWORK<span>.</span></h1>
+      <p>Proposed missions for Highcross and Blackpine Works.<br><a href="../CONTRACTS.md">The playable campaign has 30 jobs ↗</a></p>
+    </div>
+    <nav aria-label="Studies">
+      <button data-page="briefs" aria-pressed="true">Briefs <small>72</small></button>
+      <button data-page="hunts">Hunt book <small>14</small></button>
+      <button data-page="lab">Balance lab</button>
+    </nav>
+  </header>
+  <main>
+    <noscript>Enable JavaScript to explore the briefs. The research and design notes also work without it.</noscript>
+    <section id="briefs" aria-label="Contract proposals">
+      <form id="filters" autocomplete="off">
+        <label>Find a brief<input id="query" type="search" placeholder="Hollow, district, room…"></label>
+        <label>Trader<select id="trader"><option value="">All traders</option></select></label>
+        <label>District<select id="district"><option value="">All districts</option><option value="H">Highcross</option><option value="P">Blackpine Works</option><option value="both">Cross-district</option></select></label>
+        <label>Mission type<select id="family"><option value="">All 18 types</option></select></label>
+        <label>Credit<select id="proof"><option value="">Any evidence</option></select></label>
+        <button type="reset">Reset</button>
+      </form>
+      <div class="layout">
+        <div class="panel list">
+          <div class="rail"><span id="matches" aria-live="polite"></span><button id="first" aria-pressed="false">Pilot 12</button></div>
+          <div class="scroll" id="jobs" role="group" aria-label="Matching proposals"></div>
+        </div>
+        <article id="brief" tabindex="-1"></article>
+      </div>
+    </section>
+    <section id="hunts" hidden aria-label="Horror records and leads">
+      <p class="intro">The pairs and drop chances come from the game. The field leads are proposals. The Undertide retreats and has no kill entry.</p>
+      <div class="layout">
+        <div class="panel list">
+          <div class="rail"><span>Killable types</span><a href="../../../HUNTS.md">Rules ↗</a></div>
+          <div class="scroll" id="forms" role="group" aria-label="Species"></div>
+        </div>
+        <article id="target" tabindex="-1"></article>
+      </div>
+    </section>
+    <section id="lab" hidden aria-label="Balance calculator">
+      <div class="intro">Change the encounter assumptions to see how long a specimen request could take. These are modelled odds, separate from measured openings.</div>
+      <div class="layout">
+        <form id="assumptions" class="panel">
+          <label>Creature<select id="species"></select></label>
+          <label>District<select id="area"><option value="H">Highcross</option><option value="P">Blackpine Works</option></select></label>
+          <label>Raids <output id="raidsVal"></output><input type="range" id="raids" min="1" max="60" value="8"></label>
+          <label>Quantity required <output id="neededVal"></output><input type="range" id="needed" min="1" max="6" value="1"></label>
+          <label>Find and kill if present <output id="huntVal"></output><input type="range" id="hunt" min="0" max="100" value="60"></label>
+          <label>Get the sample home <output id="surviveVal"></output><input type="range" id="survive" min="0" max="100" value="65"></label>
+          <label id="triggerRow">Trigger if eligible <output id="triggerVal"></output><input type="range" id="trigger" min="0" max="100" value="50"></label>
+          <button type="reset">Reset assumptions</button>
+        </form>
+        <article id="probability" aria-live="polite"></article>
+      </div>
+      <div class="tolerance panel">
+        <div><span class="eyebrow">In the game &nbsp;/&nbsp; Tolerance</span><h2 id="riskLabel"></h2></div>
+        <label>Previous attempts <output id="attemptsVal"></output><input type="range" id="attempts" min="0" max="75" value="0"></label>
+        <p>One point off every three doses, down to 3%. Rejection costs that part, cancels the new effect and leaves existing effects alone.</p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Read-only study &nbsp; / &nbsp; Does not touch saves</span><a href="README.md">How to test the pilot ↗</a></footer>
+</body>
+</html>

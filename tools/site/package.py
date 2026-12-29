@@ -79,7 +79,7 @@ def verify():
              'data/blackpine.bin.gz','data/blackpine-art.bin.gz','data/blackpine-map.bin.gz',
              'data/highcross-paths.bin.gz','data/blackpine-paths.bin.gz',
              'data/ambience.dca','data/weather.dca',
-             'data/window.dca','data/tin.dca','data/interiors.bin.gz','data/litter.bin.gz',
+             'data/window.dca','data/tin.dca','data/retch.dca','data/interiors.bin.gz','data/litter.bin.gz',
              'data/dialogue.dcv','data/patrol.dcv','data/telephone.dcl'} <= set(assets),'Missing game files')
     require(not any(re.match(r'data/(?:switchyard|breakwater|meridian|kestrel|silt)[.-]',a)
                     for a in assets),'Retired district in manifest')

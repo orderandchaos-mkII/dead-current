@@ -38,7 +38,7 @@ Within 2.76 m the Operator, Listener, Hart, ticket collector and Negative can ch
 
 Every visitor starts at 255 health. Most hits are reduced by the species multiplier. The Porter takes 0.15 times ordinary damage, increasing to 0.34 at his face during the attack. The Bell's face takes 1.16 times base damage against 0.51 on its shell. The Negative's lens takes 1.62 during preparation against 0.74 at rest. The ox's chest takes 1.43 from 10% to just under 71% of recovery against 0.37 normally. The shot solver samples the pose at the tick of the shot, including which opening was visible.
 
-**Remains.** The Operator and Hart leave nerve whorls. The Listener and Bell leave split jaws. The Porter, ticket collector and Negative leave eyes. The Moth leaves a gall bladder, the ox sump mucus. There is an independent 8% chance of another whorl. The Porter also carries four real pieces of luggage. They are separate from the body trophy.
+**Remains.** Each of the nine visitors has [two species parts](HUNTS.md#possible-salvage). The host rolls independently for the first at 65%, the second at 28% and a shared Nerve whorl at 10%. Both exclusive parts can survive the kill. The chance of no salvageable tissue is 22.68%. The Porter's luggage falls separately. A personal kill counts even on an empty body or a lost raid.
 
 ## The Kiln Ox
 

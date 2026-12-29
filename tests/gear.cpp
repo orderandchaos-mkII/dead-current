@@ -29,25 +29,29 @@ static string save(const Profile &u) {
     return out.str();
 }
 static void catalogue() {
-    Bag stash{};
+    // The catalogue has outgrown a single store. Exercise dense mixed
+    // layouts and a full second set of specimens, including IDs > 127.
+    Bag stash{},research{};
+    int stock=0, samples=0;
     for (int i=0; i<Count; i++) {
         Item k=Item(i);
         auto size=footprint(k), turn=footprint(k,true);
         REQUIRE(size.w>0 && size.h>0 && size.w==turn.h && size.h==turn.w);
         REQUIRE(items[i].kg>0 && *items[i].name && *items[i].desc);
-        REQUIRE(stash.add(k,isStackable(k) || k==Cable ? 3 : 1));
+        const int units=isStackable(k) || k==Cable ? 3 : 1;
+        REQUIRE((specimen(k)?research:stash).add(k,units));
+        (specimen(k)?samples:stock)+=units;
     }
-    REQUIRE(stash.arrange() && stash.validLayout());
-    int expected=0;
-    for(int i=0;i<Count;i++) expected+=isStackable(i) || i==Cable ? 3 : 1;
-    REQUIRE(stash.rows()<=storeRows && stash.slots()==expected);
+    REQUIRE(stash.arrange() && stash.validLayout() && stash.rows()<=storeRows && stash.slots()==stock);
+    REQUIRE(research.arrange() && research.validLayout() && research.rows()<=storeRows && research.slots()==samples);
     for(int i=0;i<Count;i++){
         Item k = Item(i);
-        REQUIRE(stash.places[k]);
-        auto size=footprint(k,stash.turned(k));
+        const auto &bag=specimen(k)?research:stash;
+        REQUIRE(bag.places[k]);
+        auto size=footprint(k,bag.turned(k));
         for(int y=0;y<size.h;y++)
             for(int x=0;x<size.w;x++)
-                REQUIRE(stash.owner(stash.anchor(k)+x+y*storeWidth)==i);
+                REQUIRE(bag.owner(bag.anchor(k)+x+y*storeWidth)==i);
     }
     REQUIRE(!stash.place(Lumen,storeSize-1,false));
     REQUIRE(!stash.place(Motor,stash.anchor(Recording),false));
@@ -1545,12 +1549,13 @@ static void tradingControls() {
     REQUIRE(app.game.orders.size()==1 && app.game.orders.front().item==Survey && u.stash[Survey]==1);
     intact();
 }
-static void conservation(){
+static void conservationRun(bool samples){
     Game g;
     auto &u=g.user[0];
-    // Carry every permanent kind without exceeding the 256-square stash.
+    // Cover the whole catalogue across two dense layouts.
     for(int i=0;i<permanentItems;i++){
         const Item k=permanentItem(i);
+        if(samples ? (!specimen(k) && !isStackable(k) && !isPack(k) && !isFrame(k)) : k>=ChoirLarynx)continue;
         u.stash[k]=isStackable(k) ? 4 : isArmour(k) ? 2 : 1;
     }
     REQUIRE(u.stash.arrange(true));
@@ -1602,6 +1607,7 @@ static void conservation(){
     REQUIRE(commits>1000);
     std::cout<<commits<<" valid transfers in 9000 attempts, all items conserved\n";
 }
+static void conservation(){conservationRun(false);conservationRun(true);}
 static void invalidInput(){
     Game g;
     auto previous=save(g.user[0]);

@@ -123,7 +123,9 @@ Options choices(App &app) {
                                   (!arm.accepts(k) || arm.reloadRoom()>0);}))
         list.add(Choice::Load,"Load","ALT");
     if (worn && s.index<Head && g.active!=s.index) list.add(Choice::Select,"Draw");
-    if (app.alive && usable(k) && s.place==P::Cell) list.add(Choice::Use,"Use");
+    if (app.alive && usable(k) && s.place==P::Cell &&
+        (!specimen(k) || !app.pack().diet.blockedFor(doseFor(k).benefit)))
+        list.add(Choice::Use,specimen(k) ? "Eat / "+to_string(app.user().tolerance.risk())+"% rejection" : "Use");
     if (!fixed && !direct && s!=app.bagTrail.back().host) {
         const auto target=app.bagTrail.back().grid;
         bool inside=target.place==P::Cell ?
@@ -245,7 +247,7 @@ void drawPopup(App &app) {
         float kg=holdsItems(k) ? app.bagWeight(s) : item.kg*v.panelUnits+kit.extraWeight();
         const string weight=k==Credits ? decimal(kg*1000)+" G" : decimal(kg)+" KG";
         caption(ui,x+379,p.y+216,to_string(size.w)+" x "+to_string(size.h)+"    /    "+weight,179,14,white,1);
-        caption(ui,x,p.y+242,item.desc,379,15,white);
+        if(!specimen(k))caption(ui,x,p.y+242,item.desc,379,15,white);
         string stats,second;
         if (kit.frame!=None) {
             auto pulse=kit.pulse();
@@ -273,6 +275,17 @@ void drawPopup(App &app) {
             const bool fixed=requiresBench(k) || (app.alive && app.equipment().lockedMount(s));
             stats=fixed?"SAFEHOUSE WORKBENCH":"FIELD FIT";
             second=fixed?"Fit or remove at the safehouse.":"Can be fitted and removed in a raid.";
+        } else if (specimen(k)) {
+            const auto dose=doseFor(k);
+            const auto &info=benefitInfo[int(dose.benefit)];
+            stats=string(info.name)+"   /   "+to_string(dose.seconds)+"s   /   "+
+                to_string(app.user().tolerance.risk())+"% REJECTION";
+            second="Scent draws Horrors. A rejected part is lost.";
+            if(app.alive) {
+                int wait=app.pack().diet.blockedFor(dose.benefit);
+                if(wait)second="Available in "+to_string((wait+59)/60)+"s";
+            }
+            caption(ui,x,p.y+242,info.use,379,15,white);
         } else if (isStackable(k)) {
             stats=to_string(v.panelUnits)+" / "+to_string(maxStack(k))+(k==Credits?" CR PER STACK":packAmmo(k)?" E PER PACK":" PER STACK");
             second="Ctrl-drag to split a stack.";
@@ -284,7 +297,7 @@ void drawPopup(App &app) {
         auto b=list.row(i);
         const auto &op=list.entries[i];
         bool on=i==v.row;
-        Color hue=op.action==Choice::AcceptOffer ? mint : op.action==Choice::Drop || op.action==Choice::Sell ? orange : on ? mint : white;
+        Color hue=op.action==Choice::AcceptOffer ? mint : (op.action==Choice::Use && specimen(k)) || op.action==Choice::Drop || op.action==Choice::Sell ? orange : on ? mint : white;
         box(ui,b,on ? selected : plate,on ? 1 : .69f);
         if(on)ui.rect(b.x,b.y,2,b.h,hue);
         caption(ui,b.x+11,b.y+(list.offer?12:7),op.text,*op.key ? b.w-83 : b.w-18,15,hue);

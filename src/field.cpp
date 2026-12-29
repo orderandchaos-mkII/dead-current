@@ -53,7 +53,10 @@ bool Game::use(int id, int cell, int zone) {
         emit(Sound::Note, -1, slot->pos, item == Flare ? .95f : .35f);
         break;
     }
-    default: return false;
+    default:
+        if(!specimen(item) || !consumePart(id,item))return false;
+        treated=true;
+        break;
     }
     food = std::min(100.f, food);
     water = std::min(100.f, water);
@@ -69,11 +72,11 @@ bool Game::use(int id, int cell, int zone) {
     actor.limp=next.gait();
     if (treatment(item)) {
         seepUntil[id]=0;
-        actor.wound=next.worst();
+        actor.wound=b.diet.has(Benefit::Clot)?Bleed::None:next.worst();
     }
     if (b.gear.extra[cell]) --b.gear.extra[cell];
     else b.gear.set(cell, None);
-    emit(Sound::Clink, id, actor.pos, .6f);
+    if (!actor.heave) emit(Sound::Clink, id, actor.pos, .6f);
     return true;
 }
 bool Game::lit(int id) const {

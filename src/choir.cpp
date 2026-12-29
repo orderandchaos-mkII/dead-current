@@ -437,6 +437,8 @@ bool Choir::contact(const Ray &r,WorldState bits,float &closest,int now) const {
 
 void Game::summon(int id,bool phone) {
     if(id<0 || id>=actors || a[id].hp<=0 || choir.stage!=C::Quiet)return;
+    const auto living=std::count_if(a.begin(),a.end(),[](const Actor &v){return v.hp>0;});
+    if(loot.size()+living>=lootCeiling())return;
     auto &c=choir;
     auto &h=pursuit;
     h={};
@@ -537,16 +539,15 @@ void Game::hurtChoir(int id,float amount) {
     invocation.active=Manifestation::None;
     rite={};
     if(id<clients)++p[id].kills;
+    creditHorror(id,HorrorKind::Choir);
     call(*this,3,14,1.11f);
-    if(loot.size()+actors<lootCeiling()) {
-        // A kill above a fence should leave searchable remains.
-        const auto form=leap::profile(leap::choir,c.crossing.rail(),c.crossing.running);
-        Loot remains{c.crossing.frame()>form.load?pursuit.bound.landing():c.pos,2};
-        remains.bag[NerveWhorl]=1;
-        remains.bag[HaloEye]=2;
-        remains.bag.arrange();
-        loot.push_back(remains);
-    }
+    // Collapse frees the slot reserved by lootCeiling(). A kill above
+    // a fence should leave the body on reachable ground, even when empty.
+    const auto form=leap::profile(leap::choir,c.crossing.rail(),c.crossing.running);
+    Loot body{c.crossing.frame()>form.load?pursuit.bound.landing():c.pos,2};
+    rollRemains(body.bag,HorrorKind::Choir);
+    body.bag.arrange();
+    loot.push_back(std::move(body));
 }
 void Game::updateChoir() {
     advanceThrow(true);

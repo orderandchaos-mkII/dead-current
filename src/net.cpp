@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x4443006d : mapSize::full ? 0x4443006e : 0x4443006f;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430076 : mapSize::full ? 0x44430077 : 0x44430078;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -28,7 +28,9 @@ void Packet::put(const Bag &bag) {
     }
     uint16_t fills=0;
     for(auto stack:bag.stacks) if(stack) ++fills;
-    put(fills);
+    const bool extended=bag.upper!=Bag::Upper{};
+    put(uint16_t(fills | (extended ? 0x8000 : 0)));
+    if(extended)put(bag.upper);
     for(int p=0;p<storeSize;p++) if(bag.stacks[p]) {
         put(uint8_t(p));put(bag.stacks[p]);
     }
@@ -46,7 +48,12 @@ bool Packet::read(Bag &out) {
     }
     int last=-1;
     uint16_t fills;
-    if(!read(fills) || fills>storeSize) return false;
+    if(!read(fills)) return false;
+    if(fills&0x8000) {
+        if(!read(b.upper) || b.upper==Bag::Upper{})return false;
+        fills&=0x7fff;
+    }
+    if(fills>storeSize)return false;
     for(int i=0;i<fills;i++) {
         uint8_t p;
         if(!read(p) || p<=last || !read(b.stacks[p])) return false;
@@ -469,6 +476,11 @@ static bool readContents(Packet &m, Snapshot &s) {
 static void putReport(Packet &m,const Report &r) {
     m.put(r.outcome); m.put(r.district); m.put(r.role);
     m.put(RaidTick(r.duration)); m.put(r.credits);
+    static_assert(huntKinds<=16);
+    uint16_t hunts=0;
+    for(int k=0;k<huntKinds;++k)if(r.horrorKills[k])hunts|=uint16_t(1u<<k);
+    m.put(hunts);
+    for(auto n:r.horrorKills)if(n)m.put(n);
     for (int i=0;i<=zoneCount;i++) for(int k=0;k<harmCount;k++) if(r.loss[i][k]>0) {
         m.put(uint8_t(i*harmCount+k));
         // Most hits are whole points. Keep a float escape for bleed,
@@ -487,6 +499,11 @@ static bool getReport(Packet &m,Report &r,int result) {
         !m.read(r.role) || r.role>=raiderCount || !m.read(elapsed) || elapsed<0 || elapsed>limit ||
         !m.read(r.credits) || r.credits<0) return false;
     r.duration=elapsed;
+    uint16_t hunts=0;
+    if(!m.read(hunts) || (hunts>>huntKinds))return false;
+    r.horrorKills={};
+    for(int k=0;k<huntKinds;++k)if(hunts & (1u<<k))
+        if(!m.read(r.horrorKills[k]) || !r.horrorKills[k])return false;
     int prior=-1;
     for (;;) {
         uint8_t key; float value;
@@ -847,8 +864,9 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
         if (index<clients) {
             // Reserve the high bit for a non-terrain floor. Ground snapshots
             // retain the same size at full lobby and loot density.
-            m.put(uint16_t(a.hp|(q.deck?0x8000:0)));
+            m.put(uint16_t(a.hp|(q.deck?0x8000:0)|(q.heave?0x4000:0)));
             if(q.deck)m.put(coordinate(q.deck));
+            if(q.heave)m.put(q.heave);
         }
         else if(!split)m.put(uint8_t(a.hp));
         const auto actorBit=index<clients ? 1u<<index : 0;
@@ -940,7 +958,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         !(s.player.bloom>=0 && s.player.bloom<=24 && s.player.unsettled>=0 && s.player.unsettled<=1) ||
         !(s.player.shotAge>=0 && s.player.shotAge<=2) || s.player.triggerHeld>1 || !s.player.kick.valid() ||
         (s.player.changeLoad && !s.player.reload) || s.player.holstered>1 ||
-        !s.player.gear.valid() || (s.player.holstered && (!isFrame(s.player.kit().frame) || s.player.reload)) ||
+        !s.player.gear.valid(boostedLoad) || !s.player.diet.valid() || (s.player.holstered && (!isFrame(s.player.kit().frame) || s.player.reload)) ||
         !s.player.health.valid() || s.player.poisonLoss>=600 || s.player.depletionLoss>=600 || s.player.opened < -1 ||
         std::abs(s.player.velX) > 12000 || std::abs(s.player.velZ) > 12000 ||
         !std::isfinite(s.player.xp[3]) || s.player.xp[3]<0 || s.player.xp[3]>searchMastery ||
@@ -954,7 +972,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     if (s.player.result<-1 || s.player.result>1 || s.player.hitTick>limit+1 ||
         s.player.leadFoot>1 || !(s.player.walk>=0 && s.player.walk<1000) ||
         s.player.impact>48 || s.player.lastZone>Zone::RightLeg ||
-        (s.player.result && !getReport(m,s.report,s.player.result))) return false;
+        (s.player.result && (!getReport(m,s.report,s.player.result) || s.report.huntTotal()>s.player.kills))) return false;
     uint8_t fields=0;
     constexpr unsigned validFields=((1u<<clients)-1u)|64u|(mapSize::full?128u:0u);
     if(!m.read(fields) || (fields&~validFields))return false;
@@ -1042,10 +1060,12 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         if(!mask.has(index)) {q={};continue;}
         auto &a=packed[index];
         int16_t deck=0;
+        uint8_t heave=0;
         if (&q-s.a.data()<clients) {
             if (!m.read(a.hp))return false;
             if ((a.hp&0x8000) && (!m.read(deck) || deck<0 || deck*unit>64))return false;
-            a.hp&=0x7fff;
+            if((a.hp&0x4000) && (!m.read(heave) || !heave || heave>heaveFrames))return false;
+            a.hp&=0x3fff;
             if(a.hp>maxHealth)return false;
         } else if(!split) {
             uint8_t hp;
@@ -1057,6 +1077,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             return false;
         q = {{a.x * unit, a.z * unit}, float(a.hp), a.yaw * .0001f, a.jump * .01f, a.lean * .01f,
              a.speed * .05f, uint8_t(a.pose&3), uint8_t(a.faction&3), a.look, a.pitch / 80.f, uint8_t(a.pose>>2)};
+        q.heave=heave;
         if(index<clients && (equipped || dressed)) {
             const auto bit=1u<<index;
             if((equipped&bit) && (!m.read(q.fit) || !q.fit.bits))return false;
@@ -1229,7 +1250,7 @@ static Packet marketPacket(const Game &g, int id) {
     m.put(u.stash);m.put(u.gear);m.put(u.xp);
     m.put(u.wardrobe.owned);m.put(u.wardrobe.latest);m.put(u.wardrobe.look);
     m.put(u.stored);m.put(u.packed);
-    m.put(u.table);m.put(u.staged);m.put(u.builds);
+    m.put(u.table);m.put(u.staged);m.put(u.builds);m.put(u.horrorKills);m.put(u.shelves);m.put(u.tolerance);
     m.put(g.prices);
     m.put(uint8_t(g.orders.size()));
     for (const auto &o:g.orders) {
@@ -1250,7 +1271,10 @@ bool receiveMarket(Packet m,Game &g,int id) {
         !m.read(u.done) || !m.read(u.accepted) || !m.read(u.secured) || !m.read(u.wardrobe.voice) || !m.read(u.stash) ||
         !m.read(u.gear) || !m.read(u.xp) || !m.read(u.wardrobe.owned) ||
         !m.read(u.wardrobe.latest) || !m.read(u.wardrobe.look) || !m.read(u.stored) || !m.read(u.packed) ||
-        !m.read(u.table) || !m.read(u.staged) || !m.read(u.builds) || !u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
+        !m.read(u.table) || !m.read(u.staged) || !m.read(u.builds) || !m.read(u.horrorKills) ||
+        !m.read(u.shelves) || !m.read(u.tolerance) || u.shelves>paidShelves)return false;
+    u.syncStash();
+    if (!u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
     for(float p:prices) if (!(p>=.55f && p<=2.f)) return false;
     vector<Order> orders;
     orders.reserve(n);
@@ -1522,9 +1546,9 @@ void serve(uint16_t port, bool night, int area) {
     array<bool, clients> joined{},pending{};
     const auto root=guestRoot();
     array<wear::GuestBook,clients> books{};
-    auto saveOutfit=[&](int id){
-        if(!books[id].flush(g.user[id].wardrobe))
-            std::cerr<<"Could not save guest wardrobe for seat "<<id<<"\n";
+    auto saveGuest=[&](int id){
+        if(!books[id].flush(g.user[id].wardrobe,g.user[id].horrorKills,g.user[id].tolerance))
+            std::cerr<<"Could not save guest record for seat "<<id<<"\n";
     };
     array<Replication,clients> outgoing;
     array<VoiceLevel,clients> speech;
@@ -1554,7 +1578,7 @@ void serve(uint16_t port, bool night, int area) {
             } else if (ev.type == ENET_EVENT_TYPE_DISCONNECT) {
                 if (g.a[id].hp > 0)
                     g.settle(id, false);
-                saveOutfit(id);
+                saveGuest(id);
                 books[id]={};
                 pending[id]=joined[id]=false;
                 controls[id].reset(g.input[id]);
@@ -1580,7 +1604,7 @@ void serve(uint16_t port, bool night, int area) {
                     // The same guest may launch a second client. Give it
                     // a temporary wardrobe instead of two competing writers.
                     for(const auto &book:books)if(path==book.path)path.clear();
-                    books[id].open(path,g.user[id].wardrobe);
+                    books[id].open(path,g.user[id].wardrobe,g.user[id].horrorKills,g.user[id].tolerance);
                     pending[id]=false;
                     joined[id]=true;
                     Packet hello(Type::Hello);
@@ -1595,7 +1619,7 @@ void serve(uint16_t port, bool night, int area) {
                     controls[id].receive(m,g.input[id],frame+1);
                 } else if (type == Type::Request) {
                     Command c{};
-                    if (!m.read(c) || m.left() || c.op>Action::ForgetBuild)
+                    if (!m.read(c) || m.left() || c.op>Action::ExpandStash)
                         continue;
                     if (!g.command(id, c)) {
                         Packet refused(Type::Refused);
@@ -1610,7 +1634,7 @@ void serve(uint16_t port, bool night, int area) {
                     uint16_t serial=0;
                     if (type==Type::VoiceFrame && !m.read(serial)) continue;
                     if (!speech[id].accept(g,id,m.data.data()+m.offset,m.left())) continue;
-                    const auto cover=dialogue::wearing(g.a[id].outfit,g.p[id].gear.wear(Head));
+                    const auto cover=dialogue::voiceCover(g.a[id],g.p[id].gear.wear(Head));
                     std::bitset<clients> audience;
                     for (int k=0;k<clients;++k) {
                         if (!joined[k] || k==id || g.a[k].hp<=0 || dist(g.a[k].pos,g.a[id].pos)>23) continue;
@@ -1654,7 +1678,7 @@ void serve(uint16_t port, bool night, int area) {
                         tx.motion(g,j).send(peer,1);
                     }
                     if ((dirty || frame%60==0) && tx.refreshMarket(g,j)) {
-                        saveOutfit(j);
+                        saveGuest(j);
                         tx.market.send(peer,0,true);
                     }
                     if (g.a[j].hp > 0)
@@ -1803,6 +1827,7 @@ void Client::poll(Game &g, Audio &audio) {
             Event e;
             if (m.read(e) && !m.left() && e.kind <= Sound::LastSound && e.floor <= Timber && (e.timbre&3)!=3 &&
                 (e.muzzle==None || e.muzzle==Hush || e.muzzle==Veil || e.muzzle==Surge || e.muzzle==Choke) &&
+                (e.kind!=Sound::Retch || retch::valid(e)) &&
                 (e.kind!=Sound::Visitor || (e.take<unsigned(Call::Count) && e.tone<visitorCount)) &&
                 e.who>=-1 && e.who<actors && std::isfinite(e.pos.x) && std::isfinite(e.pos.z) &&
                 std::isfinite(e.volume) && e.volume>=0 &&

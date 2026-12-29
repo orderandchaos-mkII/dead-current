@@ -174,7 +174,7 @@ static_assert(int(Sound::HollowHit)+std::size(cues)==int(Sound::PlateHit));
 
 void bakeCue(vector<float> &sample, Sound kind) {
     constexpr Cue portal[]={{692,.103f},{1120,.151f},{461,.136f},{255,.173f},{954,.162f}};
-    static_assert(int(Sound::PortalCharge)+std::size(portal)==int(Sound::LastSound)+1);
+    static_assert(int(Sound::PortalCharge)+std::size(portal)==int(Sound::PortalJump)+1);
     const Cue cue=kind>=Sound::PortalCharge?portal[int(kind)-int(Sound::PortalCharge)]:
         cues[int(kind)-int(Sound::HollowHit)];
     sample.resize(cue.ms * (Mixer::hz/1000));
@@ -330,8 +330,9 @@ Mixer::Mixer(const string &assets,bool extended) : originals(foley::prepare(asse
             bank[k]=visitorClip(Visitor::Operator,Call::Idle);
             continue;
         }
-        if (kind==Sound::Dialogue) continue;
-        if ((kind>=Sound::HollowHit && kind<Sound::PlateHit) || kind>=Sound::PortalCharge) {
+        if (kind==Sound::Dialogue || kind==Sound::Retch) continue;
+        if ((kind>=Sound::HollowHit && kind<Sound::PlateHit) ||
+            (kind>=Sound::PortalCharge && kind<=Sound::PortalJump)) {
             bakeCue(bank[k],kind);
             continue;
         }
@@ -522,6 +523,7 @@ Mixer::Voice *Mixer::play(const vector<float> &data, Path path, float volume, fl
     return &v;
 }
 const vector<float> &Mixer::sampleFor(const Event &e) const {
+    if(e.kind==Sound::Retch)return retch::valid(e)?retches[retch::clip(e)]:bank[int(Sound::Retch)];
     if(e.kind==Sound::Clink && (e.tone==2 || e.tone==3))return receiverClicks[e.tone-2];
     if(e.kind==Sound::Visitor)return visitorClip(Visitor(e.tone),Call(e.take),e.mass==1);
     if(e.kind==Sound::Dialogue && dialogue::valid(e) && !e.bearing)
@@ -563,6 +565,8 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
         stormAudio.strike(e,ear);
         return;
     }
+    const bool retching=e.kind==Sound::Retch;
+    if(retching && !retch::valid(e))return;
     const bool special=e.kind==Sound::Visitor;
     const bool warning = (e.kind>=Sound::RushTell && e.kind<=Sound::BileTell) ||
                          (special && (e.take==int(Call::Wind) || e.take==int(Call::Alert)));
@@ -573,12 +577,13 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     const bool gearCue=e.kind==Sound::Mag || e.kind==Sound::Handling;
     const bool rustle=gearCue || e.kind==Sound::Zip || e.kind==Sound::Casing;
     const bool melee=e.kind==Sound::Swipe || e.kind==Sound::Contact;
-    const float reach = rustle ? (e.kind==Sound::Zip?15.f:12.f) :
+    const float reach = retching ? retch::reach(e.tone) : rustle ? (e.kind==Sound::Zip?15.f:12.f) :
         special && e.take==int(Call::Foot)?18.f:e.kind==Sound::Swipe ? 5.f : e.kind==Sound::Contact ?
         (e.tone==uint8_t(ContactSound::Metal)?14.f:10.f) : e.kind==Sound::Hurt ? (e.tone?10.f:6.f) : e.kind==Sound::Pulse ? reportReach(e) : presence ? 40.f : e.kind==Sound::PlateHit ? 12.f : e.kind==Sound::PlateBreak ? 16.f : 65.f;
     // A thrown lure, aerosol or alarm stays where it was deployed, even
     // for its owner. A plate on the listener stays centred through prediction.
-    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || e.kind==Sound::Hurt || plate || gearCue || e.kind==Sound::Swipe);
+    const bool personal = e.who == id && (e.kind < Sound::RushTell || e.kind == Sound::Poisoned || e.kind==Sound::Hurt || plate || gearCue || e.kind==Sound::Swipe ||
+        (retching && !retch::wet(e.tone)));
     if (e.kind != Sound::Thunder && !personal && dist(ear.pos, e.pos)>reach)
         return;
     int rail=-1;
@@ -598,7 +603,8 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     // The host uses the original terrain for hearing and water hazards.
     // Resolve the audible finish on this private copy of the event.
     if(step)e.floor=acoustic::stepFloor(e.pos,bits,e.floor,e.stepDeck());
-    const float earDeck=remoteStep ? ear.deck : 0, sourceDeck=remoteStep ? e.stepDeck() : 0;
+    const bool useDeck=remoteStep || (retching && !personal);
+    const float earDeck=useDeck ? ear.deck : 0, sourceDeck=useDeck ? e.stepDeck() : 0;
     auto routes = e.kind==Sound::Pulse && !personal ? gunshotPaths(ear.pos,ear.yaw,e,bits) :
         acoustics(ear.pos, ear.yaw, personal || e.kind==Sound::Thunder ? ear.pos : e.pos, bits,earDeck,sourceDeck);
     if (e.kind == Sound::Thunder) {
@@ -613,18 +619,20 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     constexpr float levels[] = {.82f, .84f, .38f, 1.49f, 1.3f, 1.03f, 1.02f, .29f, .57f, .86f, .65f, .87f,
                                 .94f, .91f, .85f, .94f, .86f, .92f, .69f, .72f, .67f, .73f, .57f, .72f,
                                 .94f, .9f, 1.04f, .99f, .97f, 1.08f, 1.f, 1.16f, .76f, 1.28f, 1.08f, 1.12f, .96f, 1.33f, .79f, .94f, .87f, .48f, .39f,
-                                .74f,.93f,.78f,.88f,.99f};
+                                .74f,.93f,.78f,.88f,.99f,1.16f};
     static_assert(std::size(levels) == firstStep);
     reverb.select(ear.pos,bits);
     int k=int(e.kind);
     const auto &sample=sampleFor(e);
+    if(sample.empty())return;
     // Never pitch-shift an attack warning. Its envelope ends on the release tick.
-    float speed = warning || plate || presence || e.kind == Sound::Door || e.kind == Sound::LurePing || e.kind == Sound::Alarm
+    float speed = retching || warning || plate || presence || e.kind == Sound::Door || e.kind == Sound::LurePing || e.kind == Sound::Alarm
                   ? 1.f : 1 + random() * .082f;
     if (e.kind==Sound::Door && e.mass==44) speed=31.f/44; // lift shutter vs street rail
     if (special && e.take==int(Call::Wind) && e.mass) speed=profile(Visitor(e.tone%visitorCount)).wind/float(e.mass);
     if (e.kind==Sound::Step)
         speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
+    else if(retching)speed=retch::rate(e);
     else if(melee || e.kind>=Sound::BagBreak || e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
     if (e.kind==Sound::Choir) {
         // Melody indices are chosen by the host. Preserve timing and pitch
@@ -639,7 +647,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     }
     for (int i = 0; i < routes.count; i++) {
         auto path = presence ? presencePath(routes.route[i]) : routes.route[i];
-        if ((plate || e.kind==Sound::Hurt || melee || rustle) && !personal) {
+        if ((plate || e.kind==Sound::Hurt || melee || rustle || retching) && !personal) {
             // Include the extra distance around a doorway in the falloff.
             float d=path.delay*343/reach;
             if (d>=1) continue;
@@ -658,6 +666,10 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             path.pan=e.kind==Sound::Mag?-.19f:.057f;
         }
         auto *voice=play(sample,path,gain,speed,-1,warning||presence||e.kind==Sound::Choir?i:-1,e.pos,presence,false,nullptr,rail);
+        if(voice && retching) {
+            voice->vocal.cover=Cover(e.mass);
+            if(voice->vocal.cover!=Cover::Helmet)voice->sealStart=uint8_t(retch::breathStart(e.tone));
+        }
         // For a diffracted step the audible origin is the opening, even
         // after the walker moves away. Never steer it to the new actor pose.
         const float rise=remoteStep ? elevation(path.apparent,bits)+(i==0?sourceDeck:0)-ear.floor(bits) : 0;
@@ -1003,6 +1015,14 @@ void Mixer::mix(float *dst, int frames) {
                                                : .039f*x+.35f*v.damped+.41f*v.cavity-.14f*v.throat;
                     x+=seal*(muffled-x);
                 }
+            } else if(v.vocal.cover!=Cover::Open) {
+                const float covered=v.vocal.filter(x);
+                if(v.sealStart) {
+                    const float frame=v.sealStart+v.cursor*(60.f/hz)/v.rate;
+                    const float open=v.vocal.cover==Cover::Pressure?HeavePose::guardOpen(frame):
+                                     HeavePose::unsealed(frame);
+                    x=covered+open*(x-covered);
+                } else x=covered;
             }
             if(v.fade>0) {
                 x*=v.fade/1440.f;

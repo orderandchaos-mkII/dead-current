@@ -2,6 +2,7 @@
 #include "atmosphere.hpp"
 #include "utility-clock.hpp"
 #include <fstream>
+#include <type_traits>
 
 namespace dc {
 namespace {
@@ -36,28 +37,35 @@ void Mixer::loadAmbience(const string &root){
             for(uint32_t j=0;j<n;j++)dest[j]=pcm[j]*(1.f/32768);
         }
     }
-    // Keep short dry props at the native mix rate. Reject the complete
-    // bank on a bad length or truncated read, including a missing roll.
-    auto props=[&](const char *fileName,vector<float> &hit,vector<float> *tail=nullptr){
+    // Short one-shots share the native mix rate. Commit a bank only after
+    // every length and sample has checked out, including the final tail.
+    auto props=[&](const char *fileName,auto &clips,uint32_t minimum){
         if(root.empty())return;
         std::ifstream file(root+fileName,std::ios::binary);
         uint32_t magic=0;
         uint16_t rate=0,count=0;
         auto read=[&](void *p,size_t size){return bool(file.read(static_cast<char*>(p),size));};
         if(!read(&magic,4) || magic!=0x31414344 || !read(&rate,2) || rate!=hz ||
-           !read(&count,2) || count!=(tail?2:1))return;
-        for(int j=0;j<count;++j){
+           !read(&count,2) || count!=clips.size())return;
+        std::decay_t<decltype(clips)> pending;
+        for(auto &dst:pending){
             uint32_t n=0;
-            if(!read(&n,4) || n<(tail?hz/10:hz/4) || n>3*hz){hit.clear();return;}
+            if(!read(&n,4) || n<minimum || n>3*hz)return;
             vector<int16_t> pcm(n);
-            if(!read(pcm.data(),n*2)){hit.clear();return;}
-            auto &dst=j?*tail:hit;
+            if(!read(pcm.data(),n*2))return;
             dst.resize(n);
             for(uint32_t i=0;i<n;++i)dst[i]=pcm[i]*(1.f/32768);
         }
+        if(file.peek()==std::char_traits<char>::eof())clips=std::move(pending);
     };
-    props("window.dca",windowBreak);
-    props("tin.dca",tinClink,&tinRoll);
+    array<vector<float>,1> glass;
+    array<vector<float>,2> tin;
+    props("window.dca",glass,hz/4);
+    props("tin.dca",tin,hz/10);
+    props("retch.dca",retches,hz/10);
+    windowBreak=std::move(glass[0]);
+    tinClink=std::move(tin[0]);
+    tinRoll=std::move(tin[1]);
     // Integer cycles across two seconds. No phase jump on the mains buzz or
     // in the little three-bladed desk fan. Noise uses its own deterministic seed.
     uint32_t seed=92615437;

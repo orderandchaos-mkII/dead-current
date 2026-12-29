@@ -6,6 +6,7 @@
 #include "relay.hpp"
 #include "contract-view.hpp"
 #include "field-guide.hpp"
+#include "specimens.hpp"
 #include <iostream>
 #include <iomanip>
 
@@ -43,7 +44,27 @@ int main(int argc,char **argv) {
         cout<<","<<quoted(r.warning)<<","<<quoted(i<4?forms[i]:folio::stems[r.plate])
             <<","<<visitorIndex(r.plate)<<"]";
     }
-    cout<<"],\"catalogue\":[";
+    // Link the field guide to the items without publishing the server's drop weights.
+    cout<<"],\"harvest\":{\"start\":"<<Tolerance::start<<",\"floor\":"<<Tolerance::floor
+        <<",\"interval\":"<<Tolerance::interval<<",\"delay\":"<<scentDelaySeconds<<",\"parts\":{";
+    bool firstPart=true;
+    auto part=[&](Item k,int report) {
+        const auto dose=doseFor(k);
+        const auto info=benefitInfo[int(dose.benefit)];
+        if(!firstPart)cout<<",";
+        firstPart=false;
+        cout<<quoted(std::to_string(int(k)))<<":{\"report\":"<<report<<",\"effect\":"<<quoted(info.name)
+            <<",\"seconds\":"<<dose.seconds<<",\"use\":"<<quoted(info.use)<<"}";
+    };
+    for(int i=0;i<bestiary::count;++i) {
+        const auto kind=bestiary::reports[i].kind;
+        if(kind==HorrorKind::Count)continue;
+        const auto &s=salvageTable[int(kind)];
+        part(s.common,i);
+        part(s.uncommon,i);
+    }
+    part(NerveWhorl,-1);
+    cout<<"}},\"catalogue\":[";
     for(int i=0;i<Count;i++) {
         if(i) cout<<",";
         auto &it=items[i];

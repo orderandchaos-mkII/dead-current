@@ -10,7 +10,7 @@ using P=Place;
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(string(__func__)+" "+std::to_string(__LINE__)+" "+#expr); } while (false)
 
 namespace {
-bool same(const Bag &a,const Bag &b) {return a==b && a.places==b.places && a.stacks==b.stacks;}
+bool same(const Bag &a,const Bag &b) {return a==b && a.places==b.places && a.stacks==b.stacks && a.upper==b.upper;}
 bool same(const Pockets &a,const Pockets &b) {
     vector<uint8_t> first,second;
     a.encode(first); b.encode(second);

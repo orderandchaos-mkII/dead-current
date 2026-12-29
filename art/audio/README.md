@@ -21,6 +21,12 @@ Start with [Contact](../../captures/audio/contact.m4a) on headphones. The listen
 | [Impacts](../../captures/audio/impacts.m4a) · [armour](../../captures/audio/plates.m4a) | Surface contact, near passes, plate contact and failure |
 | [Headphone check](../../captures/audio/headphones.m4a) · [Hollows](../../captures/audio/hollows.m4a) · [hauntings](../../captures/audio/horrors.m4a) | Direction, weight, distance, the Choir and the Undertide |
 
+## Rejected specimens
+
+[ElevenLabs](https://elevenlabs.io) supplies the [retch](https://elevenlabs.io/sound-effects/vomit), [breath and drip](https://elevenlabs.io/sound-effects/barf) and [cough](https://elevenlabs.io/sound-effects/gagging) recordings. [The offline edit](../../tools/atmosphere/retch.py) lists the source takes. Run `python3 tools/atmosphere/retch.py <takes> --ffmpeg <binary>` to rebuild the [14 mono clips](../../assets/retch.dca). The game reads the packed clips at 48 kHz and makes no provider calls.
+
+The host chooses one of two readings in the raider’s vocal register and sends six short cues. The first gasp starts behind the face covering. The filter fades out as the seal opens, stays off for both heaves and returns as the mask seats during the recovery breath. Voice chat follows the face covering, too. The wet impacts play from the landing points, with the same flight time as the visible stream. Only the two heaves alert AI, at base ranges of 13 and 9 metres. Run the capture tool with `--dose clip` to record the raider and a nearby listener, `--dose audio` for just their stereo mixes, or `--dose fit` to check the mask, hose, guard, bare face and unarmed grip.
+
 ## Window glass
 
 The [window break](../../assets/window.dca) is an original dry glass take generated with Sound. It ships as 48 kHz mono PCM. The [impact mixer](../../src/impact_mix.cpp) places it at the struck pane, feeds it through the same room and doorway paths as other impacts and varies the speed slightly per strike. A round that crosses several panes can break each one. The host sends one AI hearing event for that shot's glass break. The [window test](../../tests/field-windows.cpp) checks playback, hit position, replication and repeat hits.

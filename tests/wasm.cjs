@@ -244,7 +244,19 @@ async function run() {
   const contact=tin.readUInt32LE(8), roll=tin.readUInt32LE(12+2*contact);
   assert.equal(tin.length,16+2*(contact+roll));
   assert.ok(contact>0 && roll>contact);
-  for(const file of ['window.dca','tin.dca','interiors.bin.gz','litter.bin.gz'])
+  assert.ok(reads.has('assets/retch.dca'),'The game never opened the rejection sound bank');
+  const retch=data.get('assets/retch.dca');
+  assert.equal(retch.toString('ascii',0,4),'DCA1');
+  assert.equal(retch.readUInt16LE(4),48000);
+  assert.equal(retch.readUInt16LE(6),14);
+  let nextClip=8;
+  for(let i=0;i<14;++i) {
+    const frames=retch.readUInt32LE(nextClip);
+    assert.ok(frames>=4800 && frames<=3*48000);
+    nextClip+=4+frames*2;
+  }
+  assert.equal(retch.length,nextClip);
+  for(const file of ['window.dca','tin.dca','retch.dca','interiors.bin.gz','litter.bin.gz'])
     assert.ok(data.get('assets/'+file).equals(fs.readFileSync(path.resolve(__dirname,'../assets',file))));
   const weather=data.get('assets/weather.dca');
   assert.equal(weather.toString('ascii',0,4),'DCW1');
@@ -261,6 +273,13 @@ async function run() {
   // back. The saved inventory must reflect both real pointer transfers.
   const starter=saves.get(runtime.profileKey);
   key(43);check(7);
+  // Room is on the clickable stash header. Insufficient CR cannot buy a shelf.
+  click(812,99);check(18);
+  click(1106,181);check(18);
+  click(1106,181);check(18);
+  key(41);check(7);
+  game.dcSave();
+  assert.equal(saves.get(runtime.profileKey),starter,'a 200 CR starter cannot purchase a 600 CR shelf');
   const movePile=(x,y,toX,toY)=>{
     game.dcPointer(x/1280,y/720,0,0,1,1,0,1);
     game.dcPointer(toX/1280,toY/720,toX-x,toY-y,0,0,0,0);
@@ -335,6 +354,10 @@ async function run() {
   click(422,666); check(10); // Field Archive
   click(1150,36); check(10);
   key(31); check(10);
+  click(787,36);check(10);
+  click(162,595);check(13); // Horror guide and its lifetime counter
+  for(let n=0;n<15;n++){key(79);check(13);}
+  key(41);check(10);
   key(41); check(0);
   click(590,666); check(12); // Relay Log
   key(79); check(12);
@@ -479,6 +502,6 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified workbench,',districtCount,'district maps, archive, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  console.log('Verified workbench,',districtCount,'district maps, archive, hunt guide, stash extensions, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

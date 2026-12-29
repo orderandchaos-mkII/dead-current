@@ -1,5 +1,6 @@
 #pragma once
 #include "vec3.hpp"
+#include "mask-pose.hpp"
 #include "creep.hpp"
 #include "actor-rig.hpp"
 
@@ -10,6 +11,8 @@ struct HumanPose {
     struct Leg { V3 socket, knee, foot; };
     struct Arm { V3 shoulder, elbow, glove; };
     Creep creep;
+    HeavePose heave;
+    WeaponJoint filter{};
     bool near, crawl, low, cautious, patrol;
     float eye, width, walk, run, swing, lift, breath, tucked, pitch;
     float struggle=0, kick=0, phone=-1;
@@ -285,6 +288,44 @@ struct HumanPose {
             if(grip==Grip::Short)aim=V3::unit(aim+V3{-.44f*hit,1.52f*hit+.43f*load,-1.04f*hit});
         }
         if(over>0)carryWeapon(hand,aim);
+        if(a.heave && !held) {
+            heave=HeavePose(float(a.heave),!a.faction && !a.outfit.off(wear::Mask));
+            const float bend=heave.bend, brace=heave.brace, cough=heave.squeeze;
+            const float weight=1.f-proneFrac;
+            const float angle=weight*(.63f*bend+.11f*cough-.085f*heave.breath);
+            const float c=std::cos(angle),s=std::sin(angle);
+            // Bend from the pelvis. Move the mass back over the heels and
+            // flex both knees. Prone players push into their elbows instead.
+            const V3 spine=neck-hip;
+            hip=hip+V3{.039f*brace,-.082f*bend-.034f*cough,-.123f*bend}*weight;
+            neck=hip+V3{spine.x-.068f*brace,c*spine.y-s*spine.z-.03f*cough,
+                        s*spine.y+c*spine.z};
+            up=V3::unit(neck-hip);
+            front=V3::unit(V3::cross({1,0,0},up));
+            const V3 nod=neck+V3{-.032f-.016f*cough,.155f-.071f*bend-.022f*cough,
+                                  (.036f+.136f*bend)*weight+.055f*proneFrac};
+            head=head*(1-brace)+nod*brace;
+            if(crawl)head.y=std::max(.31f,head.y);
+            headYawDelta*=1-std::max(brace,heave.reach);
+            bodyLean*=1-brace;
+            pitch+=(-.83f-.39f*bend-.15f*cough-pitch)*brace;
+            if(heave.masked)filter=maskPose::field(heave,head,neck,pitch,crawl);
+            sighted*=1-brace;
+            if(grip==Grip::Fists)hand=hand*(1-brace)+
+                (neck+V3{.31f,crawl?-.08f:-.39f,.19f})*brace;
+        }
+    }
+    // The jet follows the exposed lower lip.
+    V3 mouth() const {
+        const float t=pitch*.78f;
+        const V3 sight{0,std::sin(t),std::cos(t)};
+        const auto m=head+sight*.125f-V3::cross(sight,{1,0,0})*(.08f+.009f*heave.gape);
+        return leanPoint(m,m,bodyLean);
+    }
+    V3 bracingWrist() const {
+        if(heave.masked)return filter.at(maskPose::wrist);
+        return neck+V3{-.289f-.056f*heave.squeeze,crawl?-.122f:-.185f-.241f*heave.bend,
+                        .254f+.079f*heave.squeeze};
     }
     // A kneecap, coat hem or sole can sit several centimetres outside
     // the solved limb. Roll its contact around the top corner during
@@ -560,7 +601,7 @@ struct HumanPose {
             const V3 floorBrace{neck.x-.24f, std::max(.09f, neck.y-.34f), neck.z+.22f};
             glove=glove*(1.f-brace*.75f)+floorBrace*(brace*.75f);
         }
-        if(over>0 || handling || phone>=0 || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow || (side<0 && brace>.08f)) {
+        if(over>0 || handling || phone>=0 || (side<0 && heave.reach>0) || grip!=Grip::Long || melee.prepare || melee.drive || melee.follow || (side<0 && brace>.08f)) {
             const float turn=melee.drive-.52f*melee.prepare;
             shoulder.z+=side*.079f*turn;
             if(grip!=Grip::Long) {
@@ -568,6 +609,8 @@ struct HumanPose {
                                               .341f+.065f*melee.prepare-.142f*melee.drive};
             }
             if(handling)glove=side>0 ? (gloved?triggerWrist:hand) : guide;
+            if(side<0 && heave.reach>0 && !gloved)
+                glove=glove*(1-heave.reach)+bracingWrist()*heave.reach;
             if(over>0 && side<0) {
                 const V3 loose=neck+(sideVault ? V3{-.31f,-.214f,.113f} : V3{-.29f,-.283f,.327f});
                 glove=glove*(1-over)+(loose*(1-plant)+edge*plant)*over;

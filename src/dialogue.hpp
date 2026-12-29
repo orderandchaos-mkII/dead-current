@@ -1,6 +1,7 @@
 #pragma once
 #include "game.hpp"
 #include "vocal.hpp"
+#include "heave.hpp"
 namespace dc {
 namespace dialogue {
 constexpr int roles=11, slots=3, rate=24000;
@@ -90,6 +91,13 @@ inline Cover wearing(const wear::Outfit &look,Item head) {
     if(!mask || mask==wear::Courier || mask==wear::Dock || mask==wear::Furnace)
         return Cover::Respirator;
     return head==Shell?Cover::Helmet:Cover::Cloth;
+}
+// One-shot barks and live microphone packets sample the actual face cover.
+inline Cover voiceCover(const Actor &a,Item head) {
+    const Cover cover=wearing(a.outfit,head);
+    if(!a.heave || cover==Cover::Open || cover==Cover::Helmet)return cover;
+    const float open=cover==Cover::Pressure?HeavePose::guardOpen(a.heave):HeavePose::unsealed(a.heave);
+    return open>.5f?Cover::Open:cover;
 }
 inline const Take &take(int role,int line) {return takes[role*slots+line];}
 inline const Take &take(const Event &e) {

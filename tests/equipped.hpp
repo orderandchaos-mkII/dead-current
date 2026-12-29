@@ -16,7 +16,7 @@ inline void equipHeavyTest(Loadout &gear) {
 // and screenshots. A fresh runner is tested separately in firstRaid().
 inline void equipWorkshopTest(Profile &p) {
     p=Profile{};
-    p.stash={};
+    p.emptyStash();
     p.gear=Loadout{};
     auto &stash=p.stash;
     auto &gear=p.gear;

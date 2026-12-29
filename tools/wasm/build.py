@@ -122,7 +122,7 @@ def stage(districts=("highcross","blackpine"), *, maps=False):
     run(os.getenv("CXX","c++"),"-std=c++17","-Isrc",HOST/"fonts.cpp",*flags,"-o",BUILD/"web-fonts")
     env={k:v for k,v in os.environ.items() if not k.startswith("DC_FONT")}
     subprocess.run([BUILD/"web-fonts","assets/",data/"type.bin.gz"],env=env,check=True)
-    names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","window.dca","tin.dca","dialogue.dcv","patrol.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
+    names=["type.bin.gz","soundbank.dcb","ambience.dca","weather.dca","window.dca","tin.dca","retch.dca","dialogue.dcv","patrol.dcv","telephone.dcl","folio.bin","scene.vert","scene.frag","paint.glsl","tape.frag",
            *[n+".bin.gz" for n in (*districts,"brush","finds","horrors","items","motions","prints","litter","walls","interiors","floors","traders")]]
     # The standalone firing range also calls stage, without a map screen.
     if maps:

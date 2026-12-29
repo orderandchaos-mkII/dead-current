@@ -98,20 +98,28 @@ void App::triage() {
     }
     ui.rect(supplies,511,sw,129,paper);
     bool loss=h.bleeding();
-    ui.text(supplies+15,524,loss?"BLOOD LOSS":"NO ACTIVE BLEEDING",16,loss?orange:mint);
+    const auto &diet=pack().diet;
+    const int clot=diet.left(Benefit::Clot);
+    const string status=clot ? string(loss?"BLEED PAUSED":"CLOT ACTIVE")+"   "+to_string((clot+59)/60)+"s" :
+        diet.rebound ? "BLEED RATE x2   "+to_string((diet.rebound+59)/60)+"s" :
+        loss ? "BLOOD LOSS" : "NO ACTIVE BLEEDING";
+    ui.text(supplies+15,524,status,16,loss||diet.rebound?orange:mint);
     string count=to_string(h.wounds(Bleed::Light))+" light    /    "+to_string(h.wounds(Bleed::Heavy))+" heavy";
     ui.text(supplies+15,551,count,15);
     int drain=h.wounds(Bleed::Light)+bleedPeriod(Bleed::Light)/bleedPeriod(Bleed::Heavy)*h.wounds(Bleed::Heavy);
     bool poisoned=pack().venom>0;
-    ui.text(supplies+15,577,poisoned?"VENIN POISON":loss?"Losing "+to_string(drain)+" vitality every 2 s":
-            pack().slick?"Slowed by bile":"Vitality is stable",14,loss||poisoned?orange:gray);
+    if(diet.rebound)drain*=2;
+    ui.text(supplies+15,577,poisoned?"VENIN POISON":clot?"Bleed rate doubles after Clot":
+            loss?"Losing "+to_string(drain)+" vitality every 2 s":
+            pack().slick?"Slowed by bile":"Vitality is stable",14,loss||poisoned||clot?orange:gray);
     const char *effect=h.legs()?"Jumping costs HP while limping":h.breaks?"Trauma kit stabilises a fracture":h.arms()?"Arm injury affects aim and reload":
         h.impaired(Zone::Abdomen)?"Food and water drain faster":"Head and chest are vital";
     if (poisoned) {
         if (pack().gear.count(Antiserum)) {
             if (button(supplies+15,599,sw-30,"USE ANTISERUM",true,31)) command(Action::Use,Antiserum);
         } else ui.text(supplies+15,603,"No antiserum in kit",14,pink);
-    } else ui.text(supplies+15,603,effect,14,gray);
+    } else if(loss && clot)ui.text(supplies+15,603,"Treat wounds before it wears off",14,mint);
+    else ui.text(supplies+15,603,effect,14,gray);
     ui.rect(x,659,span,1,steel);
     ui.text(x,678,"4 - 0   Quick use on selected region",15,gray);
     ui.text(end,677,"The raid continues while you treat injuries.",15,orange,1);

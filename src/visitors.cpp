@@ -886,6 +886,7 @@ void Game::visitorTurn(int id) {
     v.speed=0;
     v.glance=int8_t(v.glance*.89f);
     if(busy(*this,id))return;
+    if((time+id*13)%60==0)followScent(id);
     if(k!=V::Moth)v.jump=0;
     v.look&=0xf8;
     b.release=b.rushing=0;

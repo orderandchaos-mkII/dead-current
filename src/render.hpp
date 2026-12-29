@@ -12,6 +12,7 @@
 #include "district-visibility.hpp"
 #include "brass.hpp"
 #include "gait.hpp"
+#include "heave.hpp"
 #include "actor-rig.hpp"
 #include "breach.hpp"
 #include "catalogue.hpp"
@@ -46,6 +47,7 @@ struct View {
     }
     bool showDevice() const { return quality != Survey && !cleanPlate; }
     Gait gait{};
+    HeavePose heave{};
     float time = 0, yaw = 0, pitch = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
     int quality = Low, ink = 1;
     bool optic = true, menu = true, lightning = true, film = true;
@@ -53,6 +55,11 @@ struct View {
     // Local presentation. The host has already settled this raid.
     float descent=-1, gripAtDeath=0;
     void clearMouth() { descent=-1; gripAtDeath=0; }
+    float magnification(const Player &p) const {
+        if(cleanPlate || (optic && p.kit().zoom()))return zoom;
+        int left=p.diet.left(Benefit::Sight);
+        return 1.32f+(!menu && !p.kit().zoom() ? .48f*clamp(left/24.f,0.f,1.f) : 0);
+    }
     bool finalBite(const Game &g,int id) const {
         return descent>=0 && descent<Haunting::swallow && g.a[id].hp<=0 &&
                g.reports[id].outcome==End::Consumed;
@@ -225,6 +232,23 @@ struct Renderer {
     struct Flinch { Vec kick{}; float elapsed=1; };
     array<Flinch,actors> flinches{};
     array<ActorRig,actors> rigs{};
+    // Cosmetic emissions. Replay the two starts from a remote heave frame,
+    // then leave each puddle where the stream landed, even after extraction.
+    struct Spill {
+        int owner=-1,began=0,burst=0,flight=0;
+        V3 mouth{},hit{};
+        Vec along{};
+        static constexpr int sectors=24;
+        array<V3,sectors> edge{};
+    };
+    struct EchoImage {
+        int tick=-1, viewer=-1, round=-1;
+        vector<Vertex> mesh;
+    } echoImage;
+    void drawEcho(const Game &g,int viewer,V3 camera);
+    array<Spill,24> spills{};
+    int spillNext=0,spillRound=0,spillTime=0,spillMap=-1;
+    void emesis(const Game &game,int id,const View &view,V3 camera,bool puddles);
     array<WeaponCue,actors> handling{};
     array<SpentCase,40> casings{};
     void weaponEffects(const Game &g,float dt,int id);
@@ -344,7 +368,7 @@ struct Renderer {
     vector<Vertex> data;
     array<V3, 1560> rain;
     struct {
-        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom;
+        GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom, thermal;
     } u{};
     void init(const string &dir);
     void devicePreview(const Kit &kit,const DeviceInspection &view,float left,float top,float w,float h,int selected=-1);
@@ -369,12 +393,14 @@ struct Renderer {
     void tendon(V3 a, V3 b, V3 c, float width, Color color, int steps);
     void horrors(const Game &g, Vec q,bool inside=false);
     void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1,
-               const WeaponCue *weapon=nullptr,const ActorRig *rig=nullptr,bool legsOnly=false,bool fitting=false,vector<GarmentRange> *seams=nullptr);
+               const WeaponCue *weapon=nullptr,const ActorRig *rig=nullptr,bool legsOnly=false,bool fitting=false,vector<GarmentRange> *seams=nullptr,
+               const WorldState *scene=nullptr);
     bool searchActor(const Actor &a,float phase,float base);
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr,const ActorRig *rig=nullptr);
     void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal,const wear::Sleeves &sleeves={});
     void device(const Player &p, const View &v,const Swing &swing,
-                const Vault &vault={},V3 eye={},float focal=1.47f,const wear::Sleeves &sleeves={});
+                const Vault &vault={},V3 eye={},float focal=1.47f,const wear::Sleeves &sleeves={},
+                const wear::Outfit &style={});
     void render(const Game &g, int id, View v, int w, int h);
 };
 void deviceModel(Renderer &r, const Kit &kit, int energy, bool optic, bool light);

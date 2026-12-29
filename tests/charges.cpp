@@ -15,7 +15,7 @@ void cycle(Item frame) {
     Game g;
     auto &u=g.user[0];
     auto &l=u.gear;
-    u.stash={};
+    u.emptyStash();
     l={};
     l.active=fits(frame);
     auto &arm=l.arms[l.active];
@@ -87,7 +87,7 @@ void cycle(Item frame) {
 void stashAndFullPockets() {
     Game g;
     auto &u=g.user[0];
-    u.gear={};u.stash={};
+    u.gear={};u.emptyStash();
     CHECK(u.stash.add(Lumen) && u.stash.add(LumenCinder,10));
     CHECK(g.command(0,{A::Move,Lumen,-1,{P::Store,Lumen},{P::Wear,Sling}}));
     auto &l=u.gear;
@@ -103,16 +103,16 @@ void stashAndFullPockets() {
     arm.charge=0;
     CHECK(l.reserveType(Sling)==LumenCinder && l.fill(Sling)==10 && arm.ammo()==LumenCinder);
     CHECK(!l.changeCharge(Sling));
-    CHECK(u.stash.add(LumenShard,24*storeSize));
+    CHECK(u.stash.add(LumenShard,24*u.stash.capacity()));
     CHECK(!g.command(0,{A::Move,LumenShard,-1,{P::Store,LumenShard},{P::Wear,Sling}}));
-    CHECK(arm.ammo()==LumenCinder && arm.charge==10 && u.stash[LumenShard]==24*storeSize && u.valid());
+    CHECK(arm.ammo()==LumenCinder && arm.charge==10 && u.stash[LumenShard]==24*u.stash.capacity() && u.valid());
     arm.payload=KiteWisp;
     CHECK(!arm.valid() && !u.valid());
 }
 void remains() {
     Game g;
     CHECK(g.command(0,{A::Deploy}));
-    int id=clients,whorls=0;
+    int id=clients,whorls=0,ordinary=0,empty=0;
     constexpr Item sample[]{SplitJaw,GallBladder,HaloEye,SumpMucus};
     const auto before=g.loot.size();
     for (int i=0;i<160;i++) {
@@ -121,13 +121,15 @@ void remains() {
         g.damage(id,12,0);
         CHECK(g.loot.size()==before+1);
         auto &body=g.loot.back();
-        CHECK(body.bag[sample[i%4]]==1 && body.bag.validLayout());
+        CHECK(body.bag[sample[i%4]]<=1 && body.bag.validLayout());
+        ordinary+=body.bag[sample[i%4]];
+        empty+=!body.stocked();
         for (int k=0;k<Count;k++) CHECK(!body.bag[k] || specimen(k));
         whorls+=body.bag[NerveWhorl];
         g.loot.pop_back();
         g.effects.clear();
     }
-    CHECK(whorls>0 && whorls<35);
+    CHECK(whorls>0 && whorls<35 && ordinary>55 && ordinary<120 && empty>20 && empty<90);
 }
 }
 int main()try {

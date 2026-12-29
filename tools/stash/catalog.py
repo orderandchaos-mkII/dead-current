@@ -20,7 +20,8 @@ MODULES = ('Prism','Oracle','Reservoir','Flux','Hush','Surge','Echo','Glass','To
            'QuickMag','WellMag','SpineMag','HeelMag','DuskCoil','RedlineCoil')
 AMMO = (*tuple(ITEMS)[50:56],*tuple(ITEMS)[76:78],*tuple(ITEMS)[95:103])
 SUPPLIES = tuple(ITEMS)[45:53]
-EXTRAS = tuple(ITEMS)[53:71]
+TROPHIES = tuple(row['key'] for row in CATALOGUE if row['group'].upper()=='SPECIMENS')
+EXTRAS = tuple(ITEMS)[53:71]+tuple(k for k in TROPHIES if k not in tuple(ITEMS)[53:71])
 WEARABLES = tuple(ITEMS)[28:39]
 RUNTIME = ROOT/'assets/items.bin.gz'
 WIDTH, HEIGHT, PAD = 1024, 2048, 4
@@ -46,7 +47,7 @@ def job_keys():
 def groups():
     result = {
         'weapons': FRAMES, 'mods': (*MODULES,'NightGlass','Liner'), 'ammo': AMMO,
-        'research': tuple(ITEMS)[56:61], 'paper': tuple(ITEMS)[61:69], 'cursed': ('RedReel','DiverBell'),
+        'research': TROPHIES, 'paper': tuple(ITEMS)[61:69], 'cursed': ('RedReel','DiverBell'),
         'equipment': WEARABLES, 'evasion': SUPPLIES[:5],
         'food': ('Water','Ration'), 'electronics': ('Circuit','Recording','Cassette','Cell','Coil'),
     }

@@ -107,7 +107,7 @@ void empty(Game &g, Item pack = Courier) {
     auto &u = g.user[0];
     u.gear.clearGear();
     u.gear.worn[Backpack - Head] = pack;
-    u.stash = {};
+    u.emptyStash();
     CHECK(u.valid());
 }
 
@@ -116,10 +116,10 @@ void stackChoices(Item k) {
     empty(g);
     auto &u = g.user[0];
     const int cap = maxStack(k);
-    CHECK(u.stash.putStack(k, cap, 0) && u.stash.putStack(k, 7, storeSize - 1));
-    Slot last{P::Store, k, storeSize};
+    CHECK(u.stash.putStack(k, cap, 0) && u.stash.putStack(k, 7, u.stash.capacity() - 1));
+    Slot last{P::Store, k, uint32_t(u.stash.capacity())};
     CHECK(move(g, k, last, mainCell(3), 4));
-    CHECK(u.stash.unitsAt(storeSize - 1) == 3 && u.stash.unitsAt(0) == cap);
+    CHECK(u.stash.unitsAt(u.stash.capacity() - 1) == 3 && u.stash.unitsAt(0) == cap);
     CHECK(!move(g, k, last, mainCell(4), 4));
     CHECK(move(g, k, last, mainCell(3)));
     CHECK(!move(g, k, last, {P::Auto}));
@@ -129,12 +129,12 @@ void stackChoices(Item k) {
     CHECK(u.gear.units(readyCount + 3) == cap && u.stash[k] == 7);
     CHECK(move(g, k, mainCell(3), {P::Store, 0}));
     CHECK(u.gear.units(readyCount + 3) == 7 && u.stash[k] == cap);
-    CHECK(move(g, k, mainCell(3), {P::Store, storeSize - 1}));
+    CHECK(move(g, k, mainCell(3), {P::Store, u.stash.capacity() - 1}));
     CHECK(!move(g, k, last, {P::Store, 0}));
     CHECK(move(g, k, last, {P::Store, 63}, 4));
-    CHECK(u.stash.unitsAt(63) == 4 && u.stash.unitsAt(storeSize - 1) == 3);
+    CHECK(u.stash.unitsAt(63) == 4 && u.stash.unitsAt(u.stash.capacity() - 1) == 3);
     restore(u);
-    CHECK(u.stash.unitsAt(63) == 4 && u.stash.unitsAt(storeSize - 1) == 3);
+    CHECK(u.stash.unitsAt(63) == 4 && u.stash.unitsAt(u.stash.capacity() - 1) == 3);
     CHECK(!move(g, k, {P::Store, k, UINT32_MAX}, {P::Auto}));
     CHECK(!move(g, k, {P::Store, k, 64}, mainCell(0), cap + 1));
     CHECK(move(g, k, {P::Store, k, 64}, {P::Auto}));
@@ -205,6 +205,7 @@ void individualBags() {
     Game g;
     empty(g, Hauler);
     auto &u = g.user[0];
+    u.done=jobMask;u.shelves=paidShelves;u.syncStash();
     CHECK(u.stash.add(Survey, 3) && u.stash.add(LumenShard, 22));
     for (int i = 0; i < 3; ++i)
         CHECK(move(g, LumenShard, store, stored(Survey, 17, i), 3 + i));
@@ -230,6 +231,7 @@ void individualBags() {
 // implementation could otherwise appear to restore the right physical copy.
 constexpr int turnedTile = 201, uprightTile = 80;
 void pairedCopies(Profile &u, Item k) {
+    u.done=jobMask;u.shelves=paidShelves;u.syncStash();
     CHECK(u.stash.add(k, 2));
     CHECK(u.stash.place(k, turnedTile, true) && u.stash.place(k, uprightTile, false, 1));
 }
@@ -295,7 +297,7 @@ void fullStorage(Item k) {
     Game g;
     empty(g);
     auto &u = g.user[0];
-    CHECK(u.stash.add(k, maxStack(k) * storeSize));
+    CHECK(u.stash.add(k, maxStack(k) * u.stash.capacity()));
     u.gear.set(readyCount, k, false, 0, 8);
     CHECK(!move(g, k, mainCell(0), store));
     auto bytes = save(u);
@@ -444,32 +446,33 @@ void trading(Item k) {
     empty(g);
     auto &seller = g.user[0];
     auto &buyer = g.user[1];
-    buyer.stash = {};
+    buyer.emptyStash();
     // Reserve two real squares per runner. Leave the seller room for
     // the payment even when every merchandise square is occupied.
-    CHECK(seller.stash.putStack(Credits,500,storeSize-3));
-    CHECK(seller.stash.putStack(Credits,400,storeSize-2));
+    CHECK(seller.stash.putStack(Credits,500,seller.stash.capacity()-3));
+    CHECK(seller.stash.putStack(Credits,400,seller.stash.capacity()-2));
     CHECK(buyer.stash.add(Credits,1000));
     int cap = maxStack(k), lot = stockLot(k), cost = sold(k) ? g.lotPrice(k) : 0;
     if (sold(k)) {
         if(!unlocked(k,0)){
             CHECK(!g.command(0,{Op::Buy,k,stockist(k)}) && g.problem==Problem::Locked);
             CHECK(seller.stash[Credits]==900 && !seller.stash[k]);
-            seller.done=jobMask;
+            seller.done=buyer.done=jobMask;
+            seller.syncStash();buyer.syncStash();
         }
         CHECK(g.command(0, {Op::Buy, k, stockist(k)}));
     }
     else CHECK(seller.stash.add(k, lot));
     CHECK(seller.stash[k] == lot && seller.stash[Credits] == 900 - cost);
-    CHECK(seller.stash.add(k, cap - lot) && seller.stash.putStack(k, cap - 1, storeSize - 1));
-    Slot last{P::Store, k, storeSize};
+    CHECK(seller.stash.add(k, cap - lot) && seller.stash.putStack(k, cap - 1, seller.stash.capacity() - 1));
+    Slot last{P::Store, k, uint32_t(seller.stash.capacity())};
     const int ask = 57;
     const auto snapshot = save(seller);
     CHECK(!g.command(0, {Op::List, k, ask, last, {}, 0, uint8_t(cap)}));
     CHECK(save(seller) == snapshot && g.orders.empty());
     CHECK(g.command(0, {Op::List, k, ask, last}));
     CHECK(g.orders.size() == 1 && g.orders.front().quantity == cap - 1);
-    CHECK(!seller.stash.unitsAt(storeSize - 1) && seller.stash.unitsAt(0) == cap);
+    CHECK(!seller.stash.unitsAt(seller.stash.capacity() - 1) && seller.stash.unitsAt(0) == cap);
     int order = g.orders.front().id;
     CHECK(!g.command(0, {Op::Purchase, order}) && !g.command(1, {Op::Cancel, order}));
     CHECK(g.command(0, {Op::Cancel, order}) && seller.stash[k] == cap * 2 - 1);
@@ -480,7 +483,7 @@ void trading(Item k) {
     CHECK(g.command(0, {Op::List, k, ask, pile(seller.stash, k)}));
     CHECK(g.orders.size() == 1 && g.orders.front().quantity == cap);
     order = g.orders.front().id;
-    int full = cap * (storeSize-2);
+    int full = cap * (seller.stash.capacity()-2);
     CHECK(buyer.stash.add(k, full - 1));
     CHECK(seller.stash.add(k, full - 1 - seller.stash[k]));
     auto a = save(seller), b = save(buyer);

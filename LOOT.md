@@ -65,13 +65,13 @@ On a body, equipment is visible immediately. Search the pockets, rig and backpac
 
 Finding a new stack or object takes 2.20 seconds at first. At 6,000 discoveries it takes 1.25 seconds. At mastery, you can work through two different sections at once. Up to 25 discoveries count per raid. Dropping and rediscovering your own supplies gives no extra credit.
 
-**Storage.** The stash is 8 × 32 cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. Rivals can take loot while you search.
+**Storage.** Your stash starts at **8 × 20** cells. Click the stash header for [Stash extensions](captures/ui/stash-extensions.webp). The first two rows cost 600 CR, the next two cost 1,600. Home visit and Darkroom add two rows each. Heavy lift adds four. You can earn the mission rows before or after buying shelves. The limit is **8 × 32** cells. Use the wheel to scroll. Every piece of equipment has its own footprint. Pick it up from any square it covers. Drag matching stacks together to fill the target and leave the remainder at the source. **Sort** combines split stacks and repacks the open store. Rivals can take loot while you search.
 
 **Sorting table.** Open **Table** beside the stash. Shift-click an item to send it to the table or return it, or drag to a particular square. Closing the table puts the items back if they fit. A full stash leaves the table open. Its contents survive a restart.
 
 **Development saves.** Only the current `DC17` format loads. The game replaces an incompatible or damaged profile with a fresh runner, 200 CR and zero raids. Older DC17 balances turn into cash stacks on load. If the stash is full, the remaining CR show as pending until you make room. Settings are separate.
 
-**Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Raiders can carry **60 kg** including worn gear, loaded ammunition and the contents of nested bags. The inventory weight bar changes colour at **50 kg**.
+**Cargo.** Worn backpacks have six columns. A Satchel has one row, a Courier two, a Survey three and a Hauler four. Stackable items share one cell up to the limit in the catalogue. Raiders normally carry up to **60 kg** including worn gear, loaded ammunition and the contents of nested bags. The normal weight bar changes colour at **50 kg**. [Strength](HUNTS.md#carry-a-haul) raises the limit to 120 kg temporarily. Keep a way home that still works after the boost ends.
 
 **Bags inside bags.** Drag onto a bag to pack it or double-click to choose a square. With **Priority** on, Ctrl-click sends items to that window. Bags can nest as long as they fit. A bag can’t go inside itself. Press **Esc** to go back one layer. An explicit bag swap keeps each bag’s contents together. Quick-equipping an empty replacement tries to repack your current cargo. **Unload** moves cargo that fits into the stash without removing the worn bag. Move a nested supply into your main grid before using it.
 
@@ -114,6 +114,12 @@ Ion sells the first two loads in each row at level 1. Capacities are for unmodif
 | Kite wisp | 14 | 93 m | 12.5 | 8 cm | 34 cm |
 
 Surge adds power and reach at the cost of a longer pause between pulses. Hush trades some of both for a quieter report. Flux shortens the pause and the range. Echo needs Flux and adds power and reach. Prism, Oracle and Glass change the view. The reservoir adds capacity. Fitting a light leaves the curve alone.
+
+## Hunting and eating specimens
+
+The [Horror guide](HUNTS.md) lists the parts and possible effects for each enemy. The field guide tracks your kills even on a raid you lose. Search the body to see what survived. Empty remains are possible. Getting a kill and getting an organ are separate outcomes.
+
+In a raid, select a specimen in your own kit and choose **Eat**. You risk losing that part and briefly losing control of your weapon. Rejection starts at 25% and falls by one percentage point per three attempts to a floor of 3%. A successful dose can leave a scent trail after about 20 seconds. Open the field kit to see the full list of active effects and their timers.
 
 ## Stay alive
 
@@ -237,11 +243,35 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Weapons + ammo | Buck | 1 × 1 | 0.053 | 16 | Breaker and Toll / eight shards |
 | Weapons + ammo | Slug | 1 × 1 | 0.069 | 10 | Breaker and Toll / single heavy shot |
 | Weapons + ammo | Furnace | 1 × 1 | 0.061 | 6 | Single hot slug / brutal kick |
-| Specimens | Split jaw | 1 × 2 | 0.64 | 1 | Rasp. Still snaps in a sealed jar. |
-| Specimens | Venin gall | 1 × 1 | 0.37 | 1 | Venin. A blue sac with a second pulse. |
-| Specimens | Halo eye | 1 × 1 | 0.17 | 3 | Halo. Follows a light in another room. |
-| Specimens | Sump mucus | 1 × 1 | 0.42 | 3 | Canker. The film grows back overnight. |
-| Specimens | Nerve whorl | 1 × 1 | 0.26 | 2 | Rare find on any roaming Horror. Twitches in radio static. |
+| Specimens | Split jaw | 1 × 2 | 0.64 | 1 | Rasp · Pace for 30 s |
+| Specimens | Rasp hock | 1 × 1 | 0.27 | 2 | Rasp · Wind for 75 s |
+| Specimens | Venin gall | 1 × 1 | 0.37 | 1 | Venin · Clot for 40 s |
+| Specimens | Venin fang | 1 × 1 | 0.08 | 2 | Venin · Purge for 90 s |
+| Specimens | Halo eye | 1 × 1 | 0.17 | 3 | Halo · Sight for 75 s |
+| Specimens | Halo filament | 1 × 1 | 0.06 | 2 | Halo · Focus for 60 s |
+| Specimens | Sump mucus | 1 × 1 | 0.42 | 3 | Canker · Mend for 15 s |
+| Specimens | Canker bladder | 1 × 1 | 0.43 | 2 | Canker · Clot for 75 s |
+| Specimens | Choir larynx | 1 × 1 | 0.73 | 1 | The Choir · Mend for 40 s |
+| Specimens | Choir reed | 1 × 1 | 0.12 | 2 | The Choir · Echo for 16 s |
+| Specimens | Operator cord | 1 × 1 | 0.29 | 1 | Night Operator · Focus for 75 s |
+| Specimens | Operator node | 1 × 1 | 0.18 | 1 | Night Operator · Heat for 30 s |
+| Specimens | Listener horn | 1 × 1 | 0.54 | 1 | The Listener · Echo for 8 s |
+| Specimens | Listener drum | 1 × 1 | 0.15 | 1 | The Listener · Focus for 90 s |
+| Specimens | Hart antler | 1 × 1 | 0.62 | 1 | Relay Hart · Pace for 45 s |
+| Specimens | Hart heart | 1 × 1 | 0.66 | 1 | Relay Hart · Wind for 120 s |
+| Specimens | Porter tendon | 1 × 1 | 0.85 | 1 | Lost Property Man · Strength for 180 s |
+| Specimens | Porter disc | 1 × 1 | 0.53 | 1 | Lost Property Man · Guard for 40 s |
+| Specimens | Bell clapper | 1 × 1 | 0.89 | 1 | Night Bell · Guard for 25 s |
+| Specimens | Bell yoke | 1 × 1 | 0.82 | 1 | Night Bell · Strength for 210 s |
+| Specimens | Moth wing | 1 × 1 | 0.14 | 1 | Transformer Moth · Heat for 20 s |
+| Specimens | Moth antenna | 1 × 1 | 0.07 | 2 | Transformer Moth · Sight for 120 s |
+| Specimens | Collector thumb | 1 × 1 | 0.31 | 1 | Toll Collector · Clot for 60 s |
+| Specimens | Toll gland | 1 × 1 | 0.19 | 2 | Toll Collector · Pace for 60 s |
+| Specimens | Negative lens | 1 × 1 | 0.33 | 1 | The Negative · Echo for 12 s |
+| Specimens | Negative petal | 1 × 1 | 0.09 | 2 | The Negative · Heat for 35 s |
+| Specimens | Kiln rib | 1 × 1 | 0.97 | 1 | Kiln Ox · Guard for 30 s |
+| Specimens | Kiln lung | 1 × 1 | 0.74 | 1 | Kiln Ox · Wind for 90 s |
+| Specimens | Nerve whorl | 1 × 1 | 0.26 | 2 | Shared salvage or hidden cache · Focus for 45 s |
 | Papers | Operator's paper | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |
 | Papers | Time card | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |
 | Papers | Ward slip | 1 × 1 | 0.01 | 1 | Kestrel · Unfold to read |

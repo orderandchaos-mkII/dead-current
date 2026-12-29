@@ -26,7 +26,7 @@ The [**47 events in TIMELINE.md**](TIMELINE.md) are the sole canon for the openi
 
 Highcross and Blackpine Works share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
 
-Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 794 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
+Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 818 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
 
 For the Parcel Exchange, approach from the north and vault the low rail in the mesh fence. At Blackpine, the low span south of Sight Assembly gives you another way out of the military compound. Watch for movement through the wire.
 
@@ -51,9 +51,9 @@ From the safehouse, open **Relay Log** for the event timeline. Each story hand-i
 3. Click **Deployment** on Mara’s card to select Highcross in solo play. From the stash or safehouse, press **Enter** to open [deployment](captures/briefing.webp) and use the arrow keys to choose Highcross. **N** switches between dusk and blackout. Try dusk for your first run. Press **M** to plan your route, **M** again to return, then **Enter** to deploy.
 4. Search the east treatment trolley upstairs at [B01 · Outpatients](docs/atlas/index.html#map?district=H&pin=HL004) for the sample. Tap **O** to check the clock or **double-tap O** for the names of your extracts and the time left at each. Step onto a lit pad and stay outside the [red ring](captures/routes/highcross-charging.webp) for four seconds. When the [portal opens](captures/routes/highcross-leaving.webp), face through it, move forward and press **Space** to jump across. The clock stays visible for the final two minutes. Hand the sample to Mara for 155 CR.
 
-You can carry **60 kg**. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
+Your normal carry limit is **60 kg**. [Strength](HUNTS.md#carry-a-haul) doubles it temporarily. Each of your four pockets holds any **1 × 1 item or stack**, even without a backpack. An extracted runner keeps worn gear, pocket contents and rig supplies. Cargo moves to the stash if it fits. Packed bags keep their contents. Leaving mid-raid loses the kit you took in.
 
-**Development saves are disposable.** This rotation uses SDL’s `Kestrel/DeadCurrentAfterDark` preference folder, leaving earlier native profiles in place. The browser retains the same storage key. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC17`. Existing runners start the new trader tracks at level 1. Retired jobs close and any secured hand-ins pay out once. Earlier cash balances move into stash slots as space becomes available. Older wardrobe saves import the last active outfit. Inactive raider presets and retired equipment skins disappear on the next save. Back up any development save you want to retain before updating. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host resets guest equipment and raid progress on disconnect. A [guest wardrobe](WARDROBE.md#shared-playtests) stays with that host.
+**Development saves are disposable.** This rotation uses SDL’s `Kestrel/DeadCurrentAfterDark` preference folder, leaving earlier native profiles in place. The browser retains the same storage key. On a missing, incompatible or corrupt `profile.bin`, the game creates a fresh runner and replaces that file. This build uses `DC17`. Existing runners start the new trader tracks at level 1. Retired jobs close and any secured hand-ins pay out once. Earlier cash balances move into stash slots as space becomes available. Older wardrobe saves import the last active outfit. Inactive raider presets and retired equipment skins disappear on the next save. Back up any development save you want to retain before updating. Display, audio and input preferences live separately in `preferences.ini`. The dedicated host resets guest equipment and raid progress on disconnect. The [guest wardrobe, personal Horror kills, tolerance and residual scent](WARDROBE.md#shared-playtests) stay with that host.
 
 ## Controls
 
@@ -96,7 +96,9 @@ The [movement guide](TRAVERSAL.md) covers vaulting, climbing, Horror leaps and a
 
 [Weapon mods](ARMOURY.md#which-mods-need-the-workbench) include 20 workbench parts and 12 field swaps. Choose your coil before deploying. A 12 E Lumen magazine gives 12 shots on Standard, 18 on Dusk or 8 on Redline.
 
-The [inventory](LOOT.md) has 110 item types with individual footprints and weights. Thirty-eight stack. Look for CR in tills, cash boxes and the pockets of fallen militia and raiders. Each stack holds up to 500 CR. Extract to move it into the stash. Click the CR total in **Gear + Stash** to find each stack. Traders spend loose CR directly from the stash. Shard, Ribbon and Spark packs stack to **24 E, 54 E and 32 E** respectively. Ion sells them in lots of 12 E, 18 E and 8 E. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
+The [Horror guide](HUNTS.md) tracks lifetime kills across fourteen forms. Each has two possible body parts and can leave nothing usable. A part can earn CR or grant a temporary advantage if you risk eating it. The [mission study](design/progression/missions/README.md) separates the playable features from proposed jobs.
+
+The [inventory](LOOT.md) has 134 item types with individual footprints and weights. Forty-six stack. Look for CR in tills, cash boxes and the pockets of fallen militia and raiders. Each stack holds up to 500 CR. Extract to move it into the stash. Click the CR total in **Gear + Stash** to find each stack. Traders spend loose CR directly from the stash. Shard, Ribbon and Spark packs stack to **24 E, 54 E and 32 E** respectively. Ion sells them in lots of 12 E, 18 E and 8 E. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
 Double-click any gun at home or open **Workbench → All weapons**. **Catalogue** previews missing parts and shows which trader jobs unlock them. Save up to 24 named builds and apply them to another copy with your loose parts. The [workbench](captures/bench-preview.webp) compares four loads per frame and updates the readings as you change modules. Choose **Hands** to check the grip, **Explode** to see the mounts and **Enlarge** for a closer look. **90% range** is where a pulse still carries nine tenths of its initial power. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or inspect [the 36-round Shrike](https://orderandchaos-mkii.github.io/dead-current/armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103).
 
@@ -152,7 +154,7 @@ Keep the host and clients on the same build. Players joining mid-raid see everyo
 
 The host simulates at 60 Hz for up to six players. Active clients receive 30 movement updates per second, with local prediction and input replay. A separate reliable channel carries inventory changes and the exchange. Other players receive only a container’s occupied flag until they open it. Voice uses 20 ms Opus frames within 23 metres. The exchange lists a particular stack or equipment copy at a total price. Completed trades influence trader prices.
 
-This is a private playtest protocol. There is no account service, persistent exchange, public matchmaking or recovery of an active raid. A returning guest can recover their wardrobe on the same host.
+This is a private playtest protocol. There is no account service, persistent exchange, public matchmaking or recovery of an active raid. A returning guest can recover their wardrobe and [Horror records](HUNTS.md) on the same host.
 
 ## Build and test
 
@@ -181,7 +183,7 @@ Native launch options include `--eco`, `--low`, `--high`, `--ultra` and `--no-fl
 
 ## Stash artwork
 
-The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 110 item illustrations and 204 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
+The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 134 item illustrations and 204 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"

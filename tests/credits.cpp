@@ -78,14 +78,15 @@ Profile load(const std::string &bytes) {
 void persistentStacks() {
     Profile p;
     CHECK(!p.legacyCredits && p.stash.stackCount(Credits)==1 && p.stash.unitsAt(0)==200);
-    p.stash={};
+    p.done=storyMask|(1<<HomeVisit)|(1<<HeavyLift)|(1<<Darkroom);
+    p.shelves=paidShelves;
+    p.emptyStash();
     CHECK(p.stash.add(Credits,128000) && p.stash.stackCount(Credits)==storeSize);
     CHECK(p.table.putStack(Credits,499,storeSize-1));
     p.gear.worn[Backpack-Head]=Hauler;
     for (auto [i,n]:{std::pair{0,255},{1,256},{pocketCount,257},{readyCount,301},{cellCount-1,500}})
         p.gear.set(i,Credits,false,0,n);
-    p.done=1<<Mara1;
-    p.accepted=1<<HomeVisit;
+    p.accepted=1<<SpringRun;
     p.wardrobe.discover(1);
     auto bytes=save(p);
     auto q=load(bytes);
@@ -96,7 +97,7 @@ void persistentStacks() {
     // Old DC17 files have the wallet in the first word, with no credit
     // entries in the grid. Exercise that exact layout with an occupied table.
     Profile old;
-    old.stash={};
+    old.emptyStash();
     old.runs=12;
     old.gear.set(0,Bandage,false,0,1);
     CHECK(old.table.putStack(Patch,1,11));
@@ -113,9 +114,9 @@ void persistentStacks() {
     CHECK(converted.stash[Credits]==1281 && converted.stash.stackCount(Credits)==3);
     CHECK(converted.runs==12 && converted.gear.units(0)==1 && converted.table.unitsAt(11)==1);
     CHECK(!converted.legacyCredits && load(save(converted)).stash[Credits]==1281);
-    CHECK(old.stash.add(Tape,(storeSize-1)*4));
+    CHECK(old.stash.add(Tape,(old.stash.capacity()-1)*4));
     auto full=load(save(wallet(1281)));
-    CHECK(full.stash[Credits]==500 && full.legacyCredits==781 && full.stash[Tape]==(storeSize-1)*4);
+    CHECK(full.stash[Credits]==500 && full.legacyCredits==781 && full.stash[Tape]==(old.stash.capacity()-1)*4);
     CHECK(full.stash.pullStack(Tape,8));
     full.placeLegacyCredits();
     CHECK(full.stash[Credits]==1281 && !full.legacyCredits && load(save(full)).stash[Credits]==1281);
@@ -181,10 +182,10 @@ void money() {
     CHECK(g.command(0,{A::Abandon}) && u.stash[Credits]==35 && g.reports[0].credits==129);
     // A purchase may use the exact square vacated by the payment.
     auto &buyer=g.user[1];
-    buyer.stash={};
-    CHECK(buyer.stash.add(Credits,157) && buyer.stash.add(Tape,4*(storeSize-1)));
-    u.stash={};
-    CHECK(u.stash.add(Bandage,2) && u.stash.add(Tape,4*(storeSize-1)));
+    buyer.emptyStash();
+    CHECK(buyer.stash.add(Credits,157) && buyer.stash.add(Tape,4*(buyer.stash.capacity()-1)));
+    u.emptyStash();
+    CHECK(u.stash.add(Bandage,2) && u.stash.add(Tape,4*(u.stash.capacity()-1)));
     CHECK(g.command(0,{A::List,Bandage,157,{P::Store,Bandage},{},0,1}));
     const int order=g.orders.at(0).id;
     auto a=save(u),b=save(buyer);
@@ -194,21 +195,21 @@ void money() {
     CHECK(!buyer.stash[Credits] && buyer.stash[Bandage]==1 && u.stash[Credits]==157);
     CHECK(g.orders.empty() && !g.command(1,{A::Purchase,order}));
     // Paying across multiple stacks must neither round nor credit twice.
-    buyer.stash={};
-    CHECK(buyer.stash.putStack(Credits,301,45) && buyer.stash.putStack(Credits,400,201));
+    buyer.emptyStash();
+    CHECK(buyer.stash.putStack(Credits,301,45) && buyer.stash.putStack(Credits,400,145));
     CHECK(g.command(0,{A::List,Bandage,628,{P::Store,Bandage}}));
     CHECK(g.command(1,{A::Purchase,g.orders.at(0).id}));
     CHECK(u.stash[Credits]==785 && buyer.stash[Credits]==73 && u.valid() && buyer.valid());
     // A small pile after a full one can free a square for a purchase.
-    buyer.stash={};
-    CHECK(buyer.stash.putStack(Credits,500,0) && buyer.stash.putStack(Credits,23,storeSize-1));
-    CHECK(buyer.stash.add(Tape,(storeSize-2)*4));
+    buyer.emptyStash();
+    CHECK(buyer.stash.putStack(Credits,500,0) && buyer.stash.putStack(Credits,23,buyer.stash.capacity()-1));
+    CHECK(buyer.stash.add(Tape,(buyer.stash.capacity()-2)*4));
     CHECK(g.command(1,{A::Buy,LumenShard,2}) && buyer.stash[Credits]==487);
-    CHECK(buyer.stash.unitsAt(0)==487 && buyer.stash.stackAt(storeSize-1)==LumenShard);
+    CHECK(buyer.stash.unitsAt(0)==487 && buyer.stash.stackAt(buyer.stash.capacity()-1)==LumenShard);
     CHECK(buyer.stash[LumenShard]==stockLot(LumenShard));
     // A failed payout cannot consume the contract or the merchandise.
-    u.stash={};
-    CHECK(u.stash.add(Tape,4*storeSize));
+    u.emptyStash();
+    CHECK(u.stash.add(Tape,4*u.stash.capacity()));
     u.secured=1;
     a=save(u);
     CHECK(!g.command(0,{A::Deliver,0,jobs[0].vendor}) && save(u)==a);
@@ -219,8 +220,8 @@ void fullStash() {
     auto game=std::make_unique<Game>(91);
     auto &g=*game;
     auto &u=g.user[0];
-    u.stash={};
-    CHECK(u.stash.add(Credits,451) && u.stash.add(Tape,4*(storeSize-1)));
+    u.emptyStash();
+    CHECK(u.stash.add(Credits,451) && u.stash.add(Tape,4*(u.stash.capacity()-1)));
     CHECK(g.command(0,{A::Deploy}));
     auto &gear=g.p[0].gear;
     gear.set(readyCount,Credits,false,0,500);

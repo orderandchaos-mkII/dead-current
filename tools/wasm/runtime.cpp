@@ -76,6 +76,7 @@ template string operator+<char,char_traits<char>,allocator<char>>(const char*,co
 string to_string(int n) { return decimal(n<0 ? 0u-unsigned(n) : unsigned(n),n<0); }
 string to_string(unsigned n) { return decimal(n); }
 string to_string(unsigned long n) { return decimal(n); }
+string to_string(unsigned long long n) { return decimal(n); }
 string to_string(long n) { return decimal(n<0 ? 0ul-static_cast<unsigned long>(n) : n,n<0); }
 __shared_count::~__shared_count() = default;
 __shared_weak_count::~__shared_weak_count() = default;

@@ -2,10 +2,9 @@
 
 namespace dc {
 const char *explain(Problem error) {
-    static const string overweight = "Too heavy / " + std::to_string(int(maxLoad)) + " kg limit";
     static const char *const messages[] = {
         "Action unavailable", "Equip a backpack for cargo", "No free slot / move an item first",
-        overweight.c_str(), "Unload items before removing or downsizing this gear",
+        "Over the carry limit / unload some weight", "Unload items before removing or downsizing this gear",
         "That item does not fit here", "Incompatible modules / check dependencies",
         "Item no longer available", "Put a supply in a pocket or rig slot first",
         "Already full / item kept", "Equip compatible gear first", "Fit a torch to your helmet or active frame",
@@ -15,7 +14,7 @@ const char *explain(Problem error) {
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
         "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
         "Offer changed / ask the trader again", "Seller has no room for the payment", "Complete the required contract first",
-        "Requires the safehouse workbench"
+        "Requires the safehouse workbench", "Effect already active / part kept"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
@@ -187,7 +186,7 @@ bool Loadout::accepts(int index, Item k) const {
     if (index < readyCount) return wear(Rig) == Webbing && fitsRig(k);
     return index < readyCount + capacity();
 }
-bool Loadout::valid() const {
+bool Loadout::valid(float limit) const {
     if (active >= arms.size() || (helmetMod != None &&
          (wear(Head) == None || (helmetMod != Torch && helmetMod != NightGlass))) ||
         (armourMod != None && (wear(Body) == None || armourMod != Liner)))
@@ -203,7 +202,7 @@ bool Loadout::valid() const {
         if (i < Head && k != None && wear(active) == None)
             return false;
     }
-    if ((turns >> cellCount) || !(packedKg >= 0) || !(hiddenKg>=0 && hiddenKg<=maxLoad)) return false;
+    if ((turns >> cellCount) || !(packedKg >= 0) || !(hiddenKg>=0 && hiddenKg<=limit)) return false;
     for(int slot:{Rig,Backpack}) if(unsearched[slot-Rig] && !holdsItems(wear(slot)))return false;
     uint64_t seen = 0;
     for (int i = 0; i < cellCount; i++) {
@@ -220,7 +219,7 @@ bool Loadout::valid() const {
     for (Item k : quick)
         if (k != None && (!usable(k) || std::count(quick.begin(), quick.end(), k) > 1))
             return false;
-    return weight() <= maxLoad + .0001f;
+    return weight() <= limit + .0001f;
 }
 template <class F> static void visitItems(const Loadout &l, F visit) {
     for(int i=0;i<cellCount;++i) if(l.cells[i]!=None) visit(l.cells[i],l.units(i));
@@ -299,9 +298,23 @@ Profile::Profile() {
         return b;
     }();
     stash=spares;
+    syncStash();
 }
+// Count real units in every safehouse grid, including nested bags. A part
+// can be traded or found on an unrelated corpse without changing any kills.
+int Profile::specimenStock(Item part) const {
+    if(!specimen(part))return 0;
+    int stock=stash[part]+table[part]+gear.count(part);
+    for(auto *tree:{&stored,&staged,&packed})
+        for(const auto &[key,pocket]:tree->nodes)
+            for(int i=0;i<pocket.capacity();++i)
+                if(pocket.cells[i]==part)stock+=pocket.units(i);
+    return stock;
+}
+
 bool Profile::valid() const {
-    if(!wardrobe.valid())return false;
+    if(!wardrobe.valid() || !tolerance.valid() || shelves>paidShelves || stash.rowLimit!=stashRows(done,shelves) ||
+       table.rowLimit!=storeRows)return false;
     for(const auto &build:builds)if(!build.valid())return false;
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
     for(auto *tree:{&stored,&packed,&staged})
@@ -310,7 +323,7 @@ bool Profile::valid() const {
         if(stash[k] || table[k] || gear.count(Item(k)) || stored.contains(Item(k)) ||
            staged.contains(Item(k)) || packed.contains(Item(k)))return false;
     if (legacyCredits < 0 || runs < 0 || !validProgress(accepted | secured,done) ||
-        ((accepted | secured) & done) || (accepted & secured) || !gear.valid() || !stash.validLayout() ||
+        ((accepted | secured) & done) || (accepted & secured) || !gear.valid(boostedLoad) || !stash.validLayout() ||
         !stored.valid(stash) || !packed.valid(gear) || !table.validLayout() || !staged.valid(table))
         return false;
     constexpr float bounds[] = {600,1680,100,searchMastery};
@@ -620,7 +633,7 @@ bool Game::transfer(int id, Command c, bool preview) {
     if (to == from && !insideBag(from.place)) {
         if (from.place != P::Cell || next.turned(from.index) == rotated) return false;
         next.set(from.index, k, rotated, movingLoss);
-        if (!next.valid()) return fail(Problem::NoRoom);
+        if (!next.valid(boostedLoad)) return fail(Problem::NoRoom);
         if (!preview) liveGear = next;
         return true;
     }
@@ -892,9 +905,10 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (n && store.pullStack(fuel,n)) {arm.choose(fuel);arm.charge=uint8_t(n);}
     }
     if (!packs.valid(next) || !stock.valid(store)) return fail(Problem::Incompatible);
-    if (next.weight() > maxLoad + .0001f)
+    const float allowed=raid ? b.loadLimit() : maxLoad;
+    if (next.weight() > std::max(allowed,liveGear.weight()) + .0001f)
         return fail(Problem::Overweight);
-    if (!next.valid())
+    if (!next.valid(boostedLoad))
         return fail(to.place == P::Cell ? Problem::NoRoom : Problem::Incompatible);
     if (preview) return true;
     if(picking || settingDown) {

@@ -73,8 +73,10 @@ struct Shoulder {
         // Tuck the stock to the right as the support hand comes off.
         const float low=v.gait.over;
         shoulder=shoulder+V3{.097f,-.118f,-.035f}*low;
-        frame=WeaponJoint::pose(shoulder,angles.roll+hipRoll*rest+carry.x-.34f*low,
-                                angles.pitch+hipPitch*rest+carry.y+.38f*low,
+        const float fold=v.heave.brace;
+        shoulder=shoulder+V3{.126f*fold,-.154f*fold-.063f*v.heave.squeeze,-.064f*fold};
+        frame=WeaponJoint::pose(shoulder,angles.roll+hipRoll*rest+carry.x-.34f*low-.52f*fold,
+                                angles.pitch+hipPitch*rest+carry.y+.38f*low+.39f*fold,
                                 angles.yaw+hipYaw*rest+carry.z);
     }
     V3 at(V3 q) const {return frame.at(q*scale);}
@@ -197,6 +199,36 @@ struct Grasp {
 // The palm tracks the same world point as the third-person skeleton.
 // Match the two projections before bringing the hand into the foreground.
 // When the player looks away, withdraw below the camera without turning it.
+Grasp braceHand(V3 wrist) {
+    // Palm down, four fingers fanned, thumb catching against the thigh.
+    Grasp hand{wrist,wrist+V3{.026f,.005f,.078f}};
+    hand.digits[0]={{.021f,0,-.015f},{.054f,-.013f,.001f},{.077f,-.036f,.024f}};
+    for(int i=0;i<4;++i) {
+        float x=(1.5f-i)*.023f;
+        float len=i==3?.084f:i==1?.124f:.112f;
+        hand.digits[i+1]={{x,0,.041f},{x*1.28f,-.008f,len*.72f},{x*1.52f,-.037f,len}};
+    }
+    for(auto &finger:hand.digits) {
+        finger.root=finger.root+hand.palm;
+        finger.joint=finger.joint+hand.palm;
+        finger.tip=finger.tip+hand.palm;
+    }
+    return hand;
+}
+// Grip the cheek rim from the outside, thumb inside the seal. The wrist
+// shares the mask joint with the two-bone arm target and the first-person rig.
+Grasp maskHand(const WeaponJoint &joint,float grasp) {
+    Grasp hand{maskPose::wrist,{-.142f,-.007f,-.074f}};
+    hand.digits[0]={{-.125f,-.017f,-.103f},{-.11f,.013f,-.132f},{-.064f,.019f,-.154f+.026f*grasp}};
+    for(int i=0;i<4;++i) {
+        const float y=.029f-.021f*i;
+        const float curl=(i==0?.92f:i==3?.72f:1)*grasp;
+        hand.digits[i+1]={{-.131f,y,-.062f},{-.113f,y+.005f,-.025f},
+                          {-.087f,y+.009f,.006f-.039f*curl}};
+    }
+    return hand.placed(joint);
+}
+
 Grasp vaultHand(const Vault &move,const View &v,V3 eye,float focal) {
     const float sy=std::sin(v.yaw),cy=std::cos(v.yaw),sp=std::sin(v.pitch),cp=std::cos(v.pitch);
     const auto project=[&](V3 d) {
@@ -361,11 +393,25 @@ V3 casingPoint(const Player &p,const View &v,const Swing &motion,float hand) {
     return aim.at(casePort(p.kit().frame,pose,hand));
 }
 
+void maskPose::emptyHand(Renderer &r,const WeaponJoint &joint,float grasp) {
+    auto hand=maskHand(joint,grasp);
+    hand.each([](V3 p){return p*1000;});
+    Sculpt glove{r};
+    hand.draw(glove);
+}
+
 void Renderer::device(const Player &p,const View &v,const Swing &motion,
-                      const Vault &vault,V3 eye,float focal,const wear::Sleeves &sleeves) {
+                      const Vault &vault,V3 eye,float focal,const wear::Sleeves &sleeves,const wear::Outfit &style) {
     const auto strike=motion.pose();
-    const float off=vault.hands()?vault.reach():0;
-    Grasp hand=off?vaultHand(vault,v,eye,focal):Grasp{};
+    const float off=vault.hands()?vault.reach():v.heave.reach;
+    const bool masked=v.heave.masked && !style.off(wear::Mask);
+    const auto joint=masked?maskPose::view(v.heave):WeaponJoint{};
+    if(masked && v.heave.release>0)
+        maskPose::firstPerson(*this,style,p.gear.wear(Head)!=None,joint,v.heave.release);
+    Grasp hand=masked?maskHand(joint,v.heave.grasp):
+        v.heave.reach?braceHand({-.267f-.056f*v.heave.squeeze,
+        -.048f-.144f*v.heave.bend+.033f*v.heave.breath,.416f+.066f*v.heave.squeeze}):
+        off?vaultHand(vault,v,eye,focal):Grasp{};
     if(p.grip()==Grip::Fists) {
         fists(*this,strike,v,hand,off,sleeves);
         return;

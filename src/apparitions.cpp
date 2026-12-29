@@ -597,7 +597,7 @@ void Renderer::horrors(const Game &g, Vec q,bool inside) {
 }
 void Renderer::actor(const Actor &a, float t, Vec camera,const WorldState *bits,const ActorRig *rig) {
     if (a.faction == 2) hollow(a, t, camera, nullptr,bits);
-    else human(a, t, camera, 0, {}, 1, -1, nullptr, rig);
+    else human(a,t,camera,0,{},1,-1,nullptr,rig,false,false,nullptr,bits);
 }
 void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *body,const WorldState *bits) {
     using Joint = HollowRagdoll::Point;

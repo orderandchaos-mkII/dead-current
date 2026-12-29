@@ -29,7 +29,7 @@ void Game::injure(int id,Zone zone,float amount,Harm cause,bool panic) {
     auto &h=player ? p[id].health : bots[id].injury;
     const bool wound=cause!=Harm::Fall && cause!=Harm::Strain && cause!=Harm::Song && cause!=Harm::Portal &&
                      cause!=Harm::Fist && cause!=Harm::Grip && cause!=Harm::Stock && cause!=Harm::Venom;
-    const int loss=h.injure(zone,amount,wound);
+    const int loss=h.injure(zone,amount,wound && !(player && p[id].diet.has(Benefit::Clot)));
     if (player) {
         actor.hp=float(h.vitality());
         auto &report=reports[id];
@@ -76,7 +76,15 @@ void Game::advanceWounds(int id) {
     auto &log=reports[id];
     auto &health=b.health;
     uint8_t due=0;
-    health.tick(&due);
+    // Bandaging is still possible while a wound clock is paused.
+    if(!b.diet.has(Benefit::Clot)) {
+        health.tick(&due);
+        if(b.diet.rebound) {
+            uint8_t again=0;
+            health.tick(&again);
+            due|=again;
+        }
+    }
     for (int i=0;i<zoneCount;++i) if (due&(1<<i))
         log.add(zoneAt(i),health.bleed[i]==Bleed::Heavy ? Harm::Heavy : Harm::Light,1);
     // Keep sub-point exposure separate from wound clocks. Whole HP are

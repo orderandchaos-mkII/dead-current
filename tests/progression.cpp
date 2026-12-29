@@ -31,7 +31,7 @@ void oldSaves() {
         Profile old;
         old.secured=1;old.accepted=2;old.done=4;old.runs=39;
         old.wardrobe.discover(62);
-        if(full) {old.stash={};CHECK(old.stash.add(Tape,4*storeSize));}
+        if(full) {old.emptyStash();CHECK(old.stash.add(Tape,4*old.stash.capacity()));}
         auto bytes=save(old);
         const auto tag=bytes.find("JB02");
         CHECK(tag!=string::npos);
@@ -74,8 +74,8 @@ void gates() {
     auto game=std::make_unique<Game>(133);
     auto &g=*game;
     auto &u=g.user[0];
-    u.stash={};
-    CHECK(u.stash.add(Credits,50000));
+    u.emptyStash();
+    CHECK(u.stash.add(Credits,12000));
     int fastest=jobCount;
     for(int mask=0;mask<=storyMask;++mask) {
         if(!validProgress(0,mask))continue;
@@ -110,7 +110,7 @@ void gates() {
         if(!sold(k))continue;
         ++shelf;
         auto o=offer(k);
-        u.done=0;
+        u.done=0;u.emptyStash();CHECK(u.stash.add(Credits,12000));
         int next=unlockJob(o);
         const int before=u.stash[Credits];
         CHECK(!g.command(0,{A::Buy,k,(o.vendor+1)%3}));
@@ -120,6 +120,7 @@ void gates() {
             CHECK(!g.command(0,{A::Buy,k,o.vendor}) && g.problem==Problem::Locked);
             u.done|=1<<next;
         }
+        u.syncStash();
         int price=g.lotPrice(k);
         CHECK(u.valid() && price>0 && u.stash[Credits]==before);
         CHECK(g.command(0,{A::Buy,k,o.vendor}));
@@ -136,7 +137,7 @@ void benches() {
     for(int i=0;i<int(std::size(recipes));++i) {
         const auto &r=recipes[i];
         u.done=storyMask;
-        u.stash={};
+        u.emptyStash();
         CHECK(u.stash.add(r.first,r.input));
         const auto before=save(u);
         CHECK(!g.command(0,{A::Fabricate,i}) && g.problem==Problem::Locked && save(u)==before);
@@ -148,8 +149,8 @@ void benches() {
         CHECK(!g.command(0,{A::Fabricate,i}) && u.stash[r.output]==r.count);
     }
     // A full stack of each ingredient still occupies its cell after the craft.
-    u.stash={};u.done=storyMask|(1<<MedicalRun);
-    CHECK(u.stash.add(Bandage,4) && u.stash.add(Patch,2) && u.stash.add(Tape,(storeSize-2)*4));
+    u.emptyStash();u.done=storyMask|(1<<MedicalRun);
+    CHECK(u.stash.add(Bandage,4) && u.stash.add(Patch,2) && u.stash.add(Tape,(u.stash.capacity()-2)*4));
     const auto full=save(u);
     CHECK(!g.command(0,{A::Fabricate,0}) && g.problem==Problem::NoRoom && save(u)==full);
 }
@@ -244,6 +245,7 @@ void failedRaids() {
         auto &p=g.user[0];
         const auto &m=jobs[j];
         p.done=(1<<j)-1;
+        p.syncStash();
         CHECK(g.selectDistrict(m.district) && g.command(0,{A::Accept,j,m.vendor}));
         CHECK(g.command(0,{A::Deploy}));
         objective(g,j,m.objective==Objective::Survey || m.objective==Objective::Supply);

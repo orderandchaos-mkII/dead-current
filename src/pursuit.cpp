@@ -78,6 +78,7 @@ float Game::threatCost(int id,int n,float distance) const {
     const auto &b=bots[id];
     const auto &q=a[n];
     float cost=distance;
+    if(a[id].faction==2 && n<clients && p[n].diet.odour<=100)cost*=1-.0038f*p[n].diet.odour;
     if (n==b.target) cost*=time-b.committed<25 ? .62f : .79f;
     else if (n==b.suspect) cost*=.87f;
     if (b.attacker==n && time-b.hitAt<119)
@@ -369,6 +370,7 @@ void Game::think(int id) {
         else {v.look&=~(listeningWalk | scavSearch);v.braced=false;v.lean=0;}
         return;
     }
+    if(beast && (time+id*13)%60==0)followScent(id);
     if (beast && b.answerAt) {
         int age=time-b.answerAt;
         if (age>=0 && b.interval>0 && age%b.interval==0 && age<=b.interval*2)

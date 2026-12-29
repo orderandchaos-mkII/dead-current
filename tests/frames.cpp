@@ -119,7 +119,7 @@ Kit equipped(Item frame) {
 void physicalCopies(Item frame) {
     Game g(1912);
     auto &u=g.user[0];
-    u.stash={};
+    u.emptyStash();
     u.gear={};
     u.gear.worn[Backpack-Head]=Hauler;
     const int slot=fits(frame);
@@ -231,7 +231,7 @@ void coils() {
     }
     Game g(1979);
     auto &u=g.user[0];
-    u.stash={};u.gear={};
+    u.emptyStash();u.gear={};
     u.gear.active=Sling;
     auto &bench=u.gear.arms[Sling];
     bench=Kit{Lumen,{},12};
@@ -292,7 +292,7 @@ void coils() {
     CHECK(!tiny.count(LumenShard) && tiny.arms[Sling].availableTicks()==9 && tiny.arms[Sling].drawShot());
     auto &home=g.user[1];
     home.gear.arms[Sling]=slim;
-    home.stash={};
+    home.emptyStash();
     CHECK(home.stash.add(LumenShard,2));
     Command refill{A::BenchLoad,LumenShard};
     refill.from={P::Wear,Sling};

@@ -156,10 +156,10 @@ void App::show(Page n) {
         mapView.reset(game.bits.district);
     }
     if(page==RaidMap)mapView.dragging=false;
-    if((n==Briefing || n==Closet || n==Bench) && alive)return;
+    if((n==Briefing || n==Closet || n==Bench || n==StashSpace) && alive)return;
     // The rack addresses sorting-table copies in place. Tidy only when
     // leaving the inventory and bench together so their keys stay stable.
-    if ((page==Pack || page==Bench) && n!=Pack && n!=Bench && !alive && tableOpen && !closeTable()) {
+    if ((page==Pack || page==Bench || page==StashSpace) && n!=Pack && n!=Bench && n!=StashSpace && !alive && tableOpen && !closeTable()) {
         // A staged gun can be edited in place. If there is nowhere to put
         // it back, take the player directly to the table to free space.
         if(page==Pack)return;
@@ -195,13 +195,15 @@ void App::show(Page n) {
         benchLarge=false;
         inspection={};
     }
+    if(n==StashSpace)confirmShelf=-1;
+    if(n==Debrief)showHunts=false;
     if (n == Triage) focusZone = Zone::Auto;
     page = n;
     if(n!=Debrief)v.clearMouth();
     archiveDrag=false;
     if (n==Options) settings.open(*this);
     scroll = marketScroll = tableScroll = jobPage = 0;
-    tableOpen=(n==Pack || n==Bench) && !alive && user().table.slots();
+    tableOpen=(n==Pack || n==Bench || n==StashSpace) && !alive && user().table.slots();
     tableMiddle=prioritizeBag=false;
     click = false;
     inv = {};
@@ -248,7 +250,7 @@ bool App::dispatch(Command c) {
             m.play(m.sampleFor(fit),{0,1,3500,0},.24f);
             audio.unlock();
         }
-        if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept || c.op==Op::Fabricate)
+        if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept || c.op==Op::Fabricate || c.op==Op::ExpandStash)
             chime(true);
         if (c.op==Op::Accept) {
             Item note=enclosure[c.k];
@@ -261,9 +263,11 @@ bool App::dispatch(Command c) {
             string label=job.name;
             if(c.k>=3 && c.k<storyCount)
                 label=string(traders[job.vendor])+" level "+to_string(traderLevel(job.vendor,user().done));
+            if(extraRows(c.k))label+="    /    +"+to_string(extraRows(c.k)*storeWidth)+" cells";
             notify(label+"    /    +"+to_string(job.reward)+" CR");
         }
 #ifdef DC_FULL_DISTRICTS
+        if (c.op==Op::ExpandStash) notify("Stash expanded to "+to_string(user().stash.capacity())+" cells");
         if (c.op==Op::Fabricate) notify(string(items[recipes[c.k].output].name)+" added to stash");
 #endif
         if (c.op == Op::Buy) notify(string(items[c.k].name) + (isAmmo(c.k) ? " "+to_string(stockLot(c.k))+(packAmmo(c.k)?" E":" shells") : "") + " sent to stash");
@@ -522,7 +526,12 @@ void App::event(const SDL_Event &e) {
         showPerf = !showPerf;
         return;
     }
+    if(page==StashSpace) {
+        if(c==SDL_SCANCODE_ESCAPE || c==SDL_SCANCODE_TAB)show(Pack);
+        return;
+    }
     if (page==Debrief) {
+        if(c==SDL_SCANCODE_H && game.reports[id].huntTotal())showHunts=!showHunts;
         if (c==SDL_SCANCODE_RETURN || c==SDL_SCANCODE_KP_ENTER || c==SDL_SCANCODE_ESCAPE) show(Base);
         else if (c==SDL_SCANCODE_TAB) show(Pack);
         return;
@@ -776,7 +785,7 @@ void App::update(float dt, int observer) {
         if (game.switchboard.carried(id,game.time) || me().swing.frame || vaulting() ||
             (online && net.prediction.winding) || pack().grip()==Grip::Fists)
             ads=fire=fired=false;
-        if (game.held(id)) {
+        if (game.held(id) || me().heave) {
             ads=fire=fired=speaking=false;
             if (page==Pack || page==Triage || page==RaidMap) show(Raid);
         }
@@ -813,7 +822,7 @@ void App::update(float dt, int observer) {
                           net.prediction.actor.floor(game.bits));
         else v.gait.update(me(),pack(),in,v.yaw,dt,game.held(id),me().floor(game.bits));
         v.ads=pack().kit().raise(v.ads,ads && !pack().reload && !pack().holstered && !me().swing.frame &&
-                                       !me().vault.active() && !game.held(id),dt);
+                                       !me().vault.active() && !me().heave && !game.held(id),dt);
         if (pack().hitTick && game.time+1>=pack().hitTick) {
             const float since=(game.time+1-pack().hitTick)*tick;
             const float flash=(.44f+.56f*std::min(1.f,pack().impact/25.f))*std::exp(-3.15f*since);
@@ -1260,6 +1269,7 @@ void App::draw() {
         if(speaking)voiceWheel();
     } else if(page==RaidMap) raidMap();
     else if(page==Debrief) debrief();
+    else if(page==StashSpace)stashSpace();
     else if(page==Closet)dressing();
     else if (page == Pack)
         inventory();

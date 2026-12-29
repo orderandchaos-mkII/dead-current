@@ -1,6 +1,6 @@
 # Trader jobs and unlocks
 
-**15 story jobs** pay 5,080 CR and open the final Relay record. **15 optional jobs** pay another 5,045 CR. Four pay cash alone, eight unlock stock and three unlock tools. The opening follows [TIMELINE.md](../../TIMELINE.md). The final visit to the flooded facility is told in the log.
+**15 story jobs** pay 5,080 CR and open the final Relay record. **15 optional jobs** pay another 5,045 CR. Four pay cash alone, eight unlock stock and three unlock tools. Three stock jobs also award 64 stash cells in total. The [mission study](missions/README.md) contains proposed jobs and the [hunt guide](../../HUNTS.md) covers the playable recording and salvage rules. The opening follows [TIMELINE.md](../../TIMELINE.md). The final visit to the flooded facility is told in the log.
 
 [Opening job](../../captures/traders.webp) · [Vale’s prerequisites](../../captures/ui/trader-gates.webp) · [Fabrication](../../captures/ui/fabricate.webp) · [Raid map](../../captures/ui/highcross-map.webp) · [Relay log](../../captures/relay-log.webp)
 
@@ -46,7 +46,7 @@ Accept in Traders (T). Select a job on the map (M). Extract, then hand in. Recov
 
 | ID | Job | Needs | Destination | Goal | Unlock | CR |
 |---|---|---|---|---|---|---:|
-| M+1 | [Home visit](../../docs/atlas/index.html#map?district=H&pin=HL009) | M1 | H · A03 Night nurse's maisonette | Leave 1 Patch | Salts | 130 |
+| M+1 | [Home visit](../../docs/atlas/index.html#map?district=H&pin=HL009) | M1 | H · A03 Night nurse's maisonette | Leave 1 Patch | Salts, +16 stash cells | 130 |
 | V+1 | [Return spring](../../docs/atlas/index.html#map?district=H&pin=HL260) | V1 | H · D09 Switch motor shop | Finish search | Toll | 150 |
 | I+1 | [Dead spot](../../docs/atlas/index.html#map?district=P&pin=PL028) | I1 | P · D09 North signal box | Leave 1 Cell | Laser | 145 |
 | M+2 | [Triage](../../docs/atlas/index.html#map?district=P&pin=PL115) | M2 | P · B05 Burns centre | Finish search | Medical tray | 185 |
@@ -54,9 +54,9 @@ Accept in Traders (T). Select a job on the map (M). Extract, then hand in. Recov
 | I+2 | [Private line](../../docs/atlas/index.html#map?district=H&pin=HL179) | I2 | H · C02 Pocket radios and clocks | Leave 1 Cell | Hush | 215 |
 | M+3 | [Isolation](../../docs/atlas/index.html#map?district=H&pin=HL094) | M3 | H · A09 Estate dispensary | Horror · 110 m | Cash only | 440 |
 | V+3 | [Drill stock](../../docs/atlas/index.html#map?district=P&pin=PL358) | V3 | P · H06 Quartermaster | Finish search | Carapace | 270 |
-| I+3 | [Darkroom](../../docs/atlas/index.html#map?district=H&pin=HL336) | I3 | H · E13 Photo lab | Finish search | Night vision | 280 |
+| I+3 | [Darkroom](../../docs/atlas/index.html#map?district=H&pin=HL336) | I3 | H · E13 Photo lab | Finish search | Night vision, +16 stash cells | 280 |
 | M+4 | [Quarry call](../../docs/atlas/index.html#map?district=P&pin=PL317) | M4 | P · G03 Quarry rescue | Leave 1 Trauma kit | Cash only | 565 |
-| V+4 | [Heavy lift](../../docs/atlas/index.html#map?district=H&pin=HL589) | V4 | H · F08 Motor rewind ↑ | Finish search | Hauler | 325 |
+| V+4 | [Heavy lift](../../docs/atlas/index.html#map?district=H&pin=HL589) | V4 | H · F08 Motor rewind ↑ | Finish search | Hauler, +32 stash cells | 325 |
 | I+4 | [Clear air](../../docs/atlas/index.html#map?district=P&pin=PL057) | I4 | P · H10 Hill repeater | militia guard · 110 m | Charge jig | 310 |
 | M+5 | [Day rate](../../docs/atlas/index.html#map?district=H&pin=HL415) | M5 | H · F13 Hire cars | militia guard · 110 m | Cash only | 680 |
 | V+5 | [Guard post](../../docs/atlas/index.html#map?district=P&pin=PL031) | V5 | P · F04 Plant security | militia guard · 110 m | Cash only | 710 |

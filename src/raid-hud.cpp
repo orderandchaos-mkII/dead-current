@@ -166,8 +166,8 @@ void vitals(const Paint &p,const Player &b) {
             p.quad({89,639},{96,652},{91,648},{89,644},col);
         }
     }
-    if(b.load()>=loadWarning || (b.gear.capacity() && b.gear.cargo()==b.gear.capacity()))
-        p.label(128,638,"PACK",15,amber);
+    if(b.burden()>=loadWarning || (b.gear.capacity() && b.gear.cargo()==b.gear.capacity()))
+        p.label(128,638,b.overloaded()?"OVERLOAD":"PACK",15,b.overloaded()?red:amber);
 }
 
 void compass(const Paint &p,float yaw) {
@@ -200,7 +200,7 @@ void reticle(const Paint &p,const View &v,Action interaction,const Player &playe
     } else if(v.ads<.93f) {
         bool pickup=interaction==Action::Inspect || interaction==Action::Pickup;
         const auto &kit=player.kit();
-        const float zoom=v.optic && kit.zoom()?v.zoom:1.32f;
+        const float zoom=v.magnification(player);
         const float focal=360*1.47f*(1+(zoom-1)*v.ads);
         const float ring=player.grip()==Grip::Fists?0:kit.scatterRadius(1);
         const float radius=clamp(focal*(player.spread(pose)+ring),5.f,98.f);
@@ -266,7 +266,36 @@ void App::raidInstruments(Action interaction) {
     const Paint p{ui};
     vitals(p,pack());
     compass(p,v.yaw);
-    reticle(p,v,interaction,pack(),me().pose);
+    const auto &diet=pack().diet;
+    if(!me().heave)reticle(p,v,interaction,pack(),me().pose);
+    if(me().heave)p.label(32,199,"REJECTED",14,amber);
+    // Reserve two compact rows for the most urgent clocks. Full effect
+    // times and rejection risk live in the pack, never on the limb gauge.
+    float y=me().heave?220:199;
+    if(diet.odour) {
+        const bool latent=diet.odour==101;
+        const Color tone=latent?gray:diet.odour>=55?red:amber;
+        p.label(32,y,"SCENT",13,tone);
+        for(int i=0;i<5;++i) {
+            bool lit=!latent && diet.odour>20*i;
+            ui.rect(84+8*i,y+3,7,9,dark);
+            ui.rect(85+8*i,y+4,5,7,lit?tone:track);
+        }
+        y+=20;
+    }
+    int last=-1;
+    for(int row=0;row<2;++row) {
+        int best=-1;
+        for(int i=0;i<benefits;++i)if(i!=last && diet.remaining[i] &&
+            (best<0 || diet.remaining[i]<diet.remaining[best]))best=i;
+        if(best<0)break;
+        last=best;
+        const int ticks=diet.remaining[best];
+        p.label(32,y,benefitInfo[best].name,13,ticks<=600?amber:cyan);
+        p.label(145,y,to_string((ticks+59)/60)+"s",13,ice,1);
+        y+=18;
+    }
+    if(diet.rebound && pack().health.bleeding())p.label(32,y,"REBOUND",13,red);
     device(p,pack(),v);
     if(audio.mic)p.label(150,36,"LIVE MIC",15,mint);
     else if(audio.muteChat)p.label(150,36,"VOICE MUTED",14,gray);

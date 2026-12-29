@@ -132,6 +132,7 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     auto &player=p[id];
     auto &profile=user[id];
     auto &gear=raid ? player.gear : profile.gear;
+    const float allowed=raid ? player.loadLimit() : maxLoad;
     auto &packed=raid ? carried[id] : profile.packed;
     bool external=externalSlot(from.place) || externalSlot(to.place);
     bool drop=to.place==P::Ground;
@@ -170,7 +171,7 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     // A quick transfer collects as many whole units as the runner
     // can carry. A chosen split is exact, even if weight changed in transit.
     if (externalSlot(from.place) && to.place==P::Auto && !c.quantity) {
-        const float room=std::max(0.f,maxLoad+.0001f-next.weight());
+        const float room=std::max(0.f,allowed+.0001f-next.weight());
         request=std::min(request,int(room/items[k].kg));
         if (!request) return fail(Problem::Overweight);
     }
@@ -254,8 +255,8 @@ bool Game::transferStack(int id,Command c,bool preview,int pile) {
     }
     packs.prune();stock.prune();
     next.packedKg=packs.weight();
-    if(next.weight()>maxLoad+.0001f) return fail(Problem::Overweight);
-    if(!next.valid() || !packs.valid(next) || !store.validLayout() || !stock.valid(store))
+    if(next.weight()>std::max(allowed,gear.weight())+.0001f) return fail(Problem::Overweight);
+    if(!next.valid(boostedLoad) || !packs.valid(next) || !store.validLayout() || !stock.valid(store))
         return fail(Problem::Incompatible);
     if(preview) return true;
     gear=next;

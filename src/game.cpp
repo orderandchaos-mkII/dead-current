@@ -28,7 +28,7 @@ void Game::reset() {
     rite={};
     switchboard={};
     for(auto &runner:p){runner.portal={};runner.calling=0;}
-    bags={};bait={};
+    bags={};bait={};trails={};
     particle={};
     nextParticle=limit+1;
     callDeck={};
@@ -359,6 +359,13 @@ void Game::settle(int id, bool success,bool consumed) {
     log.outcome=success ? End::Extracted : consumed ? End::Consumed : actor.hp<=0 ? End::Killed :
                   time>=limit ? End::TimedOut : End::Abandoned;
     log.duration=std::max(0,time-log.started);
+    // Sitting out the risk for a full minute clears a trace. Repeated
+    // redeployments or immediate abandonments cannot wash off a scent.
+    if(!trails[id].doseCount && u.tolerance.trace && log.duration>=60*60 &&
+       log.outcome!=End::Abandoned)--u.tolerance.trace;
+    trails[id]={};
+    b.diet={};
+    actor.heave=0;
     unseen[id].unpack(b.gear,carried[id],id);
     unseen[id]={};b.searchTag=b.carryUntil=0;
     u.xp = b.xp;
@@ -441,6 +448,7 @@ bool Game::command(int id, Command c) {
     if (raid && switchboard.carried(id,time) && op!=Op::Answer && op!=Op::Close &&
         op!=Op::Speak && op!=Op::Abandon)return fail(Problem::Busy);
     if (raid && held(id) && op!=Op::Abandon && op!=Op::Close) return false;
+    if (raid && actor.heave && op!=Op::Close && op!=Op::Abandon)return fail(Problem::Busy);
     if (raid && actor.vault.active() && op!=Op::Close && op!=Op::Abandon && op!=Op::Speak)
         return fail(Problem::Busy);
     if (raid && actor.swing.frame && op!=Op::Close && op!=Op::Abandon && op!=Op::Speak &&
@@ -527,6 +535,18 @@ bool Game::command(int id, Command c) {
     }
     if (actor.hp <= 0) {
 #ifdef DC_FULL_DISTRICTS
+        if(op==Op::ExpandStash) {
+            // Confirm the exact shelf and price. A repeated command
+            // must never purchase the next tier.
+            if(u.shelves>=paidShelves)return fail(Problem::Limit);
+            if(k!=u.shelves || c.value!=shelfPrices[k])return fail(Problem::QuoteChanged);
+            Bag paid=u.stash;
+            if(!pay(paid,c.value))return fail(Problem::NoCredit);
+            u.stash=paid;
+            ++u.shelves;
+            u.syncStash();
+            return true;
+        }
         if (op==Op::Fabricate) {
             if (k<0 || k>=int(std::size(recipes))) return false;
             const auto &recipe=recipes[k];
@@ -551,7 +571,11 @@ bool Game::command(int id, Command c) {
                 if(u.canIssue(enclosure[k]))u.stash.add(enclosure[k]);
             } else {
                 if (!(u.secured & mask)) return false;
-                if (!u.stash.add(Credits,jobs[k].reward)) return fail(Problem::NoRoom);
+                // The new rows can hold the cash even in a completely full stash.
+                Bag paid=u.stash;
+                paid.rowLimit=uint8_t(stashRows(u.done|mask,u.shelves));
+                if (!paid.add(Credits,jobs[k].reward)) return fail(Problem::NoRoom);
+                u.stash=paid;
                 u.secured &= ~mask;
                 u.done |= mask;
             }
@@ -577,6 +601,7 @@ bool Game::command(int id, Command c) {
             return any;
         }
         if (op == Op::Deploy) {
+            if(gear.weight()>maxLoad+.0001f)return fail(Problem::Overweight);
             if (u.table.slots() && !u.clearTable()) return fail(Problem::NoRoom);
             if (!gear.valid() || !u.packed.valid(gear))
                 return fail(Problem::Incompatible);
@@ -616,6 +641,7 @@ bool Game::command(int id, Command c) {
             reports[id].role=u.wardrobe.voice;
             b.spawn = spawn;
             b.gear = u.gear;
+            beginDiet(id);
             carried[id] = std::move(u.packed);
             u.packed = {};
             u.gear.clearGear();
@@ -887,6 +913,24 @@ bool Game::command(int id, Command c) {
         return false;
     }
 }
+// Roll once on death, never on opening, searching or reconnecting. One
+// uniform draw gives three independent base-100 tickets. All may miss.
+void Game::rollRemains(Bag &bag,HorrorKind kind) {
+    if(kind==HorrorKind::Count)return;
+    const auto &parts=salvageTable[int(kind)];
+    const int ticket=std::uniform_int_distribution<int>(0,999999)(rng);
+    if(ticket%100<parts.commonChance)++bag[parts.common];
+    if(ticket/100%100<parts.uncommonChance)++bag[parts.uncommon];
+    if(ticket/10000<parts.whorlChance)++bag[NerveWhorl];
+}
+void Game::creditHorror(int id,HorrorKind kind) {
+    if(id<0 || id>=clients || a[id].hp<=0 || p[id].result || kind==HorrorKind::Count)return;
+    auto &raid=reports[id].horrorKills[int(kind)];
+    auto &total=user[id].horrorKills[int(kind)];
+    if(raid<UINT16_MAX)++raid;
+    if(total<UINT32_MAX)++total;
+}
+
 void Game::damage(int target, float amount, int source, Zone zone, Impact impact,Harm kind,HeadPart part,FallImpulse impulse,float visitorScale,bool distantNpcPulse) {
     if (target < 0 || target >= actors || source < 0 || source > choirSource ||
         !std::isfinite(amount) || amount <= 0 || zone > Zone::RightLeg) return;
@@ -906,6 +950,9 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             if(time-t>26 && amount<victim.hp) {visitorSound(target,Call::Pain,.76f);t=time;}
         }
     }
+    if(target<clients && p[target].diet.has(Benefit::Guard) && source!=target &&
+       kind!=Harm::Strain && kind!=Harm::Portal && kind!=Harm::Song && kind!=Harm::Fall)
+        amount*=.8f;
     float raw=amount;
     if (kind!=Harm::Song && kind!=Harm::Portal && (target < clients || scav || victim.faction==1)) {
         auto *kit=target<clients ? &p[target].gear : scav ? &scavs[target-firstScav].gear : nullptr;
@@ -1002,6 +1049,7 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
     if (choir.holds(target)) releaseChoir();
     if (source>=0 && source<clients && source!=target && target>=clients && !apparition &&
         a[source].hp>0 && (victim.faction==1 || victim.faction==2)) {
+        if(victim.faction==2)creditHorror(source,horrorKind(victim));
         const auto goal=victim.faction==1?Objective::Militia:Objective::Horror;
         for(int j=0;j<jobCount;++j) {
             const auto &mission=jobs[j];
@@ -1028,14 +1076,8 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
         Loot c{victim.pos, 1};
         c.deck=dropDeck(victim,bits);
         if (victim.faction==2) {
-            constexpr Item remains[]{SplitJaw,GallBladder,HaloEye,SumpMucus};
-            if(victim.named()) {
-                constexpr Item trophies[]{NerveWhorl,SplitJaw,NerveWhorl,HaloEye,SplitJaw,
-                                         GallBladder,HaloEye,HaloEye,SumpMucus};
-                c.bag[trophies[int(victim.visitor())]]++;
-                visitorSound(target,Call::Death,1.21f);
-            } else c.bag[remains[hollow(victim)]]++;
-            if (roll()<.08f) c.bag[NerveWhorl]++;
+            rollRemains(c.bag,horrorKind(victim));
+            if(victim.named())visitorSound(target,Call::Death,1.21f);
         } else if (victim.faction == 1) {
             const int post=bots[target].post;
             if (post>=0 && post<int(relief.lastLoss.size()))
@@ -1062,7 +1104,6 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             c.bag[charge]+=stockLot(charge)/2+(raidSeed+time+target)%stockLot(charge);
         }
         if(victim.visitor()==Visitor::Porter) {
-            c.bag[NerveWhorl]++;
             dropLuggage(target);
             firstDrop=int(loot.size()); // Fall event belongs to the body, not a pocket.
         }
@@ -1327,7 +1368,7 @@ void Game::step() {
         const bool fastVault=q.vault.running();
         const bool caught=held(id);
         const bool sprinted=!caught && movement(q, b, i, bits);
-        q.weapon.raised=i.ads && !caught && !q.swing.frame && !q.vault.active() &&
+        q.weapon.raised=i.ads && !q.heave && !caught && !q.swing.frame && !q.vault.active() &&
                         !b.reload && isFrame(q.weapon.frame) && !switchboard.carried(id,time);
         b.steady(q,q.weapon.raised);
         if (!caught && airborne && !q.jump) {
@@ -1381,7 +1422,8 @@ void Game::step() {
         b.water = std::max(0.f, b.water - tick * drain * (.18f + q.speed * .032f));
         b.food = std::max(0.f, b.food - tick * drain * (.155f + q.speed * .019f));
         advanceWounds(id);
-        q.wound=std::max(b.health.worst(),time<seepUntil[id]?Bleed::Light:Bleed::None);
+        q.wound=b.diet.has(Benefit::Clot)?Bleed::None:std::max(b.health.worst(),time<seepUntil[id]?Bleed::Light:Bleed::None);
+        if(q.hp>0)digest(id);
         if (b.slick) --b.slick;
         if (b.venom) {
             b.stam=std::max(0.f,b.stam-2.6f*tick);

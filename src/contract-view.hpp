@@ -30,6 +30,7 @@ inline string reward(int j) {
     for(const auto &r:recipes)if(r.job==j) return string("Workbench / ")+r.tool;
     if(j>=storyCount && !result.empty())result="Stock / "+result;
     if(j==Ion5)result+=" + final log";
+    if(extraRows(j))result+="   /   +"+std::to_string(extraRows(j)*storeWidth)+" stash cells";
 #endif
     return result.empty()?(j<storyCount?"Relay record":"Cash only"):result;
 }

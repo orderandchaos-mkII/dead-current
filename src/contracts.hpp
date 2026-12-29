@@ -198,6 +198,25 @@ inline constexpr int jobCount=int(std::size(jobs)), storyCount=jobCount;
 constexpr bool unlocked(int k,int){return sold(k);}
 constexpr int traderLevel(int,int){return 1;}
 #endif
+// Buying both pairs of shelves early leaves every mission reward intact.
+#ifdef DC_FULL_DISTRICTS
+inline constexpr int starterRows=20,rowsPerShelf=2;
+inline constexpr int shelfPrices[]={600,1600};
+inline constexpr int paidShelves=int(std::size(shelfPrices));
+constexpr int extraRows(int j) {
+    return j==HomeVisit || j==Darkroom ? 2 : j==HeavyLift ? 4 : 0;
+}
+constexpr int stashRows(int done,int shelves) {
+    int rows=starterRows+rowsPerShelf*shelves;
+    for(int j=storyCount;j<jobCount;j++)if(done&(1<<j))rows+=extraRows(j);
+    return rows;
+}
+static_assert(stashRows((1<<jobCount)-1,paidShelves)==storeRows);
+#else
+inline constexpr int starterRows=storeRows,paidShelves=0;
+constexpr int extraRows(int) {return 0;}
+constexpr int stashRows(int,int){return storeRows;}
+#endif
 static_assert(std::size(jobs)==std::size(enclosure));
 inline constexpr int jobMask=(1<<jobCount)-1,storyMask=(1<<storyCount)-1;
 constexpr bool jobOpen(int j,int done) {

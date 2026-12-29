@@ -44,6 +44,7 @@ progress::-moz-progress-bar{background:var(--mint)}
 #controls dt,#controls dd{margin:0;padding:10px 6px;border-top:1px solid var(--rule);align-content:center}
 #controls dt{color:var(--mint);font:700 14px var(--mono)}
 #controls dd{font-size:15px}
+#controls a{color:var(--mint)}
 #close-guide{font:400 30px var(--body)}
 #back{margin-top:24px}
 @media(pointer:coarse),(max-width:760px){.mobile{display:block;font-size:15px;color:var(--mint)}.opening h1{width:min(450px,80vw)}#start{background-position:72% top;background-image:linear-gradient(90deg,#031013ef,#06101982),url(../media/floodline.webp)}}

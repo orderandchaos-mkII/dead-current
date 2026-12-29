@@ -8,6 +8,8 @@
 #ifdef DC_STILLS
 #include "stills.hpp"
 #include "weapon-stills.hpp"
+#include "hunt-stills.hpp"
+#include "dose-stills.hpp"
 #ifdef DC_DISTRICT_TRIAL
 #include "district-survey.hpp"
 #endif
@@ -86,7 +88,7 @@ int main(int argc, char **argv) {
         }
         if(portraits)size[3]=target;
 #ifdef DC_STILLS
-        if(tour || (argc>3 && (std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags" || std::string(argv[3])=="--workbench" || std::string(argv[3])=="--credits"))){
+        if(tour || (argc>3 && (std::string(argv[3])=="--dose" || std::string(argv[3])=="--hunts" || std::string(argv[3])=="--survey" || std::string(argv[3])=="--bags" || std::string(argv[3])=="--workbench" || std::string(argv[3])=="--credits"))){
             size[1]=std::max(size[1],dc::stillWidth);
             size[3]=std::max(size[3],dc::stillHeight);
         }
@@ -113,6 +115,27 @@ int main(int argc, char **argv) {
         if(portraits) { dc::seven::rollcall(app,argv[2],target,std::string(argv[5])); return 0; }
         if(seven) { dc::seven::capture(app,argc,argv,target); return 0; }
         if(reel) { dc::showreel::capture(app,argc,argv,target); return 0; }
+        if(argc>3 && std::string(argv[3])=="--dose") {
+            const std::string cut=argc>4?argv[4]:"test";
+            std::vector<std::string> cuts;
+            if(cut=="poses")cuts={"crouch","prone","wall"};
+            else if(cut=="fit")cuts={"filters","mask","fists","bare","radio","shield"};
+            else if(argc>4)cuts.assign(argv+4,argv+argc);
+            else cuts={cut};
+            for(size_t k=0;k<cuts.size();++k) {
+                if(k) {
+                    app.game=dc::Game(1986);
+                    app.alive=false;
+                    app.show(dc::Base);
+                }
+                dc::doseStills(app,argv[2],cuts[k],argv[1]);
+            }
+            return 0;
+        }
+        if(argc>3 && std::string(argv[3])=="--hunts") {
+            dc::huntStills(app,argv[2]);
+            return 0;
+        }
         if(argc>3 && std::string(argv[3])=="--workbench") {
             // A reproducible, local safehouse profile. Show real inventory,
             // mounted hardware, handling and a saved recipe comparison.

@@ -31,32 +31,44 @@ inline std::string guestFile(const std::string &root,Guest key) {
 struct GuestBook {
     std::string path;
     Wardrobe last{};
-    void open(std::string file,Wardrobe &dest) {
+    HuntRecord lastHunts{};
+    Tolerance lastTolerance{};
+    void open(std::string file,Wardrobe &dest,HuntRecord &hunts,Tolerance &tolerance) {
         path=std::move(file);
         last=dest={};
+        lastHunts=hunts={};
+        lastTolerance=tolerance={};
         if(path.empty())return;
         // Reuse the versioned profile envelope and its checksum. Only
-        // wardrobe fields cross this boundary, even if the host replaces
+        // wardrobe, tolerance and hunt totals cross this boundary, even if the host replaces
         // a guest file with a regular solo save.
         std::ifstream in(path,std::ios::binary);
         if(!in)return;
         Profile saved;
-        if(readProfile(in,saved))last=dest=saved.wardrobe;
+        if(readProfile(in,saved)) {
+            last=dest=saved.wardrobe;
+            lastHunts=hunts=saved.horrorKills;
+            lastTolerance=tolerance=saved.tolerance;
+        }
         else path.clear(); // preserve a damaged or newer version
     }
-    bool flush(const Wardrobe &source) {
+    bool flush(const Wardrobe &source,const HuntRecord &hunts,Tolerance tolerance) {
         if(path.empty())return true;
         if(last.owned==source.owned && last.latest==source.latest && last.voice==source.voice &&
-           last.look.codes==source.look.codes)return true;
+           last.look.codes==source.look.codes && lastHunts==hunts && lastTolerance==tolerance)return true;
         if(!source.valid())return false;
         Profile saved;
         saved.wardrobe=source;
+        saved.horrorKills=hunts;
+        saved.tolerance=tolerance;
         const auto temp=path+".tmp";
         std::ofstream out(temp,std::ios::binary);
         if(!writeProfile(out,saved))return false;
         out.close();
         if(!out || std::rename(temp.c_str(),path.c_str()))return false;
         last=source;
+        lastHunts=hunts;
+        lastTolerance=tolerance;
         return true;
     }
 };

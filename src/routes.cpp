@@ -7,13 +7,12 @@
 
 namespace dc {
 int cacheWeight(Item k) {
-    if(!isItem(k) || raidOnly(k) || k==Credits || scrap(k))return 0;
+    if(!isItem(k) || raidOnly(k) || k==Credits || scrap(k) || (specimen(k) && k!=NerveWhorl))return 0;
     // Relative weight per draw. The three unique mission pickups only count
     // at their named source and aren't another copy of a quest in a dead drop.
     switch (k) {
     case Recording: case Sample: case BlackBox: return 0;
     case Pearl: case NerveWhorl: return 1;
-    case SplitJaw: case GallBladder: case HaloEye: case SumpMucus: return 3;
     case LumenCinder: case VesperLace: case KiteWisp: case Slug: return 12;
     case Dross: case Fray: case Damp: case SaltShot: return 28;
     case Aurora: case Razor: case Needle: case Furnace: return 3;

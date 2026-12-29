@@ -129,7 +129,7 @@ in vec3 P,inkRGB,N;
 #endif
   uniform vec4 aperture,fall;
   uniform vec3 shaftHue;
-  uniform float night,vision,interior;
+  uniform float night,vision,interior,thermal;
   uniform int fogCount;
   uniform vec4 fogVolumes[12];
   uniform int mode;
@@ -653,6 +653,16 @@ in vec3 P,inkRGB,N;
         min(1.,lip+glow*level)*(state<0.?fill:1.)*(1.-smoothstep(2.,2.23,r)));
   }
   void main(){
+    if(mode==8){
+      // A captured pressure echo. Dither once per screen pixel so the
+      // number of overlapping triangles cannot brighten a silhouette.
+      vec2 xy=floor(gl_FragCoord.xy);
+      float left=inkRGB.r;
+      float bars=mod(xy.y,4.);
+      if(bars==3. || fract(dot(xy,vec2(.754878,.56984)))>.74*left)discard;
+      color=vec4(mix(vec3(.128,.584,.83),vec3(.71,.992,.93),.57*bars),.9);
+      return;
+    }
     if(mode==6){color=vec4(0.);return;} // Nearby opaque depth only.
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
@@ -2357,10 +2367,22 @@ in vec3 P,inkRGB,N;
         float skin=smoothstep(.28,.79,thickness+.21*(detail-.5));
         float body=.58+.16*grit+.19*detail+.12*coarse;
         col=(col*.662+C*(.239-.221*blackout))*(.32+.69*skin)*body;
-        col.g*=.76;
-        col.b*=.81;
+        // Yellow-green stomach contents and red blood share the damp
+        // spatter masks but have distinct wet highlights and edge tones.
+        bool bile=(material&1024)!=0;
+        if(bile){
+          float grainMask=noise(P.xz*74.+detail*.18);
+          float chips=smoothstep(.63,.8,grainMask*.78+grit*.22);
+          vec3 pulp=mix(vec3(.43,.365,.11),vec3(.96,.843,.41),chips);
+          float streak=.5+.5*sin(P.y*91.+P.x*82.+10.*detail);
+          float shine=smoothstep(.83,.98,streak)*smoothstep(.55,.78,grainMask);
+          vec3 wetColour=mix(C,pulp,M==19?.45:.26);
+          col+=((.058+.127*skin)*wetColour+vec3(.88,.916,.64)*shine*.31)*(.96-.89*blackout);
+        }
+        col.g*=bile ? 1.03 : .76;
+        col.b*=bile ? .65 : .81;
         float glint=smoothstep(.77,.91,detail*.72+grit*.28);
-        col+=vec3(.92,.39,.49)*wet*(1.-blackout)*glint*(.26+.35*skin);
+        col+=(bile ? vec3(.78,.84,.54) : vec3(.92,.39,.49))*wet*(1.-blackout)*glint*(.26+.35*skin);
         plate=mix(.69,.89,skin);
       }
       if(M==18 || M==50){
@@ -2485,7 +2507,21 @@ in vec3 P,inkRGB,N;
       col=mix(col,dye,smoke);
       plate=mix(plate,1.,smoothstep(0.,.94,smoke));
     }
-    if(vision>.5){
+    if(thermal>0. && mode!=2 && mode!=4) {
+      // Keep the ink edges, smoke and original depth test. Only live
+      // bodies receive heat and an occluding surface still hides them.
+      float luma=dot(col,vec3(.26,.59,.15));
+      vec3 cold=mix(vec3(.026,.024,.096),vec3(.238,.375,.516),sqrt(clamp(luma*1.4,0.,1.)));
+      vec3 image=mix(col,cold,.79);
+      if(mode==3 && (material&512)!=0) {
+        vec3 dir=P-eye;
+        float hot=clamp(.09+dot(C,vec3(.51,.76,.24))+.41*abs(dot(normalize(dir),normalize(N))),0.,1.);
+        vec3 body=mix(vec3(.71,.038,.221),vec3(1.,.394,.102),smoothstep(.15,.64,hot));
+        body=mix(body,vec3(1.,.955,.664),smoothstep(.51,.96,hot));
+        image=mix(image,body,(1.-smoothstep(19.,39.,length(dir)))*(1.-smoke));
+      }
+      col=mix(col,image,thermal);
+    } else if(vision>.5){
       float v=dot(col,vec3(.22,.7,.08));
       float gain=1.-exp(-max(0.,v)*3.1);
       float staticGrain=noise(gl_FragCoord.xy+floor(time*18.)*vec2(47.,13.))-.5;

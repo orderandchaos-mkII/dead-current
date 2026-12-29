@@ -78,6 +78,20 @@ template<class T,class F> bool looseCoils(T &profile,F bytes) {
             if(!savedCount((*grid)[coil],bytes) || !bytes(grid->places[coil]))return false;
     return true;
 }
+// Kill totals and loose species parts are optional on DC17.
+// Old specimens never imply a past kill. A corpse can have several looters.
+bool hasHunts(const Profile &p) {
+    if(p.horrorKills!=HuntRecord{} || !(p.tolerance==Tolerance{}))return true;
+    for(int k=ChoirLarynx;k<=KilnLung;++k)if(p.stash[k] || p.table[k])return true;
+    return false;
+}
+template<class T,class F> bool huntFields(T &p,F bytes) {
+    if(!bytes(p.horrorKills) || !bytes(p.tolerance) || !bytes(p.stash.upper) || !bytes(p.table.upper))return false;
+    for(auto *grid:{&p.stash,&p.table})
+        for(int k=ChoirLarynx;k<=KilnLung;++k)
+            if(!savedCount((*grid)[k],bytes) || !bytes(grid->places[k]))return false;
+    return true;
+}
 uint32_t checksum(const std::string &bytes) {
     uint32_t h=2166136261u;
     for (unsigned char c:bytes) h=(h^c)*16777619u;
@@ -140,6 +154,17 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
             return true;
         });
     }
+    if(profile.shelves) {
+        data.append("SH01",4);
+        data.push_back(char(profile.shelves));
+    }
+    if(hasHunts(profile)) {
+        data.append("HT01",4);
+        huntFields(profile,[&](const auto &field) {
+            data.append(reinterpret_cast<const char *>(&field),sizeof(field));
+            return true;
+        });
+    }
     // An interrupted sorting session is recoverable, including a table
     // which cannot yet be emptied because the stash has filled up.
     if (profile.table.slots()) {
@@ -176,7 +201,6 @@ bool readProfile(std::istream &in,Profile &profile) {
         return true;
     })) return false;
     const auto *bytes=reinterpret_cast<const uint8_t *>(data.data());
-    indexCredits(next.stash);
     if (!next.stored.decode(bytes,data.size(),pos) || !next.packed.decode(bytes,data.size(),pos)) return false;
     if (data.compare(pos,4,"CR01")==0) {
         pos+=4;
@@ -263,8 +287,24 @@ bool readProfile(std::istream &in,Profile &profile) {
             pos+=sizeof(field);
             return true;
         }))return false;
-        if((next.table[DuskCoil] || next.table[RedlineCoil]) && pos==data.size())return false;
     }
+    if(data.compare(pos,4,"SH01")==0) {
+        if(data.size()-pos<5 || !bytes[pos+4] || bytes[pos+4]>paidShelves)return false;
+        next.shelves=bytes[pos+4];
+        pos+=5;
+    }
+    next.syncStash();
+    if(data.compare(pos,4,"HT01")==0) {
+        pos+=4;
+        if(!huntFields(next,[&](auto &field) {
+            if(sizeof(field)>data.size()-pos)return false;
+            std::memcpy(&field,bytes+pos,sizeof(field));
+            pos+=sizeof(field);
+            return true;
+        }) || !hasHunts(next))return false;
+    }
+    indexCredits(next.stash);
+    if(pos==data.size() && next.table.slots())return false;
     if (pos!=data.size()) {
         if (data.compare(pos,4,"SORT")!=0) return false;
         pos+=4;

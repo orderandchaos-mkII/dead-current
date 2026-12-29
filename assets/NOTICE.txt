@@ -14,3 +14,8 @@ https://orderandchaos-mkii.github.io/dead-current/atlas/plans/meridian-ward.json
 The districts are fictional. Street alignments, structures, names and
 routes have been edited for gameplay. The database license does not
 extend to the game's code, original art or sound.
+
+Dead Current · Character audio
+
+Raider retching, breathing and splash effects edited from the ElevenLabs
+sound effects library. https://elevenlabs.io

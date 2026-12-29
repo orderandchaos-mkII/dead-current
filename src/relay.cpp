@@ -110,7 +110,13 @@ void App::fieldGuide() {
     ui.rect(0,0,ui.w,720,{.016f,.022f,.046f},.95f);
     for (int i=0;i<3;i++) ui.rect(52+i*7,31,4,23,orange);
     ui.text(86,26,"HORROR GUIDE",29);
-    ui.text(r,33,"DISTRICT 09    /    FIELD ARCHIVE",15,mint,1);
+    const auto &profile=user();
+    uint64_t total=0;
+    int types=0;
+    for(auto n:profile.horrorKills){total+=n;types+=n!=0;}
+    const string summary="LIFETIME    /    "+std::to_string(total)+(total==1?" KILL":" KILLS")+
+        "    /    "+std::to_string(types)+" OF "+std::to_string(huntKinds)+" TYPES";
+    ui.text(r,33,summary,std::min(15.f,(r-336)/ui.measure(summary,1)),mint,1);
     for (int y:{72,631}) ui.rect(52,y,ui.w-104,1,gray,.4f);
     if (button(52,646,182,"ESC    FIELD ARCHIVE",false,40)) { backToFile(); return; }
     ui.text(254,659,"Arrows or wheel   /   Change entry",14,gray);
@@ -118,11 +124,20 @@ void App::fieldGuide() {
     if (button(r-162,646,162,"NEXT   >",false,40)) report=(report+1)%count;
     float left=std::max(52.f,(ui.w-1280)*.5f),list=238;
     ui.text(left,89,"HOLLOW FORMS",14,mint);
+    ui.text(left+list-11,89,"KILLS",12,gray,1);
     for (int i=0;i<count;i++) {
         if (i==4) ui.text(left,224,"THROUGHBORN",14,mint);
         float y=110+i*28+(i>=4 ? 24 : 0);
-        if (button(left,y,list,entryNo(i)+"    /    "+reports[i].subject,false,25)) { report=i; chime(); }
-        if (i==report) ui.rect(left,y,4,25,orange);
+        if(button(left,y,list,"",false,25)) { report=i; chime(); }
+        const auto kind=reports[i].kind;
+        const auto n=kind==HorrorKind::Count?0:profile.horrorKills[int(kind)];
+        const string countText=kind==HorrorKind::Count?"-":std::to_string(n);
+        if(i==report) {
+            ui.rect(left,y,list,25,mint,.08f);
+            ui.rect(left,y,4,25,orange);
+        }
+        ui.text(left+13,y+5,reports[i].subject,14,i==report?mint:white);
+        ui.text(left+list-11,y+5,countText,std::min(14.f,60/ui.measure(countText,1)),n?mint:gray,1);
     }
     if (button(left,565,list,report<4 ? "FIELD RECORDINGS" : "MOTION + SOUND",true,47)) {
         backToFile();
@@ -133,15 +148,40 @@ void App::fieldGuide() {
     }
     const auto &entry=reports[report];
     float x=left+list+30, span=ui.w-x-left;
-    float width=std::min(324.f,span*.344f), imageX=ui.w-left-width;
-    float w=span-width-28, y=108;
+    float width=std::min(258.f,span*.344f), imageX=ui.w-left-width;
+    float w=span-width-28, y=96;
     const bool variant=report>0 && report<folio::forms;
     if (!ui.plate(variant ? report : entry.plate,variant ? folio::study : 0,imageX,y,width,width*1.5f))
         ui.portrait(entry.plate,imageX,y,width,width);
     ui.rect(imageX,y,width,3,orange);
     ui.text(x,y,entry.source,std::min(15.f,w/std::max(1.f,ui.measure(entry.source,1))),mint);
-    ui.text(x,y+30,entry.subject,36);
-    ui.text(x,y+80,entry.threat,17,orange);
+    const float panel=y+width*1.5f+12;
+    auto drawRight=[&](float top,const string &text,float em,Color tint) {
+        ui.text(imageX,top,text,std::min(em,width/ui.measure(text,1)),tint);
+    };
+    if(entry.kind!=HorrorKind::Count) {
+        const auto &parts=salvageTable[int(entry.kind)];
+        drawRight(panel,"POSSIBLE SALVAGE",12,mint);
+        ui.text(imageX+width,panel,"OWNED",12,gray,1);
+        int row=0;
+        for(Item part:{parts.common,parts.uncommon}) {
+            const float sy=panel+20+47*row++;
+            const int stock=profile.specimenStock(part);
+            ui.rect(imageX,sy,width,45,{.053f,.106f,.119f});
+            ui.icon(part,imageX+4,sy+2,41,41);
+            const string name=items[part].name;
+            const auto dose=doseFor(part);
+            const string effect=string(benefitInfo[int(dose.benefit)].name)+"   "+std::to_string(dose.seconds)+"s";
+            ui.text(imageX+51,sy+6,name,std::min(15.f,(width-96)/ui.measure(name,1)));
+            ui.text(imageX+51,sy+25,effect,std::min(12.f,(width-85)/ui.measure(effect,1)),mint);
+            ui.text(imageX+width-9,sy+15,std::to_string(stock),14,stock?mint:gray,1);
+        }
+    } else {
+        drawRight(panel,"EVASION",13,mint);
+        paragraph(ui,imageX,panel+25,width,"The Undertide withdraws. It leaves no body to search.",15,gray);
+    }
+    ui.text(x,y+30,entry.subject,std::min(36.f,w/ui.measure(entry.subject,1)));
+    ui.text(x,y+80,entry.threat,std::min(17.f,w/ui.measure(entry.threat,1)),orange);
     ui.rect(x,y+112,w,1,gray,.34f);
     y+=132;
     for (auto p:entry.paragraphs) y=paragraph(ui,x,y,w,p,clamp(w/29.f,15.f,18.f),white);

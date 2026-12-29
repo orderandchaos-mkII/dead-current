@@ -540,7 +540,7 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,floa
                      .032f*step.move+.026f*step.run+.030f*pump*step.swing-.023f*step.move*step.dip-.063f*step.land,
                      .052f*pump*step.sway+.013f*step.move*step.push};
         const float weight=d<0?reach:0;
-        palm=palm+V3{d*.05f,-.12f,0}*v.gait.over;
+        palm=palm+V3{d*.05f,-.12f,0}*v.gait.over+V3{d*.073f,-.121f,-.034f}*v.heave.brace;
         const V3 axis=Sculpt::unit({-d*(.37f+.13f*go),.74f-.5f*(d>0?go:0),.85f});
         const V3 u=Sculpt::unit(Sculpt::cross({0,1,0},axis));
         const V3 up=Sculpt::cross(axis,u);

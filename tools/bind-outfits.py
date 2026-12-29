@@ -9,6 +9,7 @@ import runpy
 import shlex
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -259,7 +260,9 @@ def capture(binary, rig, faction, look):
         p, n, rgb = row[:3], row[3:6], tuple(map(linear, row[6:9]))
         if not all(map(math.isfinite, row)) or abs(dot(n, n)-1) > .0001:
             raise ValueError(f"Invalid native vertex in {part}")
-        tag = surface(part, row[9], rgb)
+        # Keep face ink and garment materials on the non-emissive mesh.
+        # Splitting a shaded triangle by vertex colour breaks its indices.
+        tag = surface(part, (int(row[9]) & 255) in (1, 70, 73, 74, 75, 83), rgb)
         vertices, indices = parts.setdefault(tag, ({}, []))
         v = p, n, rgb, *rig.skin(part, side, p)
         tri.append((vertices.setdefault(v, len(vertices)), p))
@@ -382,9 +385,13 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         binary = Path(tmp) / "capture"
         sdl = subprocess.check_output(["pkg-config", "--cflags", "sdl3"], text=True)
+        # HumanPose also references the vault joints. Keep their real
+        # transforms and strip the unused world and simulation entry points.
+        strip = (["-Wl,-dead_strip"] if sys.platform == "darwin" else
+                 ["-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections"])
         subprocess.run([*shlex.split(os.getenv("CXX", "c++")), "-std=c++17", "-ffp-contract=off",
                         "-I", BASE/"src", *shlex.split(sdl), BASE/"tools/bind-outfits.cpp",
-                        "-o", binary], check=True)
+                        BASE/"src/traversal.cpp", *strip, "-o", binary], check=True)
         if not args.check:
             args.out.mkdir(exist_ok=True, parents=True)
         for name, (faction, look) in CAST.items():

@@ -114,8 +114,8 @@ if(process.argv.includes('--gear')){
   // Rebuild equipment without re-encoding unrelated audio, video or stills.
   const script='docs/catalogue.js';
   const previous=JSON.parse(fs.readFileSync(script,'utf8').split('window.DCData=')[1].trim().replace(/;$/,''));
-  const {partCount,fits,traces,items,sprites}=data;
-  fs.writeFileSync(script,'// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify({...previous,partCount,fits,traces,items,sprites})+';\n');
+  const {partCount,fits,traces,items,sprites,harvest}=data;
+  fs.writeFileSync(script,'// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify({...previous,partCount,fits,traces,items,sprites,harvest})+';\n');
   console.log(items.length,'items,',fits.length,'preview builds,',preview.size,'plates');
   process.exit(0);
 }

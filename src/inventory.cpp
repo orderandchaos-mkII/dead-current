@@ -594,7 +594,7 @@ bool App::inventoryEvent(const SDL_Event &e) {
     }
     if (e.type == SDL_EVENT_MOUSE_WHEEL && store()) {
         if (e.wheel.y != 0)
-            scroll = clamp(scroll + (e.wheel.y < 0 ? 1 : -1), 0, storeRows - InventoryLayout::visible);
+            scroll = clamp(scroll + (e.wheel.y < 0 ? 1 : -1), 0, store()->rowLimit - InventoryLayout::visible);
         return true;
     }
     if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT && inv.held != None) {
@@ -642,7 +642,7 @@ bool App::inventoryEvent(const SDL_Event &e) {
             inv.chosen={P::Store,Credits,uint32_t(pos+1)};
             const int row=pos/storeWidth;
             if (row<scroll || row>=scroll+layout.visible)
-                scroll=clamp(row-layout.visible/2,0,storeRows-layout.visible);
+                scroll=clamp(row-layout.visible/2,0,stash.rowLimit-layout.visible);
         } else if (user().legacyCredits) notify("Free a stash square to receive pending CR");
         else notify("Move cash to the stash to spend it");
         click=false;
@@ -838,13 +838,110 @@ void App::hotbar() {
         }
     }
 }
+void App::stashSpace() {
+#ifdef DC_FULL_DISTRICTS
+    const auto &u=user();
+    const auto &s=u.stash;
+    const int used=occupiedCells(s), cells=s.capacity();
+    const float w=std::min(1120.f,ui.w-80), left=(ui.w-w)*.5f, right=left+w;
+    const float column=std::min(400.f,w*.37f), x=left+column+32, width=right-x;
+    const Color dark{.047f,.078f,.106f}, rail{.12f,.208f,.239f};
+    ui.rect(0,0,ui.w,720,{.012f,.022f,.043f},.958f);
+    for(int i=0;i<3;i++)ui.rect(left+i*7,31,4,23,orange);
+    ui.text(left+34,26,"STASH EXTENSIONS",29);
+    ui.text(right,33,to_string(s[Credits])+" CR    /    IN STASH",16,mint,1);
+    for(int y:{72,631})ui.rect(left,y,w,1,gray,.45f);
+    ui.rect(left,98,column,507,dark);
+    // Each square is one actual stash cell, including the rest of a
+    // multi-cell object. Spare space and future rows have different inks.
+    const float step=14, gx=left+23, gy=128, dx=gx+storeWidth*step+24;
+    const float textW=left+column-dx-16;
+    for(int k=0;k<storeSize;++k) {
+        const float xx=gx+(k%storeWidth)*step, yy=gy+(k/storeWidth)*step;
+        const bool live=k<cells;
+        ui.rect(xx,yy,step-2,step-2,live?(s.owner(k)>=0?mint:rail):ink);
+        if(!live)ui.rect(xx+4,yy+5,4,2,gray,.5f);
+    }
+    ui.rect(gx-8,gy,3,step*s.rowLimit-2,mint);
+    ui.text(dx,129,"CAPACITY",14,mint);
+    caption(ui,dx,153,to_string(cells),textW,50);
+    caption(ui,dx,209,"of "+to_string(storeSize)+" cells",textW,16,gray);
+    auto key=[&](float y,Color colour,int total,const char *name){
+        ui.rect(dx,y+3,10,10,colour);
+        caption(ui,dx+19,y,to_string(total)+" "+name,textW-19,15,white);
+    };
+    key(270,mint,used,"used");
+    key(301,rail,cells-used,"free");
+    key(332,ink,storeSize-cells,"locked");
+    ui.rect(dx,389,textW,1,gray,.23f);
+    ui.text(dx,412,"PERMANENT",14,orange);
+    int bought=u.shelves*rowsPerShelf*storeWidth, baseCells=starterRows*storeWidth;
+    auto source=[&](float y,const char *title,int total) {
+        caption(ui,dx,y,title,textW-39,15,gray);
+        ui.text(dx+textW,y,to_string(total),15,white,1);
+    };
+    source(451,"Starting",baseCells);
+    source(485,"Bought",bought);
+    source(519,"Earned",cells-baseCells-bought);
+    ui.text(x,99,"BUY SHELVES",15,orange);
+    ui.text(right,99,to_string(u.shelves)+" / "+to_string(paidShelves)+" INSTALLED",14,gray,1);
+    ui.rect(x,128,width,107,dark);
+    ui.rect(x,128,3,107,orange);
+    const int next=u.shelves;
+    const int price=next<paidShelves?shelfPrices[next]:0;
+    const int amount=rowsPerShelf*storeWidth;
+    if(price) {
+        const bool funds=s[Credits]>=price, armed=confirmShelf==next && funds;
+        caption(ui,x+20,150,"+"+to_string(amount)+" stash cells",width-245,24);
+        caption(ui,x+20,189,funds?"Two permanent rows":to_string(price-s[Credits])+" CR short",width-245,15,funds?gray:orange);
+        const string label=to_string(price)+" CR";
+        if(funds) {
+            if(button(right-214,157,194,(armed?"CONFIRM   ":"BUY   ")+label,true,48)) {
+                if(armed) {command(Op::ExpandStash,next,price);confirmShelf=-1;}
+                else confirmShelf=next;
+            }
+        } else {
+            ui.rect(right-214,157,194,48,rail,.65f);
+            ui.text(right-117,172,label,17,gray,.5f);
+        }
+    } else {
+        ui.text(x+20,149,"Both shelves installed",23,white);
+        ui.text(x+20,189,"+"+to_string(bought)+" permanent cells",15,mint);
+    }
+    ui.text(x,269,"CONTRACT REWARDS",15,mint);
+    ui.text(right,269,"OPTIONAL",14,gray,1);
+    float y=300;
+    for(int j=storyCount;j<jobCount;++j) {
+        if(!extraRows(j))continue;
+        const auto &job=jobs[j];
+        const int bit=1<<j;
+        const bool done=u.done&bit, ready=u.secured&bit, available=jobOpen(j,u.done);
+        const string status=done?"EARNED":ready?"HAND IN":u.accepted&bit?"TRACKED":available?"VIEW JOB":"LOCKED";
+        const float textSpace=width-279;
+        if(button(x,y,width,"",false,81)) {visit(j);return;}
+        ui.rect(x,y,3,80,done?mint:ready?orange:gray);
+        ui.text(x+19,y+20,"+"+to_string(extraRows(j)*storeWidth),24,done?mint:white);
+        ui.text(x+19,y+49,"CELLS",11,gray);
+        caption(ui,x+108,y+15,job.name,textSpace,20,white);
+        caption(ui,x+108,y+46,string(traders[job.vendor])+"   /   "+districts[job.district].name,textSpace,14,gray);
+        ui.text(right-19,y+32,status+"   >",14,done?mint:ready?orange:gray,1);
+        y+=90;
+    }
+    caption(ui,x,588,"Contract rewards add space even if both shelves are installed.",width,15,gray);
+    if(button(left,647,186,"ESC    LOADOUT",false,40))show(Pack);
+    if(confirmShelf==next && price && button(right-170,647,170,"CANCEL",false,40))confirmShelf=-1;
+#else
+    show(Pack);
+#endif
+}
+
 void App::inventory() {
     InventoryLayout l(ui.w);
     const float x = l.left, mid = l.mid, right = l.right, end = l.end, width = end - x;
     auto &g = equipment();
     const Bag *bag = store();
     const SortingLayout tray(l,tableMiddle || !bagTrail.empty());
-    if (bag) scroll = clamp(scroll, 0, storeRows - InventoryLayout::visible);
+    if (bag) scroll = clamp(scroll, 0, bag->rowLimit - InventoryLayout::visible);
     else scroll = 0;
     if(inv.panel!=ItemPanel::Closed) click=false;
     if(inv.reading!=None) {
@@ -921,12 +1018,13 @@ void App::inventory() {
     }
     if (page != Pack) return;
     const float kg = g.weight();
-    const bool heavy = kg >= loadWarning;
-    caption(ui,barX,20,decimal(kg)+" / "+to_string(int(maxLoad))+" KG",111,14,heavy ? orange : white);
+    const float limitKg=alive ? pack().loadLimit() : maxLoad;
+    const bool heavy = kg >= limitKg*5/6;
+    caption(ui,barX,20,decimal(kg)+" / "+to_string(int(limitKg))+" KG",111,14,heavy ? orange : white);
     ui.rect(barX,45,105,5,edge);
-    ui.rect(barX,45,105*kg/maxLoad,5,heavy ? orange : mint);
+    ui.rect(barX,45,105*std::min(1.f,kg/limitKg),5,heavy ? orange : mint);
     if (alive)
-        ui.text(end-(compact ? 173 : 186),28,to_string(int(std::ceil(me().hp)))+" HP",17,pack().health.danger()?orange:mint,1);
+        ui.text(end-(compact ? 173 : 186),28,pack().health.danger()?"CRITICAL":pack().health.vitality()<maxHealth?"HURT":"STABLE",15,pack().health.danger()?orange:mint,1);
     else {
         const auto &u=user();
         const bool hover=l.cash().hit(mx,my) && inv.panel==ItemPanel::Closed &&
@@ -1172,7 +1270,7 @@ void App::inventory() {
         const bool paused=alive && pack().searchPaused;
         const float progress=searching && !paused ?
             clamp(1.f-(pack().searchUntil-game.time)/float(searchTicks(pack().xp[3])),0.f,1.f) : 0;
-        string cells=to_string(occupiedCells(*bag))+" / "+to_string(storeSize)+" CELLS";
+        string cells=to_string(occupiedCells(*bag))+" / "+to_string(bag->capacity())+" CELLS";
         if (searching && pack().searchPocket) {
             auto grid=pocket({P::StoredBag,-1,pack().searchPocket});
             if (grid) name+="    /    "+uppercase(items[grid->type].name);
@@ -1188,6 +1286,14 @@ void App::inventory() {
         }
         if(handoff && button(end-254,84,154,"LEAVE "+uppercase(items[jobs[task].item].name),true,28))
             command(Op::Supply,task);
+#ifdef DC_FULL_DISTRICTS
+        if(!alive) {
+            const float w=end-right-186;
+            if(button(right,84,w,"",false,28) && inv.held==None){show(StashSpace);return;}
+            caption(ui,right+7,91,"STASH   "+to_string(occupiedCells(*bag))+"/"+to_string(bag->capacity()),w-37,14,white);
+            ui.text(right+w-9,89,bag->rowLimit<storeRows?"+":">",18,mint,1);
+        } else
+#endif
         caption(ui,right,92,searching || task>=0 ? name : name+"    "+cells,
                 end-right-(handoff?264:alive?105:195),15,white);
         if (!alive && button(end-179,84,82,"TABLE",tableOpen,28)) {
@@ -1205,9 +1311,9 @@ void App::inventory() {
                   [&](int i,int offset){return l.storage(i,offset);});
         float sy=118;
         ui.rect(end-8,sy,5,343,edge,.7f);
-        ui.rect(end-8,sy+343.f*scroll/storeRows,5,343.f*InventoryLayout::visible/storeRows,mint,.85f);
+        ui.rect(end-8,sy+343.f*scroll/bag->rowLimit,5,343.f*InventoryLayout::visible/bag->rowLimit,mint,.85f);
         if (click && mx >= end-16 && mx < end+4 && my >= sy && my < sy+343) {
-            scroll=clamp(int((my-sy)*storeRows/343)-3,0,storeRows-InventoryLayout::visible);
+            scroll=clamp(int((my-sy)*bag->rowLimit/343)-3,0,bag->rowLimit-InventoryLayout::visible);
             click=false;
         }
         if (!bag->slots() || scroll >= bag->rows()) {
@@ -1222,7 +1328,27 @@ void App::inventory() {
     } else {
         section(right,end,92,"FIELD STATUS", game.night ? "BLACKOUT" : "DUSK",orange);
         box(ui,{right,118,end-right,267},plate,.76f);
-        if (active != None)
+        const auto &diet=pack().diet;
+        if(diet.odour || diet.rebound || pack().overloaded() ||
+           std::any_of(diet.remaining.begin(),diet.remaining.end(),[](int n){return n>0;})) {
+            const char *scent=diet.odour==101 ? "DELAYED" : !diet.odour ? "CLEAR" :
+                              diet.odour<24 ? "FAINT" : diet.odour<55 ? "STRONG" : "INTENSE";
+            caption(ui,right+15,130,"SCENT   /   "+string(scent),.5f*(end-right)-16,14,diet.odour>=24?orange:mint);
+            caption(ui,end-15,130,pack().overloaded()?"OVERLOADED":
+                to_string(user().tolerance.risk())+"% REJECTION",.5f*(end-right)-16,14,pack().overloaded()?pink:gray,1);
+            int count=0;
+            auto row=[&](const char *effect,int ticks,Color col) {
+                if(!ticks)return;
+                float w=(end-right-40)*.5f, x=right+15+count%2*(w+10),y=155+18*int(count/2);
+                ++count;
+                caption(ui,x,y,effect,w-42,13,col);
+                ui.text(x+w,y,to_string((ticks+59)/60)+"s",13,white,1);
+            };
+            row("REBOUND",diet.rebound,pink);
+            for(int i=0;i<benefits;++i)row(benefitInfo[i].name,diet.remaining[i],
+                (i==int(Benefit::Clot) || i==int(Benefit::Strength)) && diet.remaining[i]<=600 ? orange:mint);
+            if(!count)caption(ui,right+15,163,pack().overloaded()?"Unload to sprint or jump.":"Horrors can follow a fresh trail.",end-right-30,14,gray);
+        } else if (active != None)
             ui.icon(active,right+18,136,end-right-36,120,false,1,g.arms[g.active]);
         else
             ui.text((right+end)/2,185,"NO FRAME EQUIPPED",16,gray,.5f);
@@ -1231,7 +1357,7 @@ void App::inventory() {
             caption(ui,end-16,276,to_string(pack().energy())+" / "+to_string(pack().kit().fullShots())+" shots"+
                     "   +   "+to_string(pack().reserve())+" "+reserveName(g.reserveType(g.active)),end-right-145,14,mint,1);
         ui.rect(right+16,308,end-right-32,1,edge);
-        ui.text(right+16,322,pack().health.bleeding() ? (pack().health.worst()==Bleed::Heavy ? "HEAVY BLEED  /  X" : "LIGHT BLEED  /  X") : "NO BLEEDING",14,pack().health.bleeding()?orange:mint);
+        ui.text(right+16,322,pack().health.bleeding() && diet.has(Benefit::Clot)?"BLEED PAUSED  /  X": pack().health.bleeding() ? (pack().health.worst()==Bleed::Heavy ? "HEAVY BLEED  /  X" : "LIGHT BLEED  /  X") : "NO BLEEDING",14,pack().health.bleeding()?orange:mint);
         if (pack().venom || pack().slick)
             ui.text(end-16,322,pack().venom ? "VENOM  /  X" : "SLOWED",14,pink,1);
         string torch = !g.lamp() ? "No torch" : pack().torch ? "Torch on" : "Torch off";
@@ -1278,6 +1404,10 @@ void App::inventory() {
             const char *hint=alive ? "Extract to stash" :
                 inspect.place==P::Store ? "Available to spend" : "Move to stash to spend";
             caption(ui,tx,502,to_string(count)+" CR    /    "+hint,infoW-87,13,mint);
+        } else if (specimen(k)) {
+            const auto dose=doseFor(k);
+            const auto &info=benefitInfo[int(dose.benefit)];
+            caption(ui,tx,502,to_string(dose.seconds)+"s   "+info.use,infoW-87,14,mint);
         } else if (isStackable(k)) {
             string stack=to_string(count)+" / "+to_string(maxStack(k))+" "+(isAmmo(k) ? reserveName(k) : "STACK");
             string unit=isAmmo(k) ? to_string(int(std::lround(def.kg*1000)))+" G EACH" : def.desc;
@@ -1308,8 +1438,14 @@ void App::inventory() {
             if (holdsItems(k) && act(std::min(each,86.f),"OPEN")) openBag(inspect);
             if (equip && act(std::min(each,96.f),isAmmo(k)?"LOAD":isModule(k)?"FIT":"EQUIP"))
                 quickMove(k,inspect,true);
-            if (ready && act(std::min(each,88.f),"USE"))
-                dispatch({Op::Use,k,0,inspect});
+            if (ready) {
+                const int wait=specimen(k)?pack().diet.blockedFor(doseFor(k).benefit):0;
+                if(wait)caption(ui,bx+4,533,"WAIT   "+to_string((wait+59)/60)+"s",each-4,13,gray);
+                else {
+                    const auto action=specimen(k) ? "EAT / "+to_string(user().tolerance.risk())+"% RISK" : string("USE");
+                    if(act(std::min(each,specimen(k)?166.f:88.f),action))dispatch({Op::Use,k,0,inspect});
+                }
+            }
             if (canMod && act(std::min(each,84.f),"MOD")) {
                 modWeapon(inspect);
                 return;
@@ -1317,7 +1453,8 @@ void App::inventory() {
             if (sell && act(std::min(each,115.f),build.fitted() ? "SELL KIT" : "SELL"))
                 showItem(inspect,k,ItemPanel::Buyers);
         } else {
-            caption(ui,tx,533,requiresBench(k)?"WORKBENCH":groupName[itemGroup(k)],infoW-226,13,requiresBench(k)?gold:itemColour(k));
+            if(specimen(k))caption(ui,tx,533,to_string(user().tolerance.risk())+"% REJECTION",infoW-226,13,orange);
+            else caption(ui,tx,533,requiresBench(k)?"WORKBENCH":groupName[itemGroup(k)],infoW-226,13,requiresBench(k)?gold:itemColour(k));
             string action=inv.dragging ? "R   ROTATE" : !alive && isFrame(k) ? "2x LMB   MOD" : "RMB   ACTIONS";
             if (isStackable(k) && count>1) action=inv.quantity ? "WHEEL   ADJUST" : "CTRL + DRAG   SPLIT";
             else if (isStackable(k) && inv.dragging) action="MOVE STACK";

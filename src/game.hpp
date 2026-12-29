@@ -11,6 +11,7 @@
 #include <limits>
 #include <memory>
 #include "gear.hpp"
+#include "specimens.hpp"
 #include "extent.hpp"
 #include "melee.hpp"
 #include "calls.hpp"
@@ -747,7 +748,7 @@ enum class Action : uint8_t {
     List,
     Cancel,
     Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, Dress, Supply, Fabricate,
-    Refit, BenchLoad, SaveBuild, ForgetBuild
+    Refit, BenchLoad, SaveBuild, ForgetBuild, ExpandStash
 };
 struct Command {
     Action op;
@@ -801,7 +802,8 @@ enum class Sound : uint8_t {
     Hurt,
     Swipe, Contact,
     Visitor, BagBreak, BagSweep, BagSlam, Mag, Handling, Zip, CoilFit, Casing,
-    PortalCharge, PortalOpen, PortalFade, PortalArc, PortalJump, LastSound = PortalJump
+    PortalCharge, PortalOpen, PortalFade, PortalArc, PortalJump,
+    Retch, LastSound = Retch
 };
 // The main magazine event carries the duration for a remote pose.
 // Short sounds are emitted at their own tick so interrupted loads stop.
@@ -820,7 +822,7 @@ struct Event {
     uint8_t swallowed=0; // 1 held, 2 terminal. Inside and outside have separate mixes.
     // Pulse cues retain their identity after a weapon swap.
     uint8_t timbre=0; // bits 0-1 coil, 2 suppressor, 3 short, 4 long, 5 hot, 6 tired
-    // Shot or breech yaw. Steps use the same wire byte for the height
+    // Shot or breech yaw. Steps and retches use this byte for the height
     // above terrain at contact. Patrol dialogue uses a one-based line index.
     uint8_t bearing=0;
     Item muzzle=None; // report-time fitting, including chokes and brakes
@@ -893,6 +895,7 @@ struct Actor {
     bool laser=false; // Live sight beam. Never part of a corpse's appearance.
     Vault vault{};
     bool onCover=false;
+    uint8_t heave=0;
     uint8_t leap=0; // Species-specific non-attacking leap clock.
     bool overRail=false;
     // During a non-attacking leap the third attack bit carries the approach.
@@ -1089,6 +1092,7 @@ struct Kick {
 };
 struct Player {
     Loadout gear{};
+    Metabolism diet{};
     array<float, 4> xp{};
     RaidTick searchUntil = 0;
     uint8_t searchPaused = 0;
@@ -1123,7 +1127,7 @@ struct Player {
     int16_t velX = 0, velZ = 0; // horizontal velocity in mm/s for Quake-style friction & accel
     float jumpSpeed() const {return 3.9f+.0035f*xp[2];}
     bool canJump(const Actor &a) const {
-        return !a.pose && !a.jump && !a.vault.active() && vy<=0 && stam>=20;
+        return !a.pose && !a.heave && !overloaded() && !a.jump && !a.vault.active() && vy<=0 && stam>=20;
     }
     void launchJump(float scale) {
         vy=jumpSpeed()*scale;
@@ -1151,20 +1155,24 @@ struct Player {
     bool laserOn() const {return grip()!=Grip::Fists && kit().laser();}
     int reserve() const { return gear.count(gear.reserveType(gear.active)); }
     float load() const { return gear.weight(); }
+    float loadLimit() const {return diet.has(Benefit::Strength) ? boostedLoad : maxLoad;}
+    bool overloaded() const {return load()>loadLimit()+.0001f;}
+    float burden() const {return load()*(diet.has(Benefit::Strength)?.5f:1.f);}
     float maxStam() const { return 100 + xp[0] / 50; }
 };
 // The same offsets are used by the authority and first-person camera.
 // They don't accumulate in mouse input, so recovery is independent of FPS.
 inline Vec shooterAngles(const Player &p,int time,int pose=0) {
     float t=float(time);
-    float sway=p.health.instability();
+    const float focus=p.diet.has(Benefit::Focus)?.30f:1.f;
+    float sway=p.health.instability()*focus;
     float age=float(time+1-int(p.hitTick));
     float jolt=p.hitTick && age>=0 && age<23 ? (1-age/23.f)*p.impact*.00034f : 0;
     Vec aim=p.kick.shift;
     // Sight drift is deterministic and visible through the actual sight.
     // A settled first shot follows this exactly, including sight drift.
     if(p.shoulder>0 && isFrame(p.kit().frame)) {
-        const float spread=p.kit().handling().mrad*.001f*p.shoulder*(pose==2?.55f:pose?.76f:1.f);
+        const float spread=focus*p.kit().handling().mrad*.001f*p.shoulder*(pose==2?.55f:pose?.76f:1.f);
         aim=aim+Vec{spread*(.72f*std::sin(t*.039f)+.28f*std::sin(t*.091f)),
                     spread*(.52f*std::sin(t*.028f)+.21f*std::cos(t*.069f))};
     }
@@ -1201,14 +1209,18 @@ Vault planVault(const Actor &a,const Player &p,Vec dir,float speed,WorldState bi
 void traverse(Actor &a,Player &p,const Input &i,Vec &step,Vec &vel,WorldState bits);
 inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     a.yaw = i.yaw;
-    const float mag = std::hypot(float(i.x), float(i.z)), mass = encumbrance(p.load());
-    bool run = !a.swing.frame && !p.health.legs() && i.sprint && !a.pose && !i.ads && p.stam > 0 && !p.tired && mag > 0;
+    const float mag = std::hypot(float(i.x), float(i.z)), burden=p.burden(), mass = encumbrance(burden);
+    const bool heavy=burden>maxLoad+.0001f;
+    bool run = !heavy && !a.heave && !a.swing.frame && !p.health.legs() && i.sprint && !a.pose && !i.ads && p.stam > 0 && !p.tired && mag > 0;
     float maxSpeed = (run           ? 6.4f
                       : a.pose == 2 ? 1.48f
                       : a.pose == 1 ? 2.15f
                                     : 3.85f) *
                      (1 + p.xp[1] / 24000) * std::max(.67f, 1 - (mass - 5) * .008f) * (i.ads ? .64f : 1);
     maxSpeed *= (a.swing.frame ? .76f : 1.f) * p.health.pace() * (p.slick ? .62f : 1.f);
+    if(heavy)maxSpeed*=.48f;
+    else if(a.heave)maxSpeed*=.26f;
+    else if(p.diet.has(Benefit::Pace) && !a.vault.active())maxSpeed*=1.18f;
     // Quake / GoldSrc player move (PM_Friction + PM_Accelerate / PM_AirAccelerate).
     Vec vel{p.velX * .001f, p.velZ * .001f};
     const Vec wishdir = mag > 0 ? (front(a.yaw) * i.z + right(a.yaw) * i.x) * (1.f / mag) : Vec{};
@@ -1305,10 +1317,11 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     else if (!leanClear(a,a.view(),bits))
         a.lean = 0;
     a.rememberMotion(before,p.vy);
-    p.stam = clamp(p.stam + tick * (a.swing.frame ? 0 : run && travel > 0                ? -13 - mass * .28f
+    const bool wind=p.diet.has(Benefit::Wind);
+    p.stam = clamp(p.stam + tick * (a.swing.frame ? 0 : run && travel > 0 ? (-13 - mass * .28f)*(wind?.5f:1.f)
                                     : a.jump                         ? 0
                                     : std::min(p.food, p.water) < 20 ? 4
-                                                                     : 12),
+                                                                     : wind ? 19 : 12),
                    0.f, p.maxStam());
     if (p.stam < 1)
         p.tired = 1;
@@ -1397,6 +1410,14 @@ struct Cadence { float stride, roam, listen, chase; };
 inline constexpr Cadence gaitTable[]={{1.91f,1.92f,4.18f,8.65f}, {1.79f,1.77f,3.72f,7.16f},
                                       {2.01f,1.86f,3.93f,7.61f}, {1.72f,1.53f,3.29f,6.29f}};
 inline Hollow hollow(const Actor &a) { return Hollow((a.look>>4)&3); }
+// Resolve before removing the actor. Visitor look bits are also used by
+// generic Hollow meshes, so never classify a named visitor by its colour.
+inline HorrorKind horrorKind(const Actor &a) {
+    if(a.faction!=2)return HorrorKind::Count;
+    if(!a.named())return HorrorKind(hollow(a));
+    static_assert(int(HorrorKind::Operator)+visitorCount==huntKinds);
+    return HorrorKind(int(HorrorKind::Operator)+int(a.visitor()));
+}
 struct Bolt {
     Vec start{}, end{};
     float y=0, h=0;
@@ -2014,6 +2035,24 @@ struct Encounter {
     int8_t territory=-1; // Assigned district haunt, before selecting a perch.
     std::bitset<actors> struck{};
 };
+// A few seconds of ground samples, never an invisible player's position.
+// This trail only exists on the authority. The client sees a scent gauge.
+// Host-only. A hit stays at the cast point if the raider turns or moves.
+struct RetchState {
+    Vec point{};
+    float deck=0;
+    int impact=0;
+    bool alternate=false;
+};
+struct ScentTrail {
+    struct Mark {Vec pos;float height=0,power=0;int at=0;};
+    std::array<Mark,10> marks{};
+    std::array<int,8> delayed{};
+    int inherited=0;
+    float reservoir=0,power=0;
+    int doseCount=0,nextMark=0,last=0;
+    void queue(int now);
+};
 struct Game {
 #if defined(DC_DISTRICT_TRIAL) || defined(DC_FULL_DISTRICTS)
     bool walking=false;
@@ -2044,6 +2083,7 @@ struct Game {
     size_t lootCeiling() const {
         // Reserve space for bodies of the uniforms still due on duty.
         size_t slots=lootLimit-std::max(0,secondShift-relief.arrived)-relief.opening.count();
+        if(choir.alive())--slots; // The Choir lives outside a[] but can also leave a body.
         for(int i=firstVisitor;i<firstScav;++i)
             if(a[i].hp>0 && a[i].visitor()==Visitor::Porter)slots-=carriedBags;
         return slots;
@@ -2074,6 +2114,13 @@ struct Game {
     unsigned raidSeed;
     array<Actor, actors> a{};
     array<Player, clients> p{};
+    array<ScentTrail,clients> trails{};
+    array<RetchState,clients> retches{};
+    void beginDiet(int id);
+    bool consumePart(int id,Item k);
+    void digest(int id);
+    void followScent(int id);
+    void shedScent(int id);
     array<Report,clients> reports{};
     array<Profile, clients> user{};
     array<Pockets, clients> carried{};
@@ -2188,6 +2235,8 @@ struct Game {
         return conditions.onCall | (conditions.serviceUntil>time ? 1<<serviceExit(bits) : 0);
     }
     bool lit(int id) const;
+    void creditHorror(int id,HorrorKind kind);
+    void rollRemains(Bag &bag,HorrorKind kind);
     void damage(int target, float amount, int source, Zone zone = Zone::Auto, Impact impact = Impact::Standard,
                 Harm kind=Harm::Blow,HeadPart part=HeadPart::Crown,FallImpulse impulse={},float visitorScale=0,bool distantNpcPulse=false);
     void pulseDamage(int source,const Flight &hit,float power,Impact impact,Harm cause);

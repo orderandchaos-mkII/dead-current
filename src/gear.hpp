@@ -24,7 +24,11 @@ enum Item : uint8_t {
     Pinpoint, Horizon, Drum, Flywheel, Choke, Veil, Gyro, Cascade, Laser, Spur, Walnut,
     Rake, Post, Cradle, Strut, Lance, Stub,
     Dross, Fray, Damp, SaltShot, Aurora, Razor, Needle, Furnace, QuickMag, WellMag, SpineMag, HeelMag, Credits,
-    DuskCoil, RedlineCoil, Count, None = 255
+    DuskCoil, RedlineCoil,
+    ChoirLarynx, OperatorCord, ListenerHorn, HartAntler, PorterTendon,
+    BellClapper, MothWing, TollThumb, NegativeLens, KilnRib,
+    RaspHock, VeninFang, HaloFilament, CankerBladder, ChoirReed, OperatorNode, ListenerDrum,
+    HartHeart, PorterDisc, BellYoke, MothAntenna, TollGland, NegativePetal, KilnLung, Count, None = 255
 };
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
 // Only the two relics resolve at extraction. CR stays in physical stacks.
@@ -42,7 +46,7 @@ constexpr int partCount = coilSlot + 1, headMount = 3 * partCount, chestMount = 
 inline constexpr const char *socketNames[partCount]{
     "SIGHT","CORE","MUZZLE","CHIP","RAIL","GRIP","FOREGRIP","STOCK","BARREL","MAG","COIL"
 };
-constexpr float maxLoad = 60.f;
+constexpr float maxLoad = 60.f, boostedLoad=2*maxLoad;
 constexpr float loadWarning = maxLoad * 5 / 6;
 // Above 15 kg each extra kilogram has half the effect on movement,
 // sprint stamina and footstep volume.
@@ -120,7 +124,30 @@ constexpr bool compatibleCharge(int frame,int k) {
     return false;
 }
 constexpr bool scatterLoad(int k) {return k==SaltShot || k==Buck;}
-constexpr bool specimen(int k) { return k>=SplitJaw && k<=NerveWhorl; }
+// Stable kill counters for HT01. The Undertide withdraws and has no death event.
+// A whorl is bonus salvage. Only these parts identify a particular species.
+enum class HorrorKind : uint8_t {
+    Rasp, Venin, Halo, Canker, Choir, Operator, Listener, Hart, Porter,
+    Bell, Moth, Collector, Negative, Kiln, Count
+};
+constexpr int huntKinds=int(HorrorKind::Count);
+using HuntRecord=std::array<uint32_t,huntKinds>;
+struct Remains {
+    Item common, uncommon;
+    int commonChance, uncommonChance, whorlChance; // Independent percentages, including the bonus.
+};
+inline constexpr Remains salvageTable[]={
+    {SplitJaw,    RaspHock,      55,20, 8}, {GallBladder, VeninFang,    55,20, 8},
+    {HaloEye,     HaloFilament,  55,20, 8}, {SumpMucus,   CankerBladder,55,20, 8},
+    {ChoirLarynx, ChoirReed,     75,35,14}, {OperatorCord,OperatorNode, 65,28,10},
+    {ListenerHorn,ListenerDrum,  65,28,10}, {HartAntler,  HartHeart,    65,28,10},
+    {PorterTendon,PorterDisc,    65,28,10}, {BellClapper, BellYoke,     65,28,10},
+    {MothWing,    MothAntenna,   65,28,10}, {TollThumb,   TollGland,    65,28,10},
+    {NegativeLens,NegativePetal, 65,28,10}, {KilnRib,     KilnLung,     65,28,10}
+};
+constexpr bool specimen(int k) {return (k>=SplitJaw && k<=NerveWhorl) || (k>=ChoirLarynx && k<=KilnLung);}
+static_assert(huntKinds==14 && std::size(salvageTable)==huntKinds && KilnLung-ChoirLarynx==23,
+              "Version HT01 before extending the hunting record");
 // Limits apply to one physical stack in any grid, including pockets and loot.
 // Equipment, sealed cells and task parcels are handled individually.
 constexpr int maxStack(int k) {
@@ -147,6 +174,8 @@ constexpr int maxStack(int k) {
     case Needle: return 14;
     case Furnace: return 6;
     case HaloEye: case SumpMucus: return 3;
+    case RaspHock: case VeninFang: case HaloFilament: case CankerBladder:
+    case ChoirReed: case MothAntenna: case TollGland: case NegativePetal:
     case NerveWhorl: return 2;
     case Credits: return 500;
     default: return 1;
@@ -160,7 +189,7 @@ constexpr int stockLot(int k) {
            k==Damp ? 12 : k==SaltShot ? 10 : k==Aurora ? 3 : k==Razor ? 6 :
            k==Needle ? 4 : k==Furnace ? 2 : 1;
 }
-constexpr bool usable(int k) { return (k >= Water && k <= Cell) || (k >= Bandage && k <= Glowstick) || (k >= Antiserum && k <= TanglePad); }
+constexpr bool usable(int k) { return specimen(k) || (k >= Water && k <= Cell) || (k >= Bandage && k <= Glowstick) || (k >= Antiserum && k <= TanglePad); }
 constexpr bool medical(int k) { return k == Patch || k == Antiserum || (k >= Bandage && k <= Salts); }
 constexpr bool isArmour(int k) { return k >= Shell && k <= Carapace; }
 constexpr bool isPack(int k) { return k >= Satchel && k <= Hauler; }
@@ -339,7 +368,31 @@ inline constexpr Definition items[] = {
     {"Heel", .23f, 71, 9, "Spark mag mod / +4 E, slower reload"},
     {"Credits", .0002f, 0, -1, "Traders take CR from the stash"},
     {"Dusk coil", .42f, 118, coilSlot, "3 shots / 2 E. Quieter, -24% power"},
-    {"Redline coil", .68f, 178, coilSlot, "2 shots / 3 E. More kick, +28% power"}
+    {"Redline coil", .68f, 178, coilSlot, "2 shots / 3 E. More kick, +28% power"},
+    {"Choir larynx", .73f, 342, -1, "The Choir / seven joined voice pipes"},
+    {"Operator cord", .29f, 248, -1, "Night Operator / pulses in pairs"},
+    {"Listener horn", .54f, 206, -1, "The Listener / echoes a tapped case"},
+    {"Hart antler", .62f, 227, -1, "Relay Hart / copper runs through the tines"},
+    {"Porter tendon", .85f, 265, -1, "Lost Property Man / contracts under load"},
+    {"Bell clapper", .89f, 243, -1, "Night Bell / rings twice when struck"},
+    {"Moth wing", .14f, 222, -1, "Transformer Moth / warm pink scales"},
+    {"Collector thumb", .31f, 211, -1, "Toll Collector / a hollow punching claw"},
+    {"Negative lens", .33f, 258, -1, "The Negative / holds a fading image"},
+    {"Kiln rib", .97f, 269, -1, "Kiln Ox / hot marrow under a cracked plate"},
+    {"Rasp hock", .27f, 122, -1, "Rasp / a heel joint held under tension"},
+    {"Venin fang", .08f, 143, -1, "Venin / a green channel through the tooth"},
+    {"Halo filament", .06f, 158, -1, "Halo / a loop of charged nerve fibre"},
+    {"Canker bladder", .43f, 137, -1, "Canker / a string of ivory bile sacs"},
+    {"Choir reed", .12f, 526, -1, "The Choir / vibrates in a sealed jar"},
+    {"Operator node", .18f, 377, -1, "Night Operator / twin contact nerves"},
+    {"Listener drum", .15f, 336, -1, "The Listener / ripples at a footfall"},
+    {"Hart heart", .66f, 385, -1, "Relay Hart / a copper bypass pulses"},
+    {"Porter disc", .53f, 410, -1, "Lost Property Man / a load-bearing disc"},
+    {"Bell yoke", .82f, 370, -1, "Night Bell / a fork of bone and bronze"},
+    {"Moth antenna", .07f, 362, -1, "Transformer Moth / leans towards light"},
+    {"Toll gland", .19f, 345, -1, "Toll Collector / a green lantern organ"},
+    {"Negative petal", .09f, 397, -1, "The Negative / speckled with old exposures"},
+    {"Kiln lung", .74f, 420, -1, "Kiln Ox / bellows lined with cinders"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 // Swappable rails and threaded muzzle accessories can be serviced in the
@@ -383,11 +436,21 @@ constexpr Size footprint(Item k, bool rotate = false) {
 }
 constexpr int storeWidth = 8, storeRows = 32, storeSize = storeWidth * storeRows, packWidth = 6;
 // Aggregate counts can exceed 16 bits (256 stacks of 500 CR). The
-// per-square representation below still takes only two bytes.
+// original two-byte DC17 cells keep their ninth quantity / orientation bit.
 struct Bag : std::array<int, Count> {
     // Each physical supply stack has a position, item ID and number of units.
     std::array<uint16_t, Count> places{};
     std::array<uint16_t,storeSize> stacks{};
+    // One more bit per square keeps item IDs 128..254 distinct from
+    // rotated kit and 257..500 CR without doubling each body grid.
+    using Upper=std::array<uint8_t,storeSize/8>;
+    Upper upper{};
+    // Loot and sorting keep the physical grid. Stash bounds follow
+    // all preview and transaction copies as well as the live inventory.
+    uint8_t rowLimit=storeRows;
+    int capacity() const {return rowLimit*storeWidth;}
+    Item recordedType(int pos) const;
+    void record(int pos, Item k, int units, bool turn=false);
     Item stackAt(int pos) const;
     int unitsAt(int pos) const;
     int stackPos(Item k,uint32_t key=0) const;
@@ -706,7 +769,9 @@ struct Loadout {
     int space(Item k, bool &rotate) const;
     bool compact(std::array<int, cellCount> *moved = nullptr);
     bool lamp() const { return helmetMod == Torch || arms[active].has(Torch); }
-    bool valid() const;
+    // Overloaded runners can still unpack and save after strength expires.
+    // Fresh transfers and deployment separately enforce the current limit.
+    bool valid(float limit=maxLoad) const;
     float weight() const;
     Bag contents() const;
     void selectAvailable();
@@ -807,6 +872,12 @@ constexpr PurchaseRates purchaseRates(int k) {
     case SplitJaw: case SumpMucus: return {64,28,9};
     case GallBladder: case HaloEye: return {64,11,36};
     case NerveWhorl: return {38,14,52};
+    case RaspHock: case CankerBladder: case ChoirReed: case PorterDisc: case TollGland:
+    case ChoirLarynx: case PorterTendon: case TollThumb: return {64,28,24};
+    case HartHeart: case BellYoke: case KilnLung:
+    case HartAntler: case BellClapper: case KilnRib: return {32,64,24};
+    case VeninFang: case HaloFilament: case OperatorNode: case ListenerDrum: case MothAntenna: case NegativePetal:
+    case OperatorCord: case ListenerHorn: case MothWing: case NegativeLens: return {21,15,64};
     case Sample: return {61,36,12};
     case Amber: return {17,59,31};
     case Pearl: return {53,8,39};
@@ -862,8 +933,30 @@ struct WeaponBuild {
 };
 using BuildBook=std::array<WeaponBuild,buildLimit>;
 static_assert(sizeof(WeaponBuild)==33,"Version WB01 before changing the saved build format");
+// Rejection is checked before awarding experience for this dose. Keeping
+// a capped count (including rejected doses) avoids a permanent unlucky streak.
+struct Tolerance {
+    static constexpr int start=25, floor=3, interval=3, trained=(start-floor)*interval;
+    uint8_t doses=0, trace=0;
+    int risk() const {return std::max(floor,start-doses/interval);}
+    bool valid() const {return doses<=trained && trace<=3;}
+    bool swallow(int percentile) {
+        const bool kept=percentile>=risk();
+        if(doses<trained)++doses;
+        if(kept && trace<3)++trace;
+        return kept;
+    }
+    bool operator==(Tolerance t) const {return doses==t.doses && trace==t.trace;}
+};
+static_assert(sizeof(Tolerance)==2);
 struct Profile : ProfileData {
     BuildBook builds{};
+    HuntRecord horrorKills{};
+    Tolerance tolerance{};
+    uint8_t shelves=0;
+    void syncStash() {stash.rowLimit=uint8_t(stashRows(done,shelves));}
+    void emptyStash() {stash={};syncStash();}
+    int specimenStock(Item part) const;
     Kit weapon(Slot s) const;
     std::array<int,Count> spares() const;
     Pockets stored, packed;
@@ -886,7 +979,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Locked, Workbench, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Locked, Workbench, ActiveDose, Count
 };
 const char *explain(Problem error);
 } // namespace dc

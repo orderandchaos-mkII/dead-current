@@ -130,7 +130,7 @@ void Renderer::init(const string &dir) {
          uniform("time"),  uniform("mode"),   uniform("flash"),     uniform("torch"),
          uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("coordOrigin"), uniform("night"),
          uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
-         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom")};
+         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom"), uniform("thermal")};
     muzzleLight=uniform("muzzleLight");
     muzzleAxis=uniform("muzzleAxis");
     muzzleDye=uniform("muzzleDye");
@@ -709,12 +709,19 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         v.pitch = clamp(v.pitch + v.gait.pitch(v.ads), -1.48f, 1.48f);
     }
     float eye = v.menu ? 1.62f + elevation(q,g.bits) : player.eye(g.bits) + lurch + (held?0.f:v.gait.eye(v.ads));
+    if(player.heave && !v.menu && !v.cleanPlate && !held) {
+        v.heave=HeavePose(player.heave,!player.outfit.off(wear::Mask));
+        v.ads=v.flash=0;
+        v.pitch=v.heave.cameraPitch(v.pitch);
+        eye-=v.heave.headDrop(player.pose==2);
+        cant+=.042f*v.heave.brace-.069f*v.heave.squeeze;
+    }
     const float sy = std::sin(v.yaw), cy = std::cos(v.yaw), sp = std::sin(v.pitch), cp = std::cos(v.pitch);
     if(!v.menu)lootFocus.begin(g,{q.x,eye,q.z},{sy*cp,sp,-cy*cp});
     int here = shelterRoom(q, g.bits);
     float t = v.time;
     if (player.swing.frame || player.vault.active() || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
-    float zoom = v.cleanPlate || (v.optic && p.kit().zoom()) ? v.zoom : 1.32f;
+    const float zoom=v.magnification(p);
     float focal = 1.47f * (1 + (zoom - 1) * v.ads);
     const auto weather=storm::cell(g.bits,g.time);
     const auto air=storm::sample(weather,g.time,q);
@@ -1003,6 +1010,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform2f(u.lens, focal * height / width, focal);
     glUniform1f(u.torch, !v.menu && p.torch && !g.outage(q) ? (p.gear.helmetMod == Torch ? 1.25f : 1.f) : 0);
     glUniform1f(u.night, g.night && !v.menu ? 1 : 0);
+    const float heat=!v.menu && !v.cleanPlate && !held ?
+        clamp(p.diet.left(Benefit::Heat)/36.f,0.f,1.f) : 0.f;
+    glUniform1f(u.thermal,heat);
     glUniform1f(u.vision, p.vision && !v.menu && !g.outage(q) ? 1 : 0);
     const V3 camera{q.x,eye,q.z}, across{cy,0,sy}, above{-sy*sp,cp,cy*sp};
     const auto firing=gunfire(g,id,v,camera,focal,cant);
@@ -1138,17 +1148,21 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             } else if(a.faction!=2 && flinches[j].elapsed<.31f) {
                 const auto &f=flinches[j];
                 const float response=std::sin(f.elapsed*27.6f)*std::exp(-f.elapsed*10.f)*1.66f;
-                human(a,g.time*tick,observer,0,f.kick*response,1,-1,&handling[j],&rigs[j]);
+                human(a,g.time*tick,observer,0,f.kick*response,1,-1,&handling[j],&rigs[j],false,false,nullptr,&g.bits);
             } else if(handling[j].frame!=None && a.faction!=2) {
-                human(a,g.time*tick,observer,0,{},1,-1,&handling[j],&rigs[j]);
+                human(a,g.time*tick,observer,0,{},1,-1,&handling[j],&rigs[j],false,false,nullptr,&g.bits);
             } else actor(a,g.time*tick,observer,&g.bits,&rigs[j]);
             if(a.faction==2) {
                 if(!a.named() && !a.leap && (a.look&7))encounters.signal(a,j);
                 containReach(data,start,a.pos,g.bits,nav::body(a).lifted(a.jump));
             }
-            for (size_t k=start;k<data.size();++k)data[k].p.y+=base;
+            for (size_t k=start;k<data.size();++k) {
+                data[k].p.y+=base;
+                if(heat>0)data[k].material+=512; // Only live actors, using normal world depth.
+            }
             if(d.len()<6.f && lootFocus.depth>0)lootFocus.test(-1,data,start);
         }
+        emesis(g,id,v,camera,false);
         drawFallen(q);
         blockOccluded();
         horrors(g,q,consumed);
@@ -1290,6 +1304,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         draw(objects,opaque-objects);
         glUniform1i(u.mode,0);
     }
+    if(!v.menu && !v.cleanPlate && !held && p.diet.has(Benefit::Echo))
+        drawEcho(g,id,camera);
+    else if(!echoImage.mesh.empty())echoImage.mesh.clear();
     airFx.expose(*this,g,id,v,camera,focal,cant,firing,air);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
     glDepthMask(GL_FALSE);
@@ -1297,6 +1314,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if (!v.menu) {
         marks.windows(*this,g,{q.x,eye,q.z},front(v.yaw),v.quality);
         marks.draw(*this,q,g.bits,v.quality);
+        emesis(g,id,v,camera,true);
         if(!data.empty()) {
             glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
             glUniform1i(u.mode,5);
@@ -1530,7 +1548,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             auto cradle=Receiver::cradle(g.bits.district,k,g.bits);
             receiveCall(v,phone->raised(g.time),cradle,{q.x,eye,q.z},focal,sleeves);
         } else {
-            if (v.showDevice()) device(p,v,player.swing,player.vault,{q.x,eye,q.z},focal,sleeves);
+            if (v.showDevice()) device(p,v,player.swing,player.vault,{q.x,eye,q.z},focal,sleeves,player.outfit);
         }
         flush();
     }

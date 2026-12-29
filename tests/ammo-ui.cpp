@@ -18,7 +18,7 @@ struct Desk {
     InventoryLayout grid{app.ui.w};
     Desk() {
         equipWorkshopTest(app.user());
-        app.user().stash={};
+        app.user().emptyStash();
         app.user().gear.set(9,None);
         app.show(Pack);
     }
@@ -224,8 +224,8 @@ void cashStacks() {
     d.click(d.grid.carried(readyCount),SDL_KMOD_LCTRL);
     CHECK(u.stash.unitsAt(0)==200 && !u.gear.count(Credits));
     CHECK(u.stash.moveStack(Credits,200,0,69));
-    CHECK(u.stash.putStack(Credits,500,storeSize-1));
-    for(int pos:{69,storeSize-1,69}) {
+    CHECK(u.stash.putStack(Credits,500,u.stash.capacity()-1));
+    for(int pos:{69,u.stash.capacity()-1,69}) {
         d.click(d.grid.cash());
         d.redraw();
         CHECK(app.inv.selected==Credits && app.inv.chosen.bag==uint32_t(pos+1));
@@ -490,8 +490,8 @@ void sortingTable() {
 
     // Make a completely full stash, leave two pieces on the table and
     // free just one square. Closing must not partially return the first.
-    u=Profile{};s={};gear.set(9,None);
-    CHECK(s.putStack(Bandage,maxStack(Bandage)*storeSize));
+    u=Profile{};u.emptyStash();gear.set(9,None);
+    CHECK(s.putStack(Bandage,maxStack(Bandage)*s.capacity()));
     CHECK(t.add(Torch) && t.add(Flux) && u.valid());
     CHECK(s.pullStack(Bandage,maxStack(Bandage)));
     app.show(Pack);
@@ -699,7 +699,7 @@ void splitAndMerge() {
     auto &s=app.user().stash;
     auto &g=app.user().gear;
     CHECK(s.putStack(LumenShard,22,0) && s.putStack(LumenShard,17,8));
-    CHECK(s.putStack(LumenShard,6,storeSize-1));
+    CHECK(s.putStack(LumenShard,6,s.capacity()-1));
     auto cell=d.grid.carried(readyCount+1);
     d.split(d.shelf(8),cell);
     CHECK(app.inv.source.index==LumenShard && app.inv.source.bag==9 && app.inv.quantity==8);
@@ -726,10 +726,10 @@ void splitAndMerge() {
     CHECK(s.unitsAt(0)==24 && s.unitsAt(1)==15);
     d.drag(d.shelf(0),d.shelf(1));
     CHECK(s.unitsAt(0)==15 && s.unitsAt(1)==24);
-    app.scroll=storeRows-InventoryLayout::visible;
-    auto end=d.shelf(storeSize-1);
+    app.scroll=int(s.rowLimit)-InventoryLayout::visible;
+    auto end=d.shelf(s.capacity()-1);
     d.click(end,SDL_KMOD_LCTRL);
-    CHECK(!s.unitsAt(storeSize-1) && g.count(LumenShard)==6 && s[LumenShard]==39);
+    CHECK(!s.unitsAt(s.capacity()-1) && g.count(LumenShard)==6 && s[LumenShard]==39);
     CHECK(app.user().valid());
 }
 
@@ -1215,6 +1215,61 @@ void workshopSockets() {
     CHECK(app.scroll==0);
 }
 
+void specimenControls() {
+    Desk d;
+    auto &app=d.app;
+    auto &u=app.user();
+    u.gear.arms[Sling].parts[0]=None;
+    u.gear.set(readyCount,HaloEye,false,0,2);
+    app.show(Briefing);
+    d.key(SDL_SCANCODE_RETURN);
+    app.update(.016f);
+    auto &b=app.pack();
+    auto &g=app.game;
+    auto &arm=b.gear.arms[b.gear.active];
+    CHECK(app.alive && arm.frame==Lumen && !arm.zoom());
+    View v;
+    v.menu=false;
+    const float base=v.magnification(b);
+    CHECK(std::abs(base-1.32f)<.001f);
+    const auto eat=[&](bool keep) {
+        d.key(SDL_SCANCODE_TAB);
+        CHECK(app.page==Pack && !app.store());
+        const auto cell=d.grid.carried(readyCount);
+        d.mouse(cell,SDL_EVENT_MOUSE_BUTTON_DOWN,SDL_BUTTON_RIGHT);
+        d.mouse(cell,SDL_EVENT_MOUSE_BUTTON_UP,SDL_BUTTON_RIGHT);
+        CHECK(app.inv.panel==ItemPanel::Actions);
+        d.redraw();
+        for(int i=0;i<1000;++i){
+            auto test=g.rng;
+            if((std::uniform_int_distribution<int>(0,99)(test)>=u.tolerance.risk())==keep)break;
+            g.rng();
+        }
+        // Inspect is first, Eat is the second action for a carried part.
+        d.key(SDL_SCANCODE_DOWN);
+        d.key(SDL_SCANCODE_DOWN);
+        d.key(SDL_SCANCODE_RETURN);
+        app.update(.017f);
+    };
+    eat(false);
+    CHECK(app.page==Raid && app.me().heave && u.tolerance.doses==1);
+    CHECK(b.gear.units(readyCount)==1 && v.magnification(b)==base);
+    for(int i=0;i<heaveFrames;++i)g.step();
+    CHECK(!app.me().heave && !b.diet.pause);
+    eat(true);
+    CHECK(u.tolerance.doses==2 && !b.gear.units(readyCount));
+    CHECK(std::abs(v.magnification(b)-1.80f)<.001f);
+    arm.parts[0]=Prism;
+    v.zoom=3.5f;
+    CHECK(v.magnification(b)==3.5f);
+    v.optic=false;
+    CHECK(v.magnification(b)==base);
+    arm.parts[0]=None;
+    b.diet.remaining[int(Benefit::Sight)]=12;
+    CHECK(std::abs(v.magnification(b)-1.56f)<.001f);
+    for(int i=0;i<12;++i)b.diet.tick();
+    CHECK(v.magnification(b)==base);
+}
 void field() {
     Desk d;
     auto &app=d.app;
@@ -1307,6 +1362,7 @@ int main() {
         workshopCopies();
         workshopInspection();
         workshopSockets();
+        specimenControls();
         field();
         std::cout<<"Stack prompts, separate equipment copies, supplies, reserves and bags passed\n";
     } catch (const std::exception &e) {

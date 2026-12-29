@@ -394,7 +394,8 @@ void contactAndRelease() {
     const auto count=g.loot.size();
     g.hurtChoir(0,1400);
     CHECK(!c.alive() && c.stage==C::Collapse && !g.held(0) && !g.a[0].jump);
-    CHECK(g.loot.size()==count+1 && g.loot.back().bag[HaloEye]==2);
+    CHECK(g.loot.size()==count+1 && !g.loot.back().bag[HaloEye]);
+    CHECK(g.user[0].horrorKills[int(HorrorKind::Choir)]==1 && g.reports[0].huntTotal()==1);
     snap(g);
     for(int i=0;i<C::decay;i++) {++g.time;g.updateChoir();}
     CHECK(c.stage==C::Gone && !c.present());
@@ -462,7 +463,8 @@ void rite(int area) {
     complete(2);
     CHECK(g.choir.stage==C::Appeased && !g.choir.health && g.rite.seals==7);
     CHECK(!g.carries(0,RedReel) && g.loot.size()==count+1);
-    CHECK(g.loot.back().bag[Pearl] && g.loot.back().bag[NerveWhorl]==2);
+    CHECK(g.loot.back().bag[Pearl] && !g.loot.back().bag[ChoirLarynx] && !g.loot.back().bag[ChoirReed]);
+    CHECK(!g.user[0].horrorKills[int(HorrorKind::Choir)] && !g.reports[0].huntTotal());
     CHECK(g.carried[0].valid(g.p[0].gear));
     CHECK(!g.command(0,{Op::Rite,2}));
     g.settle(0,true);

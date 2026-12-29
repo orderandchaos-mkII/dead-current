@@ -182,7 +182,9 @@ void conservation() {
     Game g;
     auto &u=g.user[0];
     u.gear.clearGear();
-    u.stash={};
+    u.done=jobMask;
+    u.shelves=paidShelves;
+    u.emptyStash();
     for (int k=Satchel;k<=Hauler;++k) u.stash[k]=3;
     for (int k=Shell;k<=Carapace;++k) {
         u.stash[k]=5;

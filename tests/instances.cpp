@@ -9,7 +9,7 @@ using namespace dc;
 
 namespace {
 bool same(const Bag &a, const Bag &b) {
-    return a == b && a.places == b.places && a.stacks == b.stacks;
+    return a == b && a.places == b.places && a.stacks == b.stacks && a.upper==b.upper;
 }
 
 // Expand each shape independently of the game's mask and hit test.
@@ -39,7 +39,7 @@ void check(const Bag &b) {
             auto s = footprint(k, turn);
             CHECK(p >= 0 && p % storeWidth + s.w <= storeWidth && p / storeWidth + s.h <= storeRows);
             CHECK(!b.unitsAt(p) && b.stackAt(p) == None);
-            if (c) CHECK(b.stacks[p] == (((int(k) | (turn ? 128 : 0)) << 8) | c));
+            if (c) CHECK(b.stacks[p] == ((((int(k)&127) | (turn ? 128 : 0)) << 8) | c) && b.recordedType(p)==k);
             for (int y = 0; y < s.h; ++y)
                 for (int x = 0; x < s.w; ++x) {
                     int pos = p + x + y * storeWidth;

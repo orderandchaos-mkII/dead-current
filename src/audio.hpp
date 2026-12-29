@@ -3,6 +3,7 @@
 #include "weather.hpp"
 #include "storm-audio.hpp"
 #include "dialogue.hpp"
+#include "retch.hpp"
 #include "rooms.hpp"
 #include "report-audio.hpp"
 #include <SDL3/SDL.h>
@@ -28,6 +29,7 @@ constexpr float reportReach(const Event &e) {
     return e.muzzle==Veil ? 112.f : e.timbre&4 ? 143.f : (e.timbre&3)==1 ? 245.f : 380.f;
 }
 inline bool relaySound(const Event &e,Vec ear) {
+    if(e.kind==Sound::Retch)return retch::valid(e) && dist(ear,e.pos)<retch::reach(e.tone);
     return e.kind==Sound::Thunder || dist(ear,e.pos)<(e.kind==Sound::Pulse ? reportReach(e) : 65.f);
 }
 Paths gunshotPaths(Vec listener,float yaw,const Event &shot,WorldState bits);
@@ -37,7 +39,7 @@ struct Mixer {
         const vector<float> *data = nullptr;
         std::shared_ptr<const vector<float>> held;
         bool farewell=false;
-        uint8_t mouth=0;
+        uint8_t mouth=0, sealStart=0;
         float damped=0, cavity=0, throat=0;
         float cursor = 0, rate = 1, lp = 0, alpha = 1, l = 0, r = 0, send = 0;
         int lag = 0, offset = 0;
@@ -86,6 +88,7 @@ struct Mixer {
     array<vector<float>, firstStep + int(Timber) + 1> bank;
     vector<float> phoneRing, coatDrop, valveBank, windowBreak;
     array<vector<float>,2> receiverClicks;
+    array<vector<float>,retch::clips> retches;
     array<vector<uint8_t>,handset::Count> phoneBank;
     array<int,3> listening{{-1,-1,-1}};
     bool readTelephones(const string &path);

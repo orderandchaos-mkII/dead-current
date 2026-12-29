@@ -67,7 +67,7 @@ void Renderer::updateEffects(const Game &g, float dt, int id) {
     for(auto &f:flinches)f.elapsed+=dt;
     for(auto &w:wakes)w.elapsed+=dt;
     for(const auto &e:g.events) {
-        if(e.kind==Sound::Step && e.floor==Waterway && dist(e.pos,g.a[id].pos)<15) {
+        if(e.kind==Sound::Step && !e.hit && e.floor==Waterway && dist(e.pos,g.a[id].pos)<15) {
             auto &w=*std::max_element(wakes.begin(),wakes.end(),[](auto &a,auto &b){return a.elapsed<b.elapsed;});
             w={e.pos,0,clamp(e.volume,.16f,1.55f),ground(e.pos,g.bits)==Waterway};
         }

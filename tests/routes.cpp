@@ -181,7 +181,13 @@ void weights() {
         CHECK((tally[i]>0)==(cacheWeight(Item(i))>0));
         if (tally[i]) ++kinds;
     }
-    CHECK(kinds==permanentItems-(FerrySlip-RelaySlip+1)-4 && !tally[Credits] && !tally[RedReel] && !tally[DiverBell] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
+    // Neither the original four Hollow parts nor the newer exclusive tissues belong in caches.
+    for (int k=SplitJaw;k<=SumpMucus;++k) CHECK(!tally[k]);
+    for (int k=ChoirLarynx;k<=KilnLung;++k) CHECK(!tally[k]);
+    for (int k=RelaySlip;k<=FerrySlip;++k) CHECK(!tally[k]);
+    CHECK(!tally[Credits] && !tally[RedReel] && !tally[DiverBell] && !tally[Recording] && !tally[BlackBox] && !tally[Sample]);
+    CHECK(kinds==permanentItems-(FerrySlip-RelaySlip+1)-4-2*huntKinds);
+    CHECK(tally[NerveWhorl]>=60 && tally[NerveWhorl]<375);
     CHECK(tally[Pearl]>=60 && tally[Pearl]<375 && tally[Pearl]*40<tally[Water]);
     std::cout<<kinds<<" possible finds / "<<tally[Pearl]<<" pearls in 250000 cache draws\n";
 }

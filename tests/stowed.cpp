@@ -26,7 +26,7 @@ Kit stored(const Pockets &p,Item k,int n=0) { return p.kitAt(Pockets::storeKey(k
 Kit packed(const Pockets &p,int n) { return p.kitAt(Pockets::cellKey(readyCount+n)); }
 void reset(Profile &u,Item pack=Hauler) {
     u=Profile{};
-    u.stash={};
+    u.emptyStash();
     u.gear={};
     u.gear.worn[Backpack-Head]=pack;
     CHECK(u.valid());
@@ -71,6 +71,7 @@ void sameModel() {
     Game g;
     auto &u=g.user[0];
     reset(u);
+    u.done=jobMask;u.shelves=paidShelves;u.syncStash();
     u.gear.arms={kite,night,flash};
     CHECK(u.stash.add(LumenShard,24));
     CHECK(move(g,Lumen,sling,{P::Store,8}));
@@ -160,6 +161,7 @@ void limits() {
     auto &u=g.user[0];
     reset(u);
     u.gear.arms[Sling]=night;
+    u.done=jobMask;u.shelves=paidShelves;u.syncStash();
     CHECK(u.stash.add(Lumen,31));
     CHECK(move(g,Lumen,sling,store));
     CHECK(u.stash[Lumen]==32 && same(stored(u.stored,Lumen,31),night));
@@ -189,7 +191,7 @@ void limits() {
 }
 void field() {
     Game g,replica;
-    g.user[1].stash={}; // Keep the recovered Lumen at copy zero.
+    g.user[1].emptyStash(); // Keep the recovered Lumen at copy zero.
     auto &u=g.user[0];
     reset(u);
     u.gear.arms={kite,night,ember};
@@ -302,6 +304,7 @@ void exchange() {
     CHECK(g.command(0,{A::Cancel,1}));
     CHECK(same(stored(u.stored,Lumen,1),night));
     CHECK(g.command(0,{A::List,Lumen,129,copy(0)}));
+    buyer.done=jobMask;buyer.shelves=paidShelves;buyer.syncStash();
     CHECK(buyer.stash.add(Lumen,31) && buyer.stash.add(Credits,200));
     CHECK(!g.command(1,{A::Purchase,2}) && g.orders.size()==1 && same(g.orders[0].kit,flash));
     CHECK(move(g,Lumen,store,sling,false,1));
@@ -345,7 +348,7 @@ void magazines() {
     arm=rifle;
     arm.parts[9]=WellMag;
     arm.charge=uint8_t(arm.capacity());
-    CHECK(u.stash.add(RailSlip,storeSize-footprint(WellMag).area()));
+    CHECK(u.stash.add(RailSlip,u.stash.capacity()-footprint(WellMag).area()));
     CHECK(!move(g,WellMag,mag,store) && arm.charge==18 && arm.has(WellMag));
     CHECK(!u.stash[Aurora] && !u.stash[WellMag]);
     CHECK(move(g,RailSlip,store,cell(0)));
@@ -482,7 +485,7 @@ void savedBuilds() {
     // No space to return the old parts. Roll back the *whole* strip.
     reset(u);
     u.gear.arms[Sling]=night;
-    CHECK(u.stash.add(Lumen,32));
+    CHECK(u.stash.add(Lumen,u.stash.capacity()/footprint(Lumen).area()));
     auto strip=cmd(A::Refit,sling);
     strip.build.parts={};
     const auto full=save(u);

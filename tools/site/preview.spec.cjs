@@ -181,13 +181,13 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#frames button').last().click();
   await expect(page.locator('.socket')).toHaveCount(4);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(110);
+  await expect(page.locator('#items button')).toHaveCount(134);
   expect(await page.evaluate(()=>DCData.items.some(item=>
     ['price','value','tier','rarity','offer'].some(key=>key in item) ||
     /\brare\b/i.test(item.description)))).toBe(false);
   await expect(page.locator('#detail')).not.toContainText('CR');
   await page.locator('#category').selectOption('SPECIMENS');
-  await expect(page.locator('#items button')).toHaveCount(5);
+  await expect(page.locator('#items button')).toHaveCount(29);
   await page.locator('#category').selectOption('WEAPONS + AMMO');
   await expect(page.locator('#items button')).toHaveCount(24);
   await page.locator('#query').fill('Furnace');
@@ -237,7 +237,7 @@ test('workbench sampler carries eight frames and all four loads into the 3D armo
       })
     };
   });
-  expect(catalogue).toEqual({items:110,partCount:11,combinations:2880,fits:2880,charges:16,valid:true});
+  expect(catalogue).toEqual({items:134,partCount:11,combinations:2880,fits:2880,charges:16,valid:true});
   const select=page.locator('#frames button');
   await expect(select).toHaveCount(8);
   for(let i=0;i<8;i++) {
@@ -284,6 +284,47 @@ test('workbench sampler carries eight frames and all four loads into the 3D armo
       style:'header,.skip{visibility:hidden}'});
   }
 });
+test('field guide connects each killable form to its edible salvage and the current tolerance curve',async({page})=>{
+  await page.goto(base+'index.html#horrors');
+  const cards=page.locator('#transcript .finds button');
+  const seen=new Set();
+  for(let i=0;i<15;i++){
+    await page.locator('#reports button').nth(i).click();
+    if(i===5){
+      await expect(cards).toHaveCount(0);
+      await expect(page.locator('#transcript .finds')).toContainText('No salvage');
+      continue;
+    }
+    await expect(cards).toHaveCount(2);
+    for(const name of await cards.locator('strong').allTextContents())seen.add(name);
+  }
+  expect(seen.size).toBe(28);
+  await page.locator('#reports button').nth(9).click();
+  await cards.first().click();
+  await expect(page.locator('#detail h3')).toContainText('Porter tendon');
+  await expect(page.locator('#detail .ingest')).toContainText('STRENGTH  ·  180s');
+  await expect(page.locator('#detail .ingest')).toContainText('120 kg');
+  await expect(page.locator('#detail .ingest')).toContainText('from 25% to 3%');
+  await expect(page.locator('#detail .ingest')).toContainText('20 seconds');
+  await expect(page.locator('#query')).toHaveValue('Lost Property Man');
+  await expect(page.locator('#items button').first()).toBeFocused();
+  await expect(page.locator('#items button')).toHaveCount(2);
+  await page.locator('#query').fill('echo');
+  await expect(page.locator('#items button')).toHaveCount(3);
+  await page.locator('#query').fill('Nerve whorl');
+  await expect(page.locator('#detail .ingest')).toContainText('Shared salvage');
+  await page.locator('#loot [data-close]').click();
+  await expect(page.locator('#loot')).not.toBeVisible();
+  await page.setViewportSize({width:360,height:720});
+  await page.locator('#reports button').nth(13).click();
+  await cards.last().click();
+  await expect(page.locator('#detail .ingest')).toContainText('HEAT');
+  expect(await page.locator('#loot').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  expect(await page.locator('#detail').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  await page.locator('#detail img').evaluate(el=>el.decode());
+  await page.locator('#loot').screenshot({path:path.join(results,'specimen-mobile.png')});
+});
+
 test('all field recordings decode and each new Throughborn uses its own turntable',async({page})=>{
   await page.goto(base+'index.html#archive');
   const monsters=await page.evaluate(async()=>{
@@ -646,9 +687,11 @@ test('ending a raid renders the report and allows another deployment',async({pag
     await page.mouse.click(box.x+x*box.height/720,box.y+y*box.height/720);
   };
   const binary=page.waitForRequest(r=>new URL(r.url()).pathname.endsWith('/dead-current.wasm'));
+  const reaction=page.waitForRequest(r=>new URL(r.url()).pathname.endsWith('/data/retch.dca'));
   await page.locator('#launch').click(); await at(0);
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'play/manifest.json'),'utf8'));
   expect(new URL((await binary).url()).searchParams.get('v')).toBe(manifest.find(f=>f.path==='dead-current.wasm').sha256);
+  expect(new URL((await reaction).url()).searchParams.get('v')).toBe(manifest.find(f=>f.path==='data/retch.dca').sha256);
   await page.keyboard.press('Enter'); await at(2);
   await page.keyboard.press('Enter'); await at(1);
   await page.keyboard.press('h'); await at(3);
@@ -705,6 +748,7 @@ test('local preview opens offline and accepts a click after resize',async({page}
   await expect(page.locator('#controls')).toBeVisible();
   await expect(page.locator('#controls')).toContainText('Mara / Supplies');
   await expect(page.locator('#controls')).toContainText('Open the district map');
+  await expect(page.locator('#controls a',{hasText:'ElevenLabs'})).toHaveAttribute('href','https://elevenlabs.io');
   await page.keyboard.press('Escape');
   await expect(page.locator('#controls')).toBeHidden();
   await expect(page.locator('#game')).toBeFocused();

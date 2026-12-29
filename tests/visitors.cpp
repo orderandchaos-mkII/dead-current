@@ -493,7 +493,8 @@ void harmAndEscape(V k) {
             CHECK(g.luggageBody(int(g.loot.size())-1)==int(g.loot.size())-1);
         }
         CHECK(v.hp<=0 && cue(g,Call::Death));
-        CHECK(g.loot.back().outfit==13+int(k) && g.loot.back().bag.slots()>0);
+        CHECK(g.loot.back().outfit==13+int(k) && g.loot.back().bag.validLayout());
+        CHECK(g.reports[0].horrorKills[int(HorrorKind::Operator)+int(k)]==1);
         for(int i=0;i<Count;i++)if(g.loot.back().bag[i])CHECK(specimen(i));
         CHECK(g.effects.back().kind==Fx::Fall && g.effects.back().valid());
         auto m=encodeStrike(g.effects.back());
@@ -848,10 +849,11 @@ void ambush() {
                 for(int n=first;n<=body;++n) {
                     auto &item=g.loot[n];
                     CHECK(item.bag.validLayout() && item.packs.valid(item.bag));
-                    CHECK(item.stocked() && !item.searched && g.luggageBody(n)==body);
+                    // Salvage can miss every roll. Actual bags still travel with him.
+                    CHECK((n==body || item.stocked()) && !item.searched && g.luggageBody(n)==body);
                     CHECK(g.command(0,{Action::Inspect,n}) && g.p[0].opened==n);
-                    CHECK(g.visibleBag(0).slots()==0 && g.p[0].searchUntil>g.time);
-                    finishSearch(g);
+                    CHECK(!g.visibleBag(0).slots() && (g.p[0].searchUntil>g.time)==item.stocked());
+                    if(item.stocked())finishSearch(g);
                     CHECK(g.visibleBag(0).slots()==item.bag.slots());
                     Snapshot snapshot{};CHECK(decodeSnapshot(encodeSnapshot(g,0),snapshot));
                     CHECK(snapshot.inspected==item.bag);

@@ -8,7 +8,7 @@ static constexpr Color hairTone[raiderCount]={
     {.097f,.112f,.169f},{.519f,.199f,.125f},{.079f,.204f,.239f},
     {.126f,.09f,.123f},{.829f,.813f,.702f}
 };
-void features(V3 h,V3 y,V3 f,const wear::Outfit &look,bool covered,bool near,bool detail,float time) {
+void features(V3 h,V3 y,V3 f,const wear::Outfit &look,bool covered,bool near,bool detail,float time,float gape=0) {
     const int face=look.choice(wear::Face);
     const Color skin=skinTone[face],line{.075f,.041f,.072f};
     const bool eyes=look.off(wear::Goggles),mouth=look.off(wear::Mask);
@@ -129,6 +129,19 @@ void features(V3 h,V3 y,V3 f,const wear::Outfit &look,bool covered,bool near,boo
             }
         }
         const Color lip=face==0?skin*.76f:Color{skin.x*.83f,skin.y*.435f,skin.z*.63f};
+        if(gape>0) {
+            // Open the jaw on each contraction. The stream starts inside
+            // the dark lip line instead of projecting from a closed face.
+            const auto top=pos(0,-80+6*gape,119);
+            const auto low=pos(0,-82-21*gape,119);
+            for(float s:{-1.f,1.f}) {
+                const auto corner=pos(s*shape.lip*(1-.21f*gape),-82-4*gape,116);
+                tri(top,corner,low,f,line*.7f);
+                stroke(top,corner,2.4f,1.1f,lip);
+                stroke(low,corner,3.1f,1.1f,lip);
+            }
+            return;
+        }
         const V3 mid=pos(0,-80,117);
         for(float s:{-1.f,1.f}) {
             const float level=face==1?-78:face==3?-79-3*s:senior?-86:-83;

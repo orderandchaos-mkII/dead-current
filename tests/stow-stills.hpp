@@ -118,7 +118,7 @@ inline void stowStills(App &app,const string &out) {
     ultraStill(app.v,false);
     app.v.ink=1;
     app.show(Pack);
-    user.stash={};
+    user.emptyStash();
     gear.worn[Backpack-Head]=Hauler;
     gear.worn[Body-Head]=Weave;
     gear.worn[Head-Head]=Shell;

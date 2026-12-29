@@ -142,7 +142,7 @@ void saves() {
         std::ostringstream sink;
         CHECK(!writeProfile(sink,restored));
     }
-    // The LAN host recovers just the closet. Client-supplied keys cannot
+    // The LAN host recovers the closet and hunt totals. Client-supplied keys cannot
     // provide a filename, grant anything or replace the host inventory.
     const auto dir=std::filesystem::temp_directory_path()/("dc-looks-"+std::to_string(std::random_device{}()));
     CHECK(std::filesystem::create_directory(dir));
@@ -152,19 +152,30 @@ void saves() {
     CHECK(w::guestFile("",key).empty() && w::guestFile(root,{}).empty());
     auto path=w::guestFile(root,key);
     w::GuestBook host;
-    host.open(path,u.wardrobe);
+    host.open(path,u.wardrobe,u.horrorKills,u.tolerance);
     CHECK(u.wardrobe.untouched());
     CHECK(u.wardrobe.discover(8));
     u.wardrobe.voice=2;u.wardrobe.look.apply(w::Dock);
-    CHECK(host.flush(u.wardrobe));
+    CHECK(host.flush(u.wardrobe,u.horrorKills,u.tolerance));
+    HuntRecord kills{};
+    w::GuestBook prior;
+    Tolerance tolerance;
+    prior.open(path,u.wardrobe,kills,tolerance);
+    CHECK(kills==HuntRecord{});
+    kills[2]=312;
+    CHECK(prior.flush(u.wardrobe,kills,tolerance)); // No wardrobe edits needed to save a kill.
+    tolerance={65,2};
+    CHECK(prior.flush(u.wardrobe,kills,tolerance));
     w::Wardrobe persisted;
     w::GuestBook again;
-    again.open(path,persisted);
+    again.open(path,persisted,u.horrorKills,u.tolerance);
+    CHECK(kills==u.horrorKills && u.tolerance==tolerance);
     CHECK(persisted.owned==u.wardrobe.owned && persisted.voice==2 && persisted.look.codes==u.wardrobe.look.codes);
     CHECK(!persisted.owns(w::item(w::Wraith,w::Boots)));
     persisted.look.apply(w::Wraith);
-    CHECK(!again.flush(persisted));
-    again.open(path,persisted);
+    CHECK(!again.flush(persisted,HuntRecord{},u.tolerance));
+    again.open(path,persisted,u.horrorKills,u.tolerance);
+    CHECK(kills==u.horrorKills);
     CHECK(persisted.valid() && persisted.look.line(w::Jacket)==w::Dock);
     for(auto file:{root+"key",root+"visitor",path})std::filesystem::remove(file);
     std::filesystem::remove(dir);

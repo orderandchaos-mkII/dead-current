@@ -11,7 +11,7 @@ get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
     highcross.bin.gz highcross-map.bin.gz highcross-art.bin.gz highcross-paths.bin.gz
     blackpine.bin.gz blackpine-map.bin.gz blackpine-art.bin.gz blackpine-paths.bin.gz
-    NOTICE.txt soundbank.dcb ambience.dca weather.dca window.dca tin.dca patrol.dcv telephone.dcl
+    NOTICE.txt soundbank.dcb ambience.dca weather.dca window.dca tin.dca retch.dca patrol.dcv telephone.dcl
     finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
     motions.bin.gz brush.bin.gz prints.bin.gz litter.bin.gz walls.bin.gz interiors.bin.gz floors.bin.gz paint.glsl scene.vert scene.frag tape.frag
     fonts/Inter-SemiBold.ttf fonts/OverpassMono-Bold.ttf fonts/OFL.txt fonts/README.md)

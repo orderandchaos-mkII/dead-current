@@ -48,6 +48,14 @@ WeaponJoint shoulderFrame(HumanPose &person,const Kit &k,const DevicePose &act,f
         frame.y=V3::cross(person.aim,frame.x);
         frame.z=person.aim;
     }
+    if(person.heave.brace>0) {
+        const float drop=person.heave.brace;
+        const auto rest=person.neck+V3{.293f,person.crawl?-.11f:-.381f,.141f};
+        person.hand=blend(person.hand,rest,drop);
+        person.aim=V3::unit(blend(person.aim,{.47f,person.crawl?.015f:-.67f,.58f},drop));
+        const auto side=V3::unit(V3::cross({0,1,0},person.aim));
+        frame={side,V3::cross(person.aim,side),person.aim};
+    }
     if(person.over>0) {
         person.carryWeapon(person.hand,person.aim);
         const V3 side=V3::unit(V3::cross({0,1,0},person.aim));
@@ -171,7 +179,17 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,boo
     if(detail) {
         weapon.assemble(k.shots(),true,cue.railTorch,k.ammo(),false);
         if(person.near && !person.over && isFrame(cue.gun.frame)) {
-            const auto [trigger,support]=gloves(weapon,HandTravel({},1));
+            Grasp brace;
+            if(person.heave.reach>0) {
+                brace=person.heave.masked?maskHand(person.filter,person.heave.grasp):braceHand(person.bracingWrist());
+                const WeaponJoint joint=frame;
+                brace.each([&](V3 p) {
+                    auto d=p-joint.origin;
+                    auto along=[&](V3 axis){return (axis.x*d.x+axis.y*d.y+axis.z*d.z)*1000/scale;};
+                    return V3{along(joint.x),along(joint.y),along(joint.z)};
+                });
+            }
+            const auto [trigger,support]=gloves(weapon,HandTravel({},1),nullptr,&brace,person.heave.reach);
             person.gloved=true;
             person.triggerWrist=frame.at(trigger*(scale*.001f));
             person.guide=frame.at(support*(scale*.001f));
