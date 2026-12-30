@@ -1,0 +1,13 @@
+district,profile,scene,gpu,journey,runs,frames,p50_ms,p95_ms,p99_ms,min_run_p95_ms,max_run_p95_ms,over_25ms,payload_MiB,p95_draws,p95_triangles
+Highcross,Eco,768x480,Apple M2 Max,"195 m, 1 search, 9 shots",1,2833,11.61,18.91,22.36,18.91,18.91,1,324.69,143,217960
+Highcross,Low,960x600,Apple M2 Max,"195 m, 1 search, 9 shots",1,2833,14.47,22.95,24.4,22.95,22.95,20,327.0,143,218618
+Highcross,Medium,1280x800,Apple M2 Max,"195 m, 1 search, 9 shots",1,2833,20.36,26.69,30.22,26.69,26.69,459,335.49,146,225310
+Highcross,High,1280x800,Apple M2 Max,"195 m, 1 search, 9 shots",1,2833,20.29,26.94,30.73,26.94,26.94,483,343.02,146,226355
+Highcross,Ultra,1422x888,Apple M2 Max,"195 m, 1 search, 9 shots",1,2833,21.89,30.69,33.1,30.69,30.69,1009,348.88,146,227303
+Highcross,Cinematic,1920x1200,Apple M2 Max,"195 m, 1 search, 9 shots",1,2833,27.41,36.09,41.01,36.09,36.09,1767,366.91,146,228819
+Blackpine Works,Eco,768x480,Apple M2 Max,"220 m, 2 searches, 21 shots",1,3371,11.57,19.14,21.79,19.14,19.14,1,326.64,126,206888
+Blackpine Works,Low,960x600,Apple M2 Max,"220 m, 2 searches, 21 shots",1,3371,15.02,23.27,26.34,23.27,23.27,53,328.95,126,207229
+Blackpine Works,Medium,1280x800,Apple M2 Max,"220 m, 2 searches, 21 shots",1,3371,21.74,29.84,31.57,29.84,29.84,1017,337.44,130,215249
+Blackpine Works,High,1280x800,Apple M2 Max,"220 m, 2 searches, 21 shots",1,3371,20.61,28.96,31.26,28.96,28.96,878,344.97,130,215728
+Blackpine Works,Ultra,1422x888,Apple M2 Max,"220 m, 2 searches, 21 shots",1,3371,25.21,32.13,34.47,32.13,32.13,1712,350.83,130,216235
+Blackpine Works,Cinematic,1920x1200,Apple M2 Max,"220 m, 2 searches, 21 shots",1,3371,30.47,37.27,40.33,37.27,37.27,2552,368.86,130,216509

@@ -550,7 +550,7 @@ void Renderer::placeTin(const Site &site,bool open,bool stocked,bool far) {
 void Renderer::drawLoot(const Game &g,Vec q,const View &v,float focal) {
     const auto &sites=world(g.bits).sites;
     const Vec axis=front(v.yaw);
-    const float slope=width/(height*focal);
+    const float slope=displayAspect()/focal;
     const float tilt=std::abs(std::sin(v.pitch));
     const float range=v.quality ? 1.f : .73f;
     for (int i=0;i<int(g.loot.size());++i) {

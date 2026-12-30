@@ -2,7 +2,9 @@
 
 [Budget view](index.html#budget) · [Native replays](visibility.csv) · [Chrome runs](webgl-visibility.csv) · [Live allocations](graphics-allocations.csv) · [Repeat the tests](../../../tools/visibility/README.md)
 
-## Current district geometry
+See the [vegetation study](../VEGETATION.md) for the current planting totals, matched sightlines and native frame times for all six presets. The figures below describe earlier builds. Test routes and machine load varied between sessions. Use the [paired camera runs](../VEGETATION.md#dense-planting-at-1280--800) to estimate the cost of drawing vegetation.
+
+## District geometry before planting
 
 The [catalogue](README.md) reads the two packed district meshes. The remaining counts use the 5,592,405 triangle export limit. They describe storage capacity. Frame time depends on the camera, visible instances, shadows and overdraw.
 
@@ -17,7 +19,7 @@ The [street lighting revision](../LIGHTING.md) added 8,648 packed triangles in H
 
 ## Handheld resolution
 
-The [six presets](../../../README.md#rendering) were measured on 30 December 2026 at 1280 × 800 using the native OpenGL release build on a 32 GB Apple M2 Max. The 40 FPS target gives each frame 25 ms. A Steam Deck still needs a hardware run. These figures cover the current two districts.
+The [six presets](../../../README.md#rendering) were measured on 30 December 2026 before planting at 1280 × 800 using the native OpenGL release build on a 32 GB Apple M2 Max. The 40 FPS target gives each frame 25 ms. A Steam Deck still needs a hardware run.
 
 Each range shows the two observed p95 times, one from each pass. The second pass reversed the preset order within each district. Compare the [frame and allocation results](graphics-presets.csv) with the [repeatable survey](../../../tools/visibility/README.md#check-handheld-dimensions-and-browser-switching).
 

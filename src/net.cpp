@@ -1884,6 +1884,7 @@ void Client::poll(Game &g, Audio &audio) {
             if (m.read(e) && !m.left() && e.kind <= Sound::LastSound && e.floor <= Timber && (e.timbre&3)!=3 &&
                 (e.muzzle==None || e.muzzle==Hush || e.muzzle==Veil || e.muzzle==Surge || e.muzzle==Choke) &&
                 (e.kind!=Sound::Retch || retch::valid(e)) &&
+                (e.kind!=Sound::Foliage || leafSound::valid(e)) &&
                 (e.kind!=Sound::Visitor || (e.take<unsigned(Call::Count) && e.tone<visitorCount)) &&
                 e.who>=-1 && e.who<actors && std::isfinite(e.pos.x) && std::isfinite(e.pos.z) &&
                 std::isfinite(e.volume) && e.volume>=0 &&

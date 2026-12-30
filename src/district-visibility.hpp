@@ -61,5 +61,6 @@ struct DistrictVisibility {
     void end();
     bool hidden(const Box &bounds);
     bool hidden(const DistrictInstances::Copy &copy);
+    bool hidden(const DistrictInstances::Patch &patch) {return hidden(patch.box);}
 };
 } // namespace dc

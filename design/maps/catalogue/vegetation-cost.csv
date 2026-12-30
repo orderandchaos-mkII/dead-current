@@ -1,0 +1,13 @@
+district,preset,gpu,pairs,bare_median_ms,planted_median_ms,delta_ms,bare_p95_ms,planted_p95_ms,extra_draws,extra_triangles
+Highcross,eco,Apple M2 Max,864,9.3,10.48,1.18,21.24,23.33,14.5,81481.0
+Highcross,low,Apple M2 Max,864,11.07,13.56,2.48,22.43,24.92,14.5,81481.0
+Highcross,medium,Apple M2 Max,864,17.04,17.9,0.86,27.7,30.51,14.5,81481.0
+Highcross,high,Apple M2 Max,864,18.08,18.83,0.75,29.2,30.32,14.5,81481.0
+Highcross,ultra,Apple M2 Max,864,20.75,23.37,2.62,31.04,32.89,14.5,81481.0
+Highcross,cinematic,Apple M2 Max,864,25.99,27.23,1.24,35.69,38.16,14.5,81481.0
+Blackpine Works,eco,Apple M2 Max,864,8.59,9.86,1.27,21.5,23.01,16.0,72913.0
+Blackpine Works,low,Apple M2 Max,864,11.21,13.69,2.48,22.51,24.14,16.0,72913.0
+Blackpine Works,medium,Apple M2 Max,864,16.2,17.61,1.41,25.98,29.42,16.0,72913.0
+Blackpine Works,high,Apple M2 Max,864,17.38,19.9,2.52,29.63,31.32,16.0,72913.0
+Blackpine Works,ultra,Apple M2 Max,864,21.53,22.55,1.01,31.93,33.95,16.0,72913.0
+Blackpine Works,cinematic,Apple M2 Max,864,25.89,27.5,1.61,36.34,39.32,16.0,72913.0

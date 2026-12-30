@@ -1,6 +1,7 @@
 // Exercise the final district geometry without a GL context. Feed the
 // same upload boundaries and prop instances as Renderer::loadDistrict.
 #include "streets-detail.hpp"
+#include "foliage.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <zlib.h>
@@ -46,6 +47,122 @@ static void geometry(const Renderer &r) {
         CHECK(std::isfinite(v.p.x+v.p.y+v.p.z+v.c.x+v.c.y+v.c.z));
         CHECK(street::dot(v.n,v.n)>.95f);
     }
+}
+
+// The renderer and the AI load different files. Check the pairs in the
+// actual release packs, including the datum of every raised planting bed.
+static void vegetation(Renderer &r,int area) {
+    const auto &m=trial::layout(area);
+    const WorldState bits{0,uint8_t(area)};
+    vector<bool> matched(m.bushes.size());
+    array<int,5> kinds{};
+    int thickets=0,raised=0;
+    // Look up the sloping Blackpine bank along the perimeter fence. Small
+    // plants at the camera used to give way to bare ground under the pines.
+    array<int,6> bank{};
+    const Vec uphill=front(4.15f);
+    for(const auto &species:r.props.plants) {
+        CHECK(species.material>=154 && species.material<=158);
+        ++kinds[species.material-154];
+        int next=0;
+        for(const auto &patch:species.patches) {
+            CHECK(patch.first==next && patch.count>0);
+            for(int j=0;j<patch.count;++j) {
+                const auto &root=species.copies.at(next++);
+                const auto &t=root.transform;
+                const auto v=root.box.centre-patch.box.centre;
+                const auto e=patch.box.half-root.box.half;
+                CHECK(std::abs(v.x)<=e.x && std::abs(v.y)<=e.y && std::abs(v.z)<=e.z);
+                const Vec p{t.at.x,t.at.z};
+                CHECK(t.room==-1 && t.scale>0);
+                if(area==mapSize::blackpine && t.at.y>.04f && species.material!=158) {
+                    const Vec d=p-Vec{-242.549f,-61.500f};
+                    const float along=d.x*uphill.x+d.z*uphill.z;
+                    const float side=std::abs(d.x*uphill.z-d.z*uphill.x);
+                    const float height=root.box.centre.y+root.box.half.y-t.at.y;
+                    if(along>=20 && along<80 && side<along*.3f && height>.3f)
+                        ++bank[int(along/10)-2];
+                }
+                if(species.material==158) {
+                    // Wall vines leave utility panels and all openings clear.
+                    CHECK(std::any_of(r.streetIndex.walls.begin(),r.streetIndex.walls.end(),[&](const auto &w) {
+                        return w.width>2.99f && w.clearance<0 &&
+                            dist(Vec{w.at.x,w.at.z}+w.normal*.036f,p)<.004f &&
+                            dist(w.normal,Vec{t.sine,t.cosine})<.001f;
+                    }));
+                    continue;
+                }
+                if(species.material>155)continue;
+                const auto &cell=spatial(bits).get(p);
+                auto it=std::find_if(cell.brush.begin(),cell.brush.end(),[&](const Block *b){return dist(p,*b)<.002f;});
+                CHECK(it!=cell.brush.end());
+                const auto &b=**it;
+                const bool woody=species.material==154;
+                const auto contact=leafSound::sweep(m.planting,p,p,b.y,.21f);
+                if(b.y>1) {
+                    // Hedges grow out of solid trays. Passing alongside
+                    // the structure must never play an overhead rustle.
+                    CHECK(area==mapSize::highcross && woody && !b.thicket());
+                    CHECK(!contact.level && blocked(p,bits));
+                    CHECK(std::any_of(cell.solid.begin(),cell.solid.end(),[&](const Block *box) {
+                        // Each collider is relative to ground at its own
+                        // centre. Compare in world space across the slope.
+                        const float cap=elevation(*box,bits)+box->y+box->h;
+                        return box->stopsWalk() && inside(p,*box,.08f) && std::abs(t.at.y-cap)<.08f;
+                    }));
+                    ++raised;
+                } else {
+                    for(const auto &s:m.spawns)CHECK(dist(s,p)>2.99f);
+                    for(const auto &s:m.exits)CHECK(dist(s,p)>3.99f);
+                    for(const auto &s:m.thresholds)CHECK(dist(s.at,p)>2.24f);
+                    for(const auto &s:m.sites)CHECK(dist(s,p)>1.09f && dist(Vec{s.sx,s.sz},p)>1.34f);
+                    CHECK(contact.level>.79f);
+                    CHECK(!woody || contact.kind==leafSound::Brush);
+                }
+                CHECK(std::abs(b.y+elevation(b,bits)-t.at.y)<.003f);
+                CHECK(std::abs(b.h-t.scale*(b.thicket()?1.24f:woody?1.13f:.92f))<.001f);
+                CHECK(b.w==b.d && std::abs(b.w-t.scale*(b.thicket()?2.24f:woody?1.24f:1.06f))<.001f);
+                if(b.thicket()) {
+                    CHECK(woody && standingRoom(p,0,bits));
+                    int approaches=0;
+                    for(int k=0;k<12;++k) {
+                        const Vec dir=front(k*pi/6);
+                        bool free=true;
+                        for(int l=1;l<=8;++l)free&=standingRoom(p+dir*(l*.2f),0,bits);
+                        if(free)++approaches;
+                    }
+                    CHECK(approaches>=2);
+                    ++thickets;
+                }
+                auto id=size_t(&b-m.bushes.data());
+                CHECK(id<matched.size() && !matched[id]);
+                matched[id]=true;
+            }
+        }
+        CHECK(next==int(species.copies.size()) && next>0);
+    }
+    for(int n:kinds)CHECK(n>0);
+    if(area==mapSize::blackpine)for(int count:bank)CHECK(count>=5);
+    CHECK(!matched.empty() && std::find(matched.begin(),matched.end(),false)==matched.end());
+    CHECK(thickets>0);
+    CHECK(raised==(area==mapSize::highcross?65*7:0));
+    auto game=std::make_unique<Game>(733);
+    game->bits=bits;
+    for(auto &a:game->a)a.hp=0;
+    const auto &b=*std::find_if(m.bushes.begin(),m.bushes.end(),[](const Block &x){return x.thicket();});
+    auto &a=game->a[1];
+    a={}; a.hp=100; a.pos=b; a.speed=4;
+    r.gatherBrush(*game);
+    CHECK(r.brushTouches.size()==1 && dist(r.brushTouches[0].root,b)<.001f);
+    CHECK(int(r.brushTouches[0].packed)==128+256*128+65536*255);
+    a.jump=.33f;
+    r.gatherBrush(*game);
+    CHECK(r.brushTouches.empty());
+    a.jump=a.speed=0;
+    r.gatherBrush(*game);
+    CHECK(r.brushTouches.empty());
+    std::cout<<mapSize::slug(area)<<": "<<matched.size()<<" stands of soft cover including "
+             <<thickets<<" accessible mature shrubs\n";
 }
 
 // Check full service envelopes in building space. Account for angled
@@ -210,6 +327,7 @@ int main(int argc,char **argv)try {
         lighting(area);
         district(*r,argv[1],area);
         facades(*r,area);
+        vegetation(*r,area);
         if(area==mapSize::highcross) {
             camera(*r,area,{-384.803f,-358.592f},1.7254f,-.03f,false);
             camera(*r,area,{-142.008f,-373.003f},-1.5934f,.3328f,true);

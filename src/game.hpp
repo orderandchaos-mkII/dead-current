@@ -103,6 +103,9 @@ struct Block : Vec {
     bool railing() const { return sheet==-5; }
     // The wire between posts stops bodies but admits light, sound and shots.
     bool openMesh() const { return sheet==-6; }
+    // Mature stools are stored only in the brush index. Their dense crown
+    // is round. It can slow movement and obscure sight, never stop a shot.
+    bool thicket() const { return sheet==-7; }
     bool bank() const { return sheet==-1; }
     bool masonry() const { return sheet==0 || bridgeEdge() || railing(); }
     bool penetrable() const { return !masonry() && !stair() && !deck(); }
@@ -466,7 +469,11 @@ struct Index {
     // All cells holding one block form a rectangle. A monotone traversal
     // can only enter that rectangle once, so a shared pane contributes its
     // thickness in the first cell only.
+    enum class Layer { Buildings, Solids, Brush };
     template<class F> bool trace(Vec a,Vec b,bool trees,F stop) const {
+        return trace(a,b,trees?Layer::Solids:Layer::Buildings,stop);
+    }
+    template<class F> bool trace(Vec a,Vec b,Layer layer,F stop) const {
         int x=at(a.x),z=at(a.z);
         const int toX=at(b.x),toZ=at(b.z);
         const int sx=b.x<a.x?-1:1,sz=b.z<a.z?-1:1;
@@ -475,9 +482,10 @@ struct Index {
         int step=0;
         for (;;) {
             const auto &cell=cells[x+z*side];
-            const size_t count=trees ? cell.solid.size() : cell.structures;
+            const auto &entries=layer==Layer::Brush?cell.brush:cell.solid;
+            const size_t count=layer==Layer::Buildings?cell.structures:entries.size();
             for (size_t i=0;i<count;++i) {
-                const auto &block=*cell.solid[i];
+                const auto &block=*entries[i];
                 if (step==1 && x!=at(block.x-block.w*.5f*sx-sx)) continue;
                 if (step==2 && z!=at(block.z-block.d*.5f*sz-sz)) continue;
                 if (stop(block)) return true;
@@ -832,7 +840,7 @@ enum class Sound : uint8_t {
     Swipe, Contact,
     Visitor, BagBreak, BagSweep, BagSlam, Mag, Handling, Zip, CoilFit, Casing,
     PortalCharge, PortalOpen, PortalFade, PortalArc, PortalJump,
-    Retch, LastSound = Retch
+    Retch, Foliage, LastSound = Foliage
 };
 // The main magazine event carries the duration for a remote pose.
 // Short sounds are emitted at their own tick so interrupted loads stop.
@@ -851,7 +859,7 @@ struct Event {
     uint8_t swallowed=0; // 1 held, 2 terminal. Inside and outside have separate mixes.
     // Pulse cues retain their identity after a weapon swap.
     uint8_t timbre=0; // bits 0-1 coil, 2 suppressor, 3 short, 4 long, 5 hot, 6 tired
-    // Shot or breech yaw. Steps and retches use this byte for the height
+    // Shot or breech yaw. Steps, brushing foliage and retches use this byte for the height
     // above terrain at contact. Patrol dialogue uses a one-based line index.
     uint8_t bearing=0;
     Item muzzle=None; // report-time fitting, including chokes and brakes
@@ -1241,6 +1249,23 @@ inline bool leanClear(const Actor &,Vec to,WorldState bits){return !blocked(to,b
 #endif
 Vault planVault(const Actor &a,const Player &p,Vec dir,float speed,WorldState bits);
 void traverse(Actor &a,Player &p,const Input &i,Vec &step,Vec &vel,WorldState bits);
+inline float brushPace(const Actor &a,WorldState bits,bool running) {
+    if(a.jump>0 || a.vault.active() || a.onCover || a.deck>.8f)return 1.f;
+    float depth=0;
+    for(const Block *b:spatial(bits).get(a.pos).brush) {
+        if(!b->thicket() || std::abs(a.deck-b->y)>.48f)continue;
+        const float r=b->w*.5f;
+        const float reach=r+.26f;
+        const Vec d=a.pos-*b;
+        const float d2=d.x*d.x+d.z*d.z;
+        if(d2>=reach*reach)continue;
+        const float t=clamp((reach-std::sqrt(d2))/.69f,0.f,1.f);
+        depth=std::max(depth,t*t*(3-2*t));
+    }
+    // Ease through loaded branches. Keep heading, stance, sprint input and
+    // aim under the player's control. Overlapping bushes never stack drag.
+    return 1-depth*(a.pose==2?.06f : a.pose||a.creeping()?.08f : running?.26f:.13f);
+}
 inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     a.yaw = i.yaw;
     const float mag = std::hypot(float(i.x), float(i.z)), burden=p.burden(), mass = encumbrance(burden);
@@ -1255,6 +1280,7 @@ inline bool movement(Actor &a, Player &p, const Input &i, WorldState bits) {
     if(heavy)maxSpeed*=.48f;
     else if(a.heave)maxSpeed*=.26f;
     else if(p.diet.has(Benefit::Pace) && !a.vault.active())maxSpeed*=1.18f;
+    if(mag>0)maxSpeed*=brushPace(a,bits,run);
     // Quake / GoldSrc player move (PM_Friction + PM_Accelerate / PM_AirAccelerate).
     Vec vel{p.velX * .001f, p.velZ * .001f};
     const Vec wishdir = mag > 0 ? (front(a.yaw) * i.z + right(a.yaw) * i.x) * (1.f / mag) : Vec{};
@@ -2141,7 +2167,13 @@ struct Game {
     // Like the hunt's quarry, these counters stay on the host.
     struct Crossing {int count=0;bool spent=false;};
     array<Crossing,clients> wetRun{};
-    array<array<uint16_t,6>,actors> variations{};
+    array<array<uint16_t,7>,actors> variations{};
+    struct PlantContact {
+        float remaining=0;
+        int next=0, last=0;
+    };
+    array<PlantContact,actors> leafContact{};
+    void brushPlants(int id,const Actor &before);
     array<Bolt,boltCount> bolts{};
     // Overlapping bile pools share one rate of damage per victim.
     array<int,actors> bileDue{};

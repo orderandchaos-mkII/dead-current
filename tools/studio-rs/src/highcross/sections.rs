@@ -632,10 +632,25 @@ fn stall(s: &mut MeshStream, f: Frame, w: f32, d: f32, h: f32, area: u8, key: u3
 // Short data records keep these placements editable in metres.
 // Weather volumes use the same roofs as the collision model.
 use super::edges::FRONTAGES;
+const GRADE: f32 = 0.065;
+
+// The waist of a raised hedge is a solid street structure. The leaves
+// above its rim belong to the same wind and sight system as wild privet.
+pub(crate) fn hedge_roots() -> impl Iterator<Item = [f32; 3]> {
+    let [width, _, height] = sizes(Hedge);
+    FRONTAGES.iter().filter(|p| p.0 == Hedge).flat_map(move |&(_, x, z, a)| {
+        let bed = Frame::new(x, GRADE, z, a.to_radians(), 1.);
+        (0..7).map(move |i| {
+            let along = (i as f32 - 3.) * (width - 0.94) / 6.;
+            bed.pt(along, height + 0.04, if i % 2 == 0 { 0.1 } else { -0.1 })
+        })
+    })
+}
+
 pub(super) fn build(s: &mut MeshStream) {
     for &(k, x, z, a) in FRONTAGES {
         let [w, d, h] = sizes(k);
-        let f = Frame::new(x, 0.065, z, a.to_radians(), 1.);
+        let f = Frame::new(x, GRADE, z, a.to_radians(), 1.);
         let area = district(x, z);
         let accent = [OCHRE, TEAL, RIM, VERMILION, OCHRE, VERMILION][area as usize];
         let key = crate::wfc_solver::hash_int((x * 10. + z * 17.) as i32);

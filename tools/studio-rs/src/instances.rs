@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 #[derive(Default)]
 pub(super) struct Pack {
     pub replaced: Vec<bool>,
+    pub tree_feet: Vec<[f32; 3]>,
     models: Vec<Model>,
 }
 
@@ -67,6 +68,37 @@ fn finish(p: &Placement, source: &[f32], placed: &[Vertex]) -> Option<Vec<u8>> {
 }
 
 impl Pack {
+    // Rooted plants use the regular 24-byte instanced format. Pay the mesh
+    // cost once per species. The two spare bytes carry wind and leaf ink.
+    pub(super) fn add_plants(&mut self, vertices: Vec<u8>, transforms: Vec<[f32; 8]>) {
+        if transforms.is_empty() {
+            return;
+        }
+        assert!(!vertices.is_empty() && vertices.len() % 72 == 0);
+        self.models.push(Model {
+            vertices,
+            transforms,
+        });
+    }
+
+    fn expanded_triangles(&self) -> usize {
+        self.models
+            .iter()
+            .map(|m| m.vertices.len() / 72 * m.transforms.len())
+            .sum()
+    }
+
+    pub(super) fn check_size(&self) -> Result<(), String> {
+        let copies: usize = self.models.iter().map(|m| m.transforms.len()).sum();
+        let expanded = self.expanded_triangles() * 3;
+        if copies > 131_072 || expanded > 20_000_000 {
+            return Err(format!(
+                "District exceeds the instance budget ({copies} placements, {expanded} expanded vertices)"
+            ));
+        }
+        Ok(())
+    }
+
     pub fn new(
         survey: &Survey,
         world: &[Vertex],
@@ -74,6 +106,7 @@ impl Pack {
         scene: &SolvedScene,
     ) -> Self {
         let mut groups = BTreeMap::<(&str, Vec<u8>), Vec<&Placement>>::new();
+        let mut tree_feet = Vec::new();
         for p in &survey.placements {
             let Some((source, id)) = p.key.split_once(':') else {
                 continue;
@@ -85,6 +118,23 @@ impl Pack {
             if count < 36 || count % 3 != 0 || p.start + count > world.len() {
                 continue;
             }
+            // Street trees flare much wider than their collision trunk.
+            // Measure the section of the actual mesh at its planting line.
+            if crate::footprint::trunk(id, 1.).is_some() {
+                let [x, _, z, _, scale] = p.transform;
+                let mut radius = 0.0_f32;
+                for tri in m.verts.chunks_exact(30) {
+                    for (a, b) in [(0, 10), (10, 20), (20, 0)] {
+                        let (y, h) = (tri[a + 1], tri[b + 1]);
+                        if (y > 0.) == (h > 0.) {
+                            continue;
+                        }
+                        let at = |i: usize| tri[a + i] + (tri[b + i] - tri[a + i]) * y / (y - h);
+                        radius = radius.max(at(0).hypot(at(2)));
+                    }
+                }
+                tree_feet.push([x, z, radius * scale]);
+            }
             if let Some(key) = finish(p, &m.verts, &world[p.start..p.start + count]) {
                 groups.entry((&p.key, key)).or_default().push(p);
             }
@@ -92,6 +142,7 @@ impl Pack {
 
         let mut pack = Self {
             replaced: vec![false; world.len() / 3],
+            tree_feet,
             models: vec![],
         };
         for ((name, key), group) in groups {
@@ -157,7 +208,7 @@ impl Pack {
         let models = self.models.len();
         let vertices: usize = self.models.iter().map(|m| m.vertices.len() / 24).sum();
         let placements: usize = self.models.iter().map(|m| m.transforms.len()).sum();
-        let faces = self.replaced.iter().filter(|&&b| b).count();
+        let faces = self.expanded_triangles();
         println!("Shared geometry: {faces} triangles in {placements} placements of {models} models ({} source triangles)",vertices/3);
         out.extend(b"DCI1");
         for value in [models, vertices, placements] {

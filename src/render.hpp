@@ -312,7 +312,13 @@ struct Renderer {
     void hollow(const Actor &a, float seconds, Vec camera, const HollowRagdoll *fallenBody,
                 const WorldState *bits=nullptr);
     int displayWidth=0, displayHeight=0;
+    // A scaled render target can lose a fractional row. Use the output
+    // rectangle for the lens and culling, the actual buffer for texels.
+    float displayAspect() const {
+        return displayHeight>0 ? float(displayWidth)/displayHeight : float(width)/std::max(1,height);
+    }
     GLuint film = 0;
+    GLint filmAspect = -1;
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1, filmFocal = -1, filmUp = -1, filmEdges = -1;
     GLuint litterMap = 0, brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
     GLuint floorMap = 0;
@@ -387,16 +393,44 @@ struct Renderer {
     struct Group {int first,count,copies;};
     vector<Group> groups;
     vector<DistrictInstances::Transform> transforms;
+    struct BrushTouch { Vec root; float packed; };
+    vector<BrushTouch> brushTouches;
+    void gatherBrush(const Game &g);
     bool groupProps=true;
     void uploadProps(const vector<DistrictInstances::Vertex> &vertices);
     void submitProps();
-    template<class Inside> void drawProps(const Inside &inside) {
+    enum class PropPass { Colour, Shadow, NearPlants };
+    template<class Inside> void drawProps(const Inside &inside,PropPass pass=PropPass::Colour) {
         groups.clear();
         transforms.clear();
-        for(const auto &m:props.models) {
+        if(pass!=PropPass::NearPlants)for(const auto &m:props.models) {
             const auto start=transforms.size();
             for(const auto &copy:m.copies)
                 if(inside(copy))transforms.push_back(copy.transform);
+            const int n=int(transforms.size()-start);
+            if(n)groups.push_back({m.first,m.count,n});
+        }
+        // All six presets submit exactly the same opaque plant silhouettes
+        // as far as the district itself. No density limit or eye-relative
+        // reseeding. Only large shrubs and long grass need a shadow caster.
+        for(const auto &m:props.plants) {
+            if(pass!=PropPass::Colour && m.material>155)continue;
+            const auto start=transforms.size();
+            for(const auto &patch:m.patches) {
+                if(groupProps && !inside(patch))continue;
+                for(int i=patch.first;i<patch.first+patch.count;++i) {
+                    const auto &copy=m.copies[i];
+                    if(!inside(copy))continue;
+                    transforms.push_back(copy.transform);
+                    if(m.material==154 && pass!=PropPass::Shadow) {
+                        auto &t=transforms.back();
+                        for(const auto &hit:brushTouches) {
+                            if(std::abs(hit.root.x-t.at.x)<.002f && std::abs(hit.root.z-t.at.z)<.002f)
+                                t.room=std::max(t.room,hit.packed);
+                        }
+                    }
+                }
+            }
             const int n=int(transforms.size()-start);
             if(n)groups.push_back({m.first,m.count,n});
         }

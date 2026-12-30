@@ -836,7 +836,10 @@ in vec3 P,inkRGB,N;
     // channel. Only the surface pattern uses it. Light, rain, reflections,
     // shadows and the doorway mist still sample the current position P.
     bool anchored=(material&256)!=0;
-    vec3 paintP=anchored?Fibre:P;
+    bool plant=M>=154 && M<=158;
+    vec3 paintP=anchored||plant?Fibre:P;
+    bool leafBlade=M==154 && finishCode==16;
+    if(leafBlade)paintP=Fibre*vec3(.286,.106,1.);
     // Faces keep the same cel shadows as the clothing. Reserve the
     // coarse crosshatching and hard lacquer highlights for fabric / gear.
     bool faceInk=M==110;
@@ -1487,6 +1490,7 @@ in vec3 P,inkRGB,N;
       float l=max(.001,length(d));
       vec3 ray=d/l;
       vec2 coord=abs(N.y)>.55?paintP.xz:vec2(paintP.x+paintP.z,paintP.y);
+      if(plant)coord=paintP.xz+vec2(.367,.841)*paintP.y;
       float coarse=noise(coord*.62);
       float grit=noise(coord*8.);
       // Pixel footprint on the actual face, in metres. A grazing
@@ -1513,7 +1517,7 @@ in vec3 P,inkRGB,N;
       bool actor=mode==3||M==13||printedCase;
       int finish=finishCode&15;
       bool prop=finish>0;
-      bool wall=!groundSurface&&!actor&&M!=4&&M!=1&&M!=10;
+      bool wall=!groundSurface&&!actor&&!plant&&M!=4&&M!=1&&M!=10;
       // Sample just outside the surface. On the two sides of a wall this
       // distinguishes a sunlit facade from the inside of the same room.
       vec2 weather=textureLod(basins,(P.xz+(groundSurface?vec2(0.):n.xz*.55))/GROUND_SPAN+.5,0.).rg;
@@ -1562,6 +1566,37 @@ in vec3 P,inkRGB,N;
         }
       }
       float enamel=0.,heightMM=0.,drainage=0.;
+      if(plant){
+        // Every preset writes the same silhouette to depth. Only the ink
+        // inside it and the response of the waxy tips to rain get finer.
+        float sun=smoothstep(.24,.59,aboveGround*.62+.21*dot(n,vec3(-.53,.8,.28))+.17*coarse);
+        base=mix(base*vec3(.72,.86,.85),base*vec3(1.31,1.24,1.08),sun);
+        base+=vec3(.009,.029,.036)*(1.-sun);
+        base*=1.+nearPaint*((marks.x-.5)*.47-.28*marks.z);
+        if(detailTier>0 && l<26.){
+          vec2 uv=paintP.xz+vec2(.68,-1.07)*paintP.y;
+          if(M==155)uv=paintP.xz*2.42+vec2(.27,.15)*paintP.y;
+          float leaf=noise(uv*vec2(8.,13.)+.42*(marks.xy-.5));
+          float stroke=smoothstep(.538,.679,leaf+.17*(detail-.54));
+          base*=1.+nearPaint*(.54*stroke-.17)*reliefReach;
+          if(leafBlade && l<4.){
+            // Hand-inked midrib and paired side veins. Fade as the strokes
+            // get too small to resolve, preserving full opaque coverage.
+            float u=Fibre.x;
+            float v=Fibre.y+.038*sin(u*6.28);
+            float a=abs(v);
+            float aa=max(.005,fwidth(v));
+            float rib=1.-smoothstep(.014,.042+aa,a);
+            float sweep=u*5.3-a*(1.25-.38*u)-.1*step(0.,v);
+            float branch=1.-smoothstep(.012,.058+aa,abs(fract(sweep+.5)-.5));
+            float ink=(1.-smoothstep(1.7,4.,l))*(1.-smoothstep(.032,.122,aa));
+            base*=1.+ink*(.36*rib-.21*branch*(1.-a)+.087*sign(v));
+          }
+        }
+        base+=vec3(.065,.095,.054)*moisture*sun*smoothstep(.58,.92,marks.x);
+        enamel=.021*exposure;
+        plate=mix(.842,1.,smoothstep(5.,25.,l));
+      }
       if(M==82){
         // Scuffed stove enamel on the recording desk. Keep the cream lip
         // glossy and use the existing paint grain for small chips.
@@ -2114,6 +2149,36 @@ in vec3 P,inkRGB,N;
         }
         base*=1.-.13*exposure-.085*salt;
       }
+#ifdef HIGHCROSS
+      // Damp seams carry soft moss. The drier faces above them get small,
+      // pale lichen colonies with broken margins. No overlaid decal planes.
+      bool mineral=M==150 || M==135 || M==137 || M==138 || M==113;
+      bool soil=(M==134 || M==116) && (finishCode>>8)==5;
+      if((mineral || soil) && outside>.52 && l<38.){
+        vec2 bed=abs(n.y)>.6?P.xz:vec2(abs(n.z)>.62?P.x:P.z,P.y);
+        float shade=sat(.53+.36*n.z-.32*n.x);
+        float low=soil?1.:M==150?sat(.38+.53*n.y):
+                  1.-smoothstep(.14,.94,abs(aboveGround)+.21*(grit-.5));
+        float edge=1.-smoothstep(17.,38.,l);
+        float cover=.49*coarse+.23*grit+.19*marks.x+.09*detail;
+        float moss=smoothstep(.52,.71,cover+.21*shade+.25*low-.292)*edge;
+        vec3 velvet=mix(vec3(.061,.117,.073),vec3(.32,.374,.167),
+                        smoothstep(.39,.79,grit*.41+marks.x*.36+detail*.23));
+        base=mix(base,velvet*(1.-moisture*.29),moss*.87);
+        heightMM+=moss*(1.6+3.7*detail);
+        glazeWall*=1.-moss*.94;
+        enamel*=1.-moss*.93;
+        if(mineral && metre<.06 && l<17. && (M==150 || M==135 || low>0.)){
+          float colony=noise(bed*7.33+.34*marks.xz);
+          float rim=colony*.61+grit*.17+detail*.14+marks.x*.08;
+          float paint=smoothstep(.651,.723,rim)*reliefReach*(1.-smoothstep(9.,17.,l));
+          float chalk=1.-smoothstep(.701,.778,rim);
+          vec3 crust=mix(vec3(.336,.417,.325),vec3(.545,.55,.343),step(.56,coarse));
+          base=mix(base,crust*(.76+.39*chalk-.37*marks.z),paint*.72);
+          heightMM+=paint*(.82+chalk);
+        }
+      }
+#endif
       if(groundSurface){
         heightMM+=8.3*tooth+1.47*(detail-.5)-1.82*recess;
       }

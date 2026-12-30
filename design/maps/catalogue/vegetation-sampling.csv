@@ -1,0 +1,15 @@
+test,district,session,preset,output,current,trial,frame_pairs,current_p50_ms,trial_p50_ms,current_p95_ms,trial_p95_ms,p95_reduction_pct
+clear,Highcross,earlier,cinematic,1920x1080,2880x1620,1920x1080,480,38.89,27.90,52.69,38.67,26.6
+clear,Blackpine Works,earlier,cinematic,1920x1080,2880x1620,1920x1080,480,37.22,26.74,50.44,39.15,22.4
+clear,Highcross,earlier,ultra,1920x1080,2133x1199,1920x1080,480,34.24,29.02,43.99,39.88,9.3
+clear,Blackpine Works,earlier,ultra,1920x1080,2133x1199,1920x1080,480,31.00,28.37,42.30,38.94,7.9
+clear,Highcross,earlier,high,1920x1080,1920x1080,1600x900,480,28.32,23.75,39.27,35.65,9.2
+clear,Blackpine Works,earlier,high,1920x1080,1920x1080,1600x900,480,26.97,23.58,39.01,34.82,10.7
+rain,Highcross,earlier,cinematic,1920x1080,2880x1620,1920x1080,490,41.87,28.19,55.55,38.19,31.3
+rain,Blackpine Works,earlier,cinematic,1920x1080,2880x1620,1920x1080,488,37.13,25.12,48.20,35.22,26.9
+rain,Highcross,latest,cinematic,1920x1080,2880x1620,1920x1080,490,24.99,13.89,29.85,17.00,43.0
+rain,Blackpine Works,latest,cinematic,1920x1080,2880x1620,1920x1080,488,21.25,11.63,23.98,13.89,42.1
+raid,Highcross,alternating,cinematic,1280x800,1920x1200,1280x800,2833,31.82,25.38,39.18,31.53,19.5
+raid,Blackpine Works,alternating,cinematic,1280x800,1920x1200,1280x800,3371,32.96,26.70,39.42,31.86,19.2
+raid,Highcross,alternating,ultra,1280x800,1422x888,1280x800,2833,27.25,24.89,33.13,31.30,5.5
+raid,Blackpine Works,alternating,ultra,1280x800,1422x888,1280x800,3371,28.30,26.53,33.71,31.82,5.6

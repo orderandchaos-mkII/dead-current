@@ -47,6 +47,7 @@ pub(crate) use forecourts::collection_points;
 mod gates;
 mod public;
 mod sections;
+pub(crate) use sections::hedge_roots;
 #[cfg(test)]
 mod tests;
 mod trade;

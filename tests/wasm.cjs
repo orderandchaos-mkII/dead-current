@@ -280,7 +280,19 @@ async function run() {
     nextClip+=4+frames*2;
   }
   assert.equal(retch.length,nextClip);
-  for(const file of ['window.dca','tin.dca','retch.dca','interiors.bin.gz','litter.bin.gz'])
+  assert.ok(reads.has('assets/foliage.dca'),'The game never opened the foliage bank');
+  const foliage=data.get('assets/foliage.dca');
+  assert.equal(foliage.toString('ascii',0,4),'DCA1');
+  assert.equal(foliage.readUInt16LE(4),48000);
+  assert.equal(foliage.readUInt16LE(6),16);
+  let stroke=8;
+  for(let i=0;i<16;++i) {
+    const n=foliage.readUInt32LE(stroke);
+    assert.ok(n>=4800 && n<=48000);
+    stroke+=4+2*n;
+  }
+  assert.equal(foliage.length,stroke);
+  for(const file of ['window.dca','tin.dca','retch.dca','foliage.dca','interiors.bin.gz','litter.bin.gz'])
     assert.ok(data.get('assets/'+file).equals(fs.readFileSync(path.resolve(__dirname,'../assets',file))));
   const weather=data.get('assets/weather.dca');
   assert.equal(weather.toString('ascii',0,4),'DCW1');

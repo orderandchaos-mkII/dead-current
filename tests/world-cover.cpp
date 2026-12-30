@@ -107,6 +107,70 @@ void synthetic(Game &g) {
         CHECK(!g.fireGuard(guard,0,14));
         g.a[0].pose=2;
         blockedShot(g);
+        // A stand straddling a cell boundary hides a low silhouette while
+        // leaving the standing head visible. It is neither glass nor armour.
+        m.blocks.clear();
+        m.bushes={{{8,8},3,3,1.41f}};
+        resetSpatial(studio);
+        stage(g,{8,5},{8,11});
+        CHECK(g.sight(guard,0));
+        g.a[0].pose=2;
+        CHECK(!g.sight(guard,0));
+        const Ray low{{8,5},{8,11},height+1.48f,height+.34f};
+        CHECK(low.loss(g.bits)==0 && low.loss(g.bits,true)==0);
+        // One shrub is deep enough to break prone contact. Crouching in
+        // the same place needs more cover. A remembered target cannot be
+        // shot through a stand after breaking contact.
+        m.bushes[0].h=1.9f;
+        m.bushes[0].d=1.24f;
+        resetSpatial(studio);
+        CHECK(!g.sight(guard,0) && !g.fireGuard(guard,0,14));
+        g.a[0].pose=1;
+        CHECK(g.sight(guard,0));
+        m.bushes[0].d=1.45f;
+        resetSpatial(studio);
+        CHECK(!g.sight(guard,0));
+        g.a[0].pose=0;
+        CHECK(g.sight(guard,0));
+        g.a[0].pose=2;
+        // A narrow stand attenuates, including at the non-zero ground
+        // levels above. Overlapping volumes may not double its depth.
+        m.bushes[0].d=.96f;
+        resetSpatial(studio);
+        const float single=g.exposure(guard,0);
+        CHECK(single>0 && single<.5f);
+        m.bushes.push_back(m.bushes.front());
+        resetSpatial(studio);
+        CHECK(std::abs(single-g.exposure(guard,0))<.0001f);
+        for(auto &b:m.bushes)b.y=2;
+        resetSpatial(studio);
+        CHECK(g.exposure(guard,0)>single);
+        // Stay inside a freestanding crown. At range a crouch breaks
+        // recognition. Standing exposes the head. Leaves cannot stop a
+        // shot, and a guard close enough to bump into us still sees us.
+        m.bushes={{{8,8},2.24f,2.24f,1.24f,0,-7}};
+        resetSpatial(studio);
+        stage(g,{8,-5},{8,8});
+        auto &target=g.a[0];
+        CHECK(!blocked(target.pos,g.bits));
+        CHECK(g.sight(guard,0));
+        CHECK(brushPace(target,g.bits,true)<brushPace(target,g.bits,false));
+        target.pose=1;
+        CHECK(!g.sight(guard,0));
+        const Ray shot{{8,-5},{8,8},height+1.32f,height+.83f};
+        CHECK(shot.loss(g.bits,true)==0 && shot.loss(g.bits)==0);
+        target.pose=2;
+        CHECK(!g.sight(guard,0));
+        g.a[guard].pos={8,6};
+        CHECK(g.sight(guard,0));
+        target.deck=3;
+        CHECK(brushPace(target,g.bits,true)==1);
+        // A ray past a rounded corner crosses the box but misses the bush.
+        stage(g,{5,9.35f},{9.35f,5});
+        g.a[0].pose=2;
+        CHECK(g.exposure(guard,0)>.99f);
+        m.bushes.clear();
+        resetSpatial(studio);
     }
 }
 

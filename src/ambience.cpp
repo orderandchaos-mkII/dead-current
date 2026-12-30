@@ -63,6 +63,7 @@ void Mixer::loadAmbience(const string &root){
     props("window.dca",glass,hz/4);
     props("tin.dca",tin,hz/10);
     props("retch.dca",retches,hz/10);
+    props("foliage.dca",leaves,hz/10);
     windowBreak=std::move(glass[0]);
     tinClink=std::move(tin[0]);
     tinRoll=std::move(tin[1]);

@@ -226,7 +226,7 @@ inline void draw(Renderer &r,WorldState bits,const View &v,V3 camera,float focal
     const float reach=12+6*tier;
     const float lens=focal*.82f;
     DistrictRanges::Frustum visible(camera,std::sin(v.yaw),std::cos(v.yaw),
-                                    std::sin(v.pitch),std::cos(v.pitch),0,lens*r.height/r.width,lens);
+                                    std::sin(v.pitch),std::cos(v.pitch),0,lens/r.displayAspect(),lens);
     Nearby services;
     for(auto &wall:index.walls) {
         V3 centre=wall.at+up*1.47f;

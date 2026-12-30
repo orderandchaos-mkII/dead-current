@@ -14,24 +14,45 @@ void turn(Actor &a,Vec target,float rate) {
     auto delta=target-a.pos;
     if (delta.len()>.02f) a.yaw+=clamp(std::remainder(std::atan2(delta.x,-delta.z)-a.yaw,2*pi),-rate*tick,rate*tick);
 }
-// Integrate the visible canopy along the actual line. The sparse index repeats
-// large shrubs in adjacent cells, so count their depth once per sample.
-float foliage(const Actor &a,const Actor &q,WorldState state) {
-    const Vec start=a.view(), end=q.view(), delta=end-start;
-    int count=std::max(1,int(std::ceil(delta.len()/.7f)));
-    const float from=a.eye(state), h=q.eye(state)-from;
-    float depth=0;
-    for (int i=1;i<=count;i++) {
-        float t=float(i)/count;
-        const Vec p=start+delta*t;
-        for (auto brush:spatial(state).get(p).brush)
-            if (inside(p,*brush) && brush->h+elevation(*brush,state)>from+h*t-.1f) {
-                depth+=delta.len()/count;
-                break;
-            }
-        if (depth>2.2f) break;
+// Soft cover attenuates recognition, never the bullet or sound ray. Measure
+// the union of crossed thickets so overlapping crowns and short glimpses
+// across a cell boundary do not count twice or flicker between samples.
+struct Screen {float depth=0,crown=0;};
+Screen foliage(const Ray &view,WorldState state) {
+    vector<std::pair<float,float>> spans;
+    const Vec dir=view.b-view.a;
+    const float length2=dir.x*dir.x+dir.z*dir.z;
+    float crown=0;
+    spatial(state).trace(view.a,view.b,Index::Layer::Brush,[&](Block brush) {
+        brush.y+=elevation(brush,state);
+        float lo,hi;
+        if(!view.intersect(brush,lo,hi))return false;
+        if(brush.thicket() && length2>.0001f) {
+            // The box is just the broad phase. A diagonal glance past a
+            // rounded canopy must not find an invisible square corner.
+            const Vec offset=brush-view.a;
+            const float t=(offset.x*dir.x+offset.z*dir.z)/length2;
+            const Vec miss=offset-dir*t;
+            const float chord2=.25f*brush.w*brush.w-miss.x*miss.x-miss.z*miss.z;
+            if(chord2<=0)return false;
+            const float half=std::sqrt(chord2/length2);
+            lo=std::max(lo,t-half);
+            hi=std::min(hi,t+half);
+            if(hi<=lo)return false;
+            crown=std::max(crown,hi-lo);
+        }
+        spans.emplace_back(lo,hi);
+        return false;
+    });
+    if(spans.empty())return {};
+    std::sort(spans.begin(),spans.end());
+    float last=0,depth=0;
+    for(auto [lo,hi]:spans) {
+        depth+=std::max(0.f,hi-std::max(lo,last));
+        last=std::max(last,hi);
     }
-    return depth;
+    const float length=std::sqrt(length2);
+    return {depth*length,crown*length};
 }
 }
 
@@ -61,8 +82,15 @@ float Game::exposure(int id,int n) const {
     const Ray view{v.view(),q.view(),v.eye(bits),q.eye(bits)};
     if (smoke(view) || view.loss(bits)>0) return 0;
     if (d<=2.5f) return 1;
-    const float depth=foliage(v,q,bits);
-    if (depth>=(q.pose ? 1.55f : 2.1f)) return 0;
+    const auto screen=foliage(view,bits);
+    // Looking into a broad bush is easier at arm's length. Further away
+    // the small gaps between stems give a poor view of a low silhouette.
+    // The bonus applies only to the actual chord through a mature crown.
+    const float depth=screen.depth+screen.crown*(q.pose?.55f:.16f)*clamp((d-2.5f)/7.f,0.f,1.f);
+    // A prone silhouette sits in the thick lower leaves. One full crown
+    // can hide it while a crouching raider's head is still exposed.
+    const float conceal=q.pose==2 ? 1.15f : q.pose ? 1.4f : 2.1f;
+    if (depth>=conceal) return 0;
     float clarity=1.f/(1+depth*(q.pose ? 2.2f : 1.22f));
     if (night && q.faction!=2 && !lit(n)) {
         float darkness=clamp((d-4.f)/9.f,0.f,1.f);

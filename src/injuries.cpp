@@ -17,6 +17,7 @@ void Game::walkNpc(int id,Vec delta) {
     const Vec before=actor.pos;
     const auto &h=bots[id].injury;
     if (actor.faction!=2) delta=delta*h.pace();
+    delta=delta*brushPace(actor,bits,delta.len()>4*tick);
     if (!actor.braced && id<firstScav) delta=nav::pass(*this,id,delta);
     if(actor.faction==2)nav::moveHorror(actor,delta,bits);
     else move(actor.pos,delta,bits);

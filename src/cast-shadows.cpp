@@ -31,6 +31,7 @@ constexpr auto vertex=R"(
         // with windows, skyline cards, ground paint and wind-driven leaves.
         bool solid=districtFaces && ((m>=113 && m<=118) || m==128 || (m>=130 && m<=133) ||
             (m>=135 && m<=140) || (m>=142 && m<=145) || m==150 || m==151);
+        solid=solid || m==154 || m==155;
         if(m==1 || m==7 || m==15 || m==44 || m==53 || m==66 || m==69 ||
            m==74 || m==77 || m==79 || m==80 || m==81 || (m>=100 && !solid)){
             gl_Position=vec4(2.,2.,2.,1.);
@@ -236,7 +237,7 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
         }
         if constexpr(mapSize::full) {
             glUniform3f(s.transform,0,0,0);
-            drawProps([&](const DistrictInstances::Copy &copy){return inside(copy.box);});
+            drawProps([&](const auto &copy){return inside(copy.box);},PropPass::Shadow);
         }
     };
     // The district VAO still describes the packed mesh. Only the upload

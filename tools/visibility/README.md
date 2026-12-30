@@ -36,6 +36,8 @@ Arguments are the asset directory with trailing slash, district index, width, pr
 | default | 512-triangle ranges, current-frame depth and facade openings, 256 cache slots |
 | unculled | Disable facade and hierarchical depth tests and the separate view tests for lamp pools and mist. Geometry frustum and range tests remain active |
 | reference | As unculled, with fully resident geometry and individual prop draws |
+| plants | Photograph individual cameras or time repeatable pans with and without plant instances |
+| concealment | Measure the raider's depth pixels in the two versions of each view |
 | resident | Keep all static geometry on the GPU |
 | stress | Limit the cache to 32 slots |
 | hiz, portals | Keep only the named occlusion method |
@@ -68,6 +70,46 @@ node tools/visibility/browser.cjs docs/play presets
 ```
 
 The browser check cycles the presets in both directions, checks render and shadow sizes and verifies that the floor texture is shared and released. Texture unit 12 holds a 1 × 1 depth texture when directional lamp shadows are off. High, Ultra and Cinematic use square depth atlases with sides of 512, 768 and 1024 pixels. The check repeats Highcross with a simulated 2048-pixel texture cap and compares the inventory, archive and map against the usual HUD layout. Test the native frame budget on the intended device. A desktop GPU at handheld resolution can establish relative cost only.
+
+## Check vegetation at all six presets
+
+Build `visibility-survey` with the full districts enabled. The first command checks concealment alone. The second adds timing runs for views filled with plants. Run the raid survey separately for end-to-end costs.
+
+```sh
+python3 -B tools/visibility/vegetation.py --cover cover.csv
+python3 -B tools/visibility/vegetation.py --cover cover.csv --cost cost.csv --steps 120
+python3 -B tools/visibility/presets.py --save /tmp/dc-planted --csv planted.csv
+python3 -B tools/visibility/crossings.py --csv crossings.csv --save /tmp/dc-crossings
+node tools/visibility/browser.cjs docs/play vegetation
+node tools/visibility/browser.cjs docs/play profiles
+```
+
+* **Concealment** uses 32 fixed sightlines in each district. At each of 12, 33, 56 and 78 m the survey takes two views through tall grass, two through low shrubs, two towards the centres of mature bushes and two along patch edges or through mixed cover. Standing, crouching and prone give 192 cases. The distance determines the magnification (1×, 2.5×, 4× and 6×). Each case runs on all six presets for 1,152 measurements.
+* The last field of a `concealment` camera line labels the view. For `grass` and `shrub`, the sightline must pass within 3 cm of a corresponding ground-level root in the 1.5 m in front of the target. A `thicket` must have a mature crown centred on the target. An `edge` needs dense growth within 3 m. The probe checks the loaded district so that a moved stand can no longer give misleading results under its old label.
+* Each measurement takes four real depth-buffer reads. Count pixels where adding the raider moved the nearest surface towards the eye, then repeat with plants. Divide the second count by the first. This separates physical occlusion from fog, brightness, outline filters and shadow changes. A site with fewer than 80 baseline pixels fails. The test also checks for strong concealment at each distance and flags a spread over eight percentage points across the presets. For targets completely hidden on any preset the tolerance drops to two points.
+* A guard then uses the same eye position. `open_eye` records whether the target is in range through clear air without a solid obstruction. `guard_sight` includes the dense brush. A target completely hidden on all tested presets must also break guard sight. Targets beyond the atmospheric recognition limit are counted separately.
+* **Cost** uses four dense views per district. Each pan repeats in the order bare, planted, planted, bare with the same wind and camera. Only this diagnostic executable can remove the plant instances. The control retains the ground, moss, lichen and the original district props. The first tenth of each pan is excluded. At 120 frames that leaves 864 matched frame pairs per preset per district. The reported difference subtracts the two medians. This is rendering through GPU completion. Use the full raid results for simulation, HUD and audio.
+* **Native crossings** take the same route through a wild bush in each district on foot, in a crouch, prone and at a sprint. The default sizes are 1280 × 720 and 1920 × 1080. The fixture uses game input, rain, HUD and audio with other actors disabled. Each frame includes the solo simulation step, drawing through GPU completion and 800 stereo samples. It excludes presentation and display pacing. The results omit warm-up and turns between passes. The test checks contact sounds by gait, verifies the moving branch data inside the bush, and rejects mismatched routes between settings. On a Mac, add `--assets "build/Dead Current.app/Contents/Resources/assets"` to use the packaged maps and sounds.
+* **WebGL** needs a freshly built browser directory. Replace `docs/play` with the output directory for a local preview. The test selects two starts with a clear view of dense plants, freezes the simulation, and cycles quality in both directions with film on and off. It checks the mesh range, material and exact 32-byte transform of every plant in the colour pass. Only the test reads buffers back from the GPU. Shadow and depth-only draws can vary.
+* **Browser profiles** run the same two starts in fresh pages, one per district and preset. Each replays 720 ticks with turns and gunfire at a 1600 × 900 output size. This run skips the diagnostic readbacks. The first 75 ticks warm up the scene. Browser intervals include display pacing and can jump by a whole refresh period. Do not subtract these intervals from native GPU completion times.
+
+For a custom still, supply one line per camera to `visibility-survey` in `plants` mode. Each line holds eye X, eye Z, deck, yaw and pitch in radians, magnification, target X and Z, target stance (−1 absent, 0 standing, 1 crouched, 2 prone), then 1 for planted or 0 for the control. Frame zero is the initial load. Later frames in the raw RGBA file are bottom-up.
+
+```sh
+echo '122.484 343.067 0 7.70541 -0.06491 2 134.352 341.291 1 1' | \
+  build/raids/visibility-survey build/raids/assets/ 4 1280 5 0 1 shot.rgba plants 800
+```
+
+To inspect a particular result, use the district and zero-based `target` from [the depth survey](../../design/maps/catalogue/vegetation-depth.csv). This reproduces Highcross target 86 through a 4× lens. It catches a one-pixel gap on Eco. The input comes from the same camera table as the survey, including stance and eye height.
+
+```sh
+python3 -B -c 'import sys; sys.path.insert(0,"tools/visibility"); import vegetation as v; print(*list(v.targets(3))[86][2])' | \
+  build/raids/visibility-survey build/raids/assets/ 3 1280 0 0 1 target.rgba concealment 800
+```
+
+The `probe` line on stderr lists the local sample index, internal width and height, uncovered and planted pixel counts, clear-air sight and guard sight. The output file holds five bottom-up 1280 × 800 RGBA frames. After the loading frame come bare ground without and with the subject, then planted ground without and with the subject. Use frame 2 and frame 4, counting from zero, to compare the same pose. The native client and browser game have no switch for removing foliage.
+
+See [vegetation and sightlines](../../design/maps/VEGETATION.md) for the art, placement rules and measured tradeoffs.
 
 ## Collect the four native profiles and paired browser runs
 

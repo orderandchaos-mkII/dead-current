@@ -23,6 +23,7 @@ uniform sampler2D sceneDepth;
 uniform sampler2DShadow shaftDepth;
 #endif
 uniform float focalLength;
+uniform float displayAspect;
 
 float viewZ(float z) {
     // Projection pair in scene.vert. The nearest 1/32 is the device.
@@ -79,8 +80,7 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool detailed)
     float distanceZ=viewZ(z);
     float range=detailTier==3?43.:detailTier==2?35.:28.;
     if(z<.03125 || distanceZ>=range)return colour;
-    vec2 size=settings.xy*printStyle.zw;
-    vec2 lens=focalLength*vec2(size.y/size.x,1.);
+    vec2 lens=vec2(focalLength/displayAspect,focalLength);
     vec3 ray=vec3((coord*2.-1.)/lens,1.);
     vec3 mirror=reflect(ray,worldUp);
     float angle=-dot(worldUp,ray);
@@ -211,7 +211,7 @@ uniform vec3 poleAir; // rain, ground bank, dense fog
 vec3 roadMist(vec2 uv,vec2 radial,float fibre){
     float z=textureLod(sceneDepth,uv,0.).r;
     if(z<=.03125)return vec3(0.);
-    vec3 v=bankForward+(bankRight*(radial.x*settings.x/settings.y)+bankUp*radial.y)/focalLength;
+    vec3 v=bankForward+(bankRight*(radial.x*displayAspect)+bankUp*radial.y)/focalLength;
     float farT=min(69.,viewZ(z)*length(v));
     vec3 ray=normalize(v);
     vec3 light=vec3(0.);
@@ -264,7 +264,7 @@ vec3 shaftLight(vec2 uv,vec2 radial,float fibre){
     if(shaftGain.x+shaftGain.y<=.001)return vec3(0.);
     float z=textureLod(sceneDepth,uv,0.).r;
     if(z<=.03125)return vec3(0.);
-    vec3 ray=bankForward+(bankRight*(radial.x*settings.x/settings.y)+bankUp*radial.y)/focalLength;
+    vec3 ray=bankForward+(bankRight*(radial.x*displayAspect)+bankUp*radial.y)/focalLength;
     float norm=length(ray);
     float farT=min(viewZ(z)*norm,21.);
     if(farT<.4)return vec3(0.);
@@ -334,10 +334,20 @@ vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
     if(bankAir.z<=0.)return base;
     float raw=textureLod(sceneDepth,uv,0.).r;
     if(raw<=.03125)return base;
-    vec3 ray=bankForward+(bankRight*(radial.x*settings.x/settings.y)+bankUp*radial.y)/focalLength;
-    if(ray.y>.07)return base;
+    vec3 ray=bankForward+(bankRight*(radial.x*displayAspect)+bankUp*radial.y)/focalLength;
     float farT=min(22.,viewZ(raw));
-    if(farT<.62)return base;
+    // A low camera is inside the bank. Distant rays can rise through
+    // the mist, and nearby leaves can end a ray partway through it.
+    // Start at the same near limit as the integration below, so the
+    // optical depth goes to zero continuously as the surface approaches.
+    if(farT<=.16 || ray.y>=.64)return base;
+    float upward=1.;
+    if(ray.y>0.){
+        float clearance=bankEye.y-bankAt((bankEye.xz-bankOrigin.xy)*bankOrigin.z).r;
+        float limit=mix(.64,.12,smoothstep(.38,1.54,clearance));
+        if(ray.y>=limit)return base;
+        upward=1.-smoothstep(0.,limit,ray.y);
+    }
     // Restrict samples to the lower section of the ray. The sample
     // height always comes from the local texel, including on a grade.
     vec2 farUV=(bankEye.xz+ray.xz*farT-bankOrigin.xy)*bankOrigin.z;
@@ -362,6 +372,9 @@ vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
         float rim=smoothstep(.012,.165,min(edge.x,edge.y));
         vec4 s=bankAt(fieldUV);
         float h=p.y-s.x;
+        // Even a fully raised tendril ends at 1.25 + lift * 1.62
+        // (paper is in [-.5,.5]). Skip its three noise reads in clear air.
+        if(rim<=0. || s.g<=0. || h<=-.29 || h>=1.25+1.62*max(0.,s.w))continue;
         vec2 q=p.xz-bankAir.xy;
         float swell=paper(q*.47+vec2(.38,.22)*h);
         float curl=paper(vec2(.82*q.x+.53*q.y,.63*q.y-.78*q.x)*1.42
@@ -395,7 +408,7 @@ vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
     float alpha=(.60+.08*smoothstep(.65,1.34,bankAir.z))*(1.-exp(-thickness*1.7));
     // Blend the local veil into the colour of the distant bank before
     // the top of the ground field cuts the far end of the ray.
-    alpha*=1.-.57*smoothstep(9.,22.,farT);
+    alpha*=upward*(1.-.57*smoothstep(9.,22.,farT));
     vec3 cool=mix(vec3(.293,.421,.51),vec3(.38,.457,.521),bankAir.w);
     cool+=vec3(.16,.15,.137)*edgeAir/max(.003,optical);
     cool*=mix(vec3(1.),vec3(.39,.52,.61),bankCover)*(1.-.9*blackout);

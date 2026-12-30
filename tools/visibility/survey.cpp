@@ -2,12 +2,39 @@
 #include "app.hpp"
 #include "runner.hpp"
 #include "allocations.hpp"
+#include "district-fog.hpp"
+#include "crossing.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <stdexcept>
 using namespace dc;
 using Clock=std::chrono::steady_clock;
+
+// Validate the labels against this build. Adding a new bush can displace
+// grass that a previous camera was set up to look through.
+static bool matchesPlant(const DistrictInstances &props,WorldState bits,Vec target,float yaw,const std::string &kind) {
+    const auto aim=front(yaw);
+    for(const auto &species:props.plants) {
+        if(species.material>155)continue;
+        for(const auto &copy:species.copies) {
+            const auto &at=copy.transform.at;
+            const Vec p{at.x,at.z};
+            const auto d=target-p;
+            if(d.len()>3.f)continue;
+            if(kind=="edge")return true;
+            const float along=d.x*aim.x+d.z*aim.z;
+            if(along<-.01f || along>1.5f || (d-aim*along).len()>.03f)continue;
+            for(const auto *b:spatial(bits).get(p).brush) {
+                if(dist(p,*b)>.002f || b->y>.5f)continue;
+                if(b->thicket()) {
+                    if(kind=="thicket" && d.len()<.01f)return true;
+                } else if(kind==(species.material==155?"grass":"shrub"))return true;
+            }
+        }
+    }
+    return false;
+}
 
 int main(int argc,char **argv) try {
     if(argc!=9 && argc!=10)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode [height]");
@@ -35,16 +62,19 @@ int main(int argc,char **argv) try {
     std::cerr<<glGetString(GL_RENDERER)<<"\n";
     {
         constexpr int seeds[]={1889,2762,3199,772,5119},kits[]={1,1,3,2,1};
-        const bool full=steps<0;
+        const string mode=argv[8];
+        const bool crossing=mode=="crossing";
+        const bool full=steps<0 || crossing;
         if(full && stride!=1)throw std::runtime_error("Use stride 1 for a complete replay");
         auto app=full?std::make_unique<App>(seeds[area],argv[1]):nullptr;
         auto game=full?nullptr:std::make_unique<Game>(seeds[area]);
         Game &g=full?app->game:*game;
-        fieldnotes::Runner path(g,area,kits[area]);
+        const bool vegetation=mode=="plants" || mode=="concealment";
+        if(full && vegetation)throw std::runtime_error("Expected a nonnegative duration for a plant survey");
+        fieldnotes::Runner path(g,area,vegetation||crossing?0:kits[area]);
         path.begin();
         auto renderer=full?nullptr:std::make_unique<Renderer>();
         auto &r=full?app->scene:*renderer;
-        const string mode=argv[8];
         if(mode=="reference" || mode=="unculled"){
             r.sight.portals=r.sight.hierarchical=false;
             r.shadows.poles.clip=false;
@@ -55,7 +85,8 @@ int main(int argc,char **argv) try {
         else if(mode=="fine")r.rangeTriangles=256;
         else if(mode=="always")r.sight.adaptive=false;
         else if(mode=="stress")r.geometrySlots=32;
-        else if(mode!="default" && mode!="resident")throw std::runtime_error("Unknown visibility mode");
+        else if(mode!="default" && mode!="resident" && !vegetation && !crossing)
+            throw std::runtime_error("Unknown visibility mode");
         if(mode=="reference" || mode=="resident")r.geometrySlots=0;
         if(mode=="reference")r.groupProps=false;
         r.init(argv[1]);
@@ -63,7 +94,7 @@ int main(int argc,char **argv) try {
         auto &v=full?app->v:still;
         v.menu=false;
         v.quality=quality;
-        v.cleanPlate=steps==0;
+        v.cleanPlate=steps==0 && !crossing;
         auto &me=g.a[0];
         if(full) {
             app->ui.init(argv[1]);
@@ -105,7 +136,95 @@ int main(int argc,char **argv) try {
         };
         v.yaw=me.yaw;
         shot("load");
-        if(full) {
+        if(crossing) {
+            survey::crossing(*app,area,shot);
+        } else if(vegetation) {
+            if(r.props.plants.empty())throw std::runtime_error("Expected a planted district");
+            // Offline render fixture only. Use the real raider pose and
+            // weapon. Never expose a plant toggle in a playable client.
+            for(int i=1;i<actors;++i)g.a[i].hp=0;
+            auto &other=g.a[1];
+            other=me;
+            v.cleanPlate=true;
+            g.night=false;
+            g.time=500;
+            for(unsigned seed=0;seed<1000;seed++) {
+                g.bits.weatherSeed=seed;
+                if(storm::cell(g.bits,g.time).sky==storm::Sky::Clear && fog::forecast(g.bits,g.time).ground==0)break;
+            }
+            decltype(r.props.plants) spare;
+            bool planted=true;
+            auto showPlants=[&](bool enabled) {
+                if(planted!=enabled) {
+                    r.props.plants.swap(spare);
+                    r.shadows.district=-1;
+                    planted=enabled;
+                }
+            };
+            float yaw,pitch,zoom;
+            int pose;
+            std::string sample;
+            int index=0;
+            while(std::cin>>me.pos.x>>me.pos.z>>me.deck>>yaw>>pitch>>zoom>>other.pos.x>>other.pos.z>>pose>>sample) {
+                v.yaw=me.yaw=yaw; v.pitch=pitch;
+                v.ads=zoom>1?1.f:0.f;
+                v.zoom=zoom;other.yaw=yaw+pi;
+                other.pose=std::max(0,pose);
+                other.hp=pose<0?0:me.hp;
+                v.time=g.time*tick;
+                if(mode=="plants") {
+                    if(sample!="0" && sample!="1")throw std::runtime_error("Expected plant switch");
+                    const bool enabled=sample=="1";
+                    showPlants(enabled);
+                    // Walk a short lateral arc when sampling cost, but let
+                    // callers submit a single precisely framed still, too.
+                    for(int f=0;f<std::max(1,steps);++f) {
+                        v.yaw=yaw+.23f*std::sin(f*.031f);
+                        g.time=500+f;v.time=g.time*tick;
+                        shot(enabled?"planted":"control");
+                    }
+                } else {
+                    // Count pixels won by the raider in the actual 24-bit
+                    // depth attachment. Tone mapping, fog and contact shadows
+                    // cannot turn a failed depth test into a visible hit.
+                    if(pose<0)throw std::runtime_error("Expected a target pose");
+                    if(!matchesPlant(r.props,g.bits,other.pos,yaw,sample))
+                        throw std::runtime_error("Missing "+sample+" at target "+std::to_string(index));
+                    auto depth=[&](bool target) {
+                        other.hp=target?me.hp:0;
+                        shot(target?"target":"empty");
+                        std::vector<GLuint> values(size_t(r.width)*r.height);
+                        glBindFramebuffer(GL_READ_FRAMEBUFFER,r.fbo);
+                        glReadPixels(0,0,r.width,r.height,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,values.data());
+                        glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+                        if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Could not read scene depth");
+                        return values;
+                    };
+                    std::cerr<<"probe,"<<index<<','<<r.width<<','<<r.height;
+                    for(bool on:{false,true}) {
+                        showPlants(on);
+                        auto a=depth(false),b=depth(true);
+                        size_t visible=0;
+                        for(size_t i=0;i<a.size();++i)visible+=b[i]<a[i];
+                        std::cerr<<','<<visible;
+                    }
+                    // Put a guard behind the same eyes *after* the depth
+                    // reads. Keep the range / fog cutoff separate from a
+                    // broken sightline through the brush.
+                    auto &guard=g.a[clients];
+                    const auto saved=guard;
+                    guard=me;
+                    guard.faction=1;
+                    const Ray ray{guard.view(),other.view(),guard.eye(g.bits),other.eye(g.bits)};
+                    const float air=fog::sight(g.bits,g.time,ray.a,ray.b,guard.eye(g.bits),other.eye(g.bits));
+                    const bool open=air>0 && ray.loss(g.bits)==0;
+                    std::cerr<<','<<open<<','<<g.sight(clients,1)<<'\n';
+                    guard=saved;
+                }
+                ++index;
+            }
+            if(!index || !std::cin.eof())throw std::runtime_error("Missing plant camera");
+        } else if(full) {
             if(const char *file=std::getenv("DC_VISIBILITY_ALLOCATIONS")) {
                 app->show(RaidMap);app->draw();
                 app->show(Raid);app->draw();

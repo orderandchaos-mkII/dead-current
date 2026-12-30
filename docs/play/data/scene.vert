@@ -4,7 +4,7 @@ layout(location=0)in vec3 pos;
   layout(location=3)in float mat;
   layout(location=4)in vec3 rest;
   layout(location=5)in vec4 placement;
-  layout(location=6)in vec3 turn;
+  layout(location=6)in vec4 turn;
   uniform vec3 eye;
   uniform vec4 ruptureRoots,riftRoots;
   void flatten(inout vec3 p,vec4 cut){
@@ -15,7 +15,8 @@ layout(location=0)in vec3 pos;
     p.xz+=crush*.13*d.xz;
   }
   uniform vec4 rot;
-  uniform vec4 windFront,strikeGlow;
+  uniform vec4 windFront,strikeGlow,squall;
+  uniform float fogClock;
   uniform vec2 cant;
   uniform vec2 lens,res;
   uniform int mode;
@@ -80,6 +81,40 @@ layout(location=0)in vec3 pos;
     bool wall=mode==0 && (M==12 || (M>=54 && M<=59) || M==89);
     Fibre=wall ? rest*.125 : rest;
     aboveGround=v.y;
+    if(prop && M>=154 && M<=158){
+      // Keep pigment in the resting plant. The last transform component
+      // varies the colony from grey-green shade to yellow sunlit growth.
+      Fibre=v;
+      aboveGround=M==154?clamp(pos.y,0.,1.):rest.y/255.;
+      if(M==154 && rest.y>.5){
+        // On individual shrub leaves the spare height byte holds a pair
+        // of local coordinates for a vein. Keep them glued to the blade.
+        finishCode=16;
+        Fibre=vec3(floor(rest.y/16.)/15.,(mod(rest.y,16.)-8.)/7.,
+                   dot(placement.xz,vec2(.41,.73)));
+      }
+      inkRGB*=mix(vec3(.734,.906,1.03),vec3(1.19,1.05,.79),turn.z);
+      if(M!=158){
+        // The wave passes a root at the same raid tick for both observers.
+        // Do not use the menu clock or the gust at the viewer's location.
+        float across=dot(windFront.xy,placement.xz);
+        float weather=mix(squall.x,squall.y,smoothstep(0.,max(.1,windFront.w),windFront.z-across));
+        float wave=.5+.5*sin(fogClock*2.15-across*.287+sin(placement.x*.62+placement.z*.39));
+        float bend=(.045+.165*weather)*wave+.036*sin(fogClock*3.86-v.x*.83-v.z*.67);
+        P.xz+=windFront.xy*bend*(rest.x/255.);
+        if(M==154 && turn.w>0.){
+          // Push only the stems the moving body touches. The front and
+          // back of the shrub stay opaque, including on the near prepass.
+          vec2 local=(mod(floor(turn.w/vec2(1.,256.)),256.)-128.)/64.;
+          vec2 offset=v.xz-placement.xz-local;
+          float touch=1.-smoothstep(.06,.72,dot(offset,offset));
+          float flex=touch*(floor(turn.w/65536.)/255.)*smoothstep(.04,.94,aboveGround);
+          P.xz+=offset*(.34*flex);
+          P.y-=.086*flex;
+        }
+        v=P;
+      }
+    }
     // See wall_bytes in game_export.rs. Decode before interpolation.
     if(wall && coordScale<1. && rest.y>=128.){
       ivec3 data=ivec3(rest);

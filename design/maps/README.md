@@ -4,6 +4,8 @@ Open the [map asset catalogue](catalogue/index.html) to inspect models, building
 
 [Blackpine Works](blackpine/README.md) links the sawmill and steel line to a fortified depot. The [factory survey](blackpine/README.md#field-guide) covers 15 production halls and 103 floors. The [street detail notes](STREET-DETAIL.md) cover both Blackpine and Highcross, from the scale of a tower to the things someone left on a bus stop bench.
 
+The [vegetation study](VEGETATION.md) covers the forest floor, urban verges, climbing plants and the sightlines through tall grass and shrubs on both maps.
+
 [Highcross](highcross/README.md) has its own guide. It includes 48 routes from the 24 starts, the 274 entrance checks and a photograph paired with each of the 170 floor plans. [Build the guide](highcross/README.md#field-guide) to explore it offline.
 
 The [field atlas](../../docs/atlas/index.html) and [camera review](field.html) cover Highcross and Blackpine Works. Both use plan and aerial tiles from the game mesh. The 294 viewpoints pair dusk with blackout. Another 212 photographs show patrols and horrors moving through the districts.

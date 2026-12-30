@@ -176,7 +176,13 @@ struct Cordon {
         return within;
     }
 };
+// Read-only, eight-metre tiles of audible stems. No collision or sight
+// queries use these samples. Both pointers refer to the baked layout.
+struct Planting {
+    const uint32_t *starts=nullptr, *roots=nullptr;
+};
 struct Layout {
+    Planting planting;
     vector<Pane> panes;
     vector<Block> blocks,trunks,bushes;
     vector<Roof> cover;

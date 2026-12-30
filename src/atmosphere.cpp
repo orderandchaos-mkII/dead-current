@@ -158,7 +158,7 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
         constexpr int litterBudget[]{384,432,480,512};
         count=v.quality>=View::Medium?litterBudget[v.detailTier()]:v.quality==View::Low?176:96;
     }
-    Camera cam(eye,v,focal,cant,float(r.width)/r.height);
+    Camera cam(eye,v,focal,cant,r.displayAspect());
     const bool outside=!sheltered(q,g.bits);
     wind=weather.gust;
     if(directed){
@@ -241,7 +241,7 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
 }
 void Scene::composite(Renderer &r,const View &v,V3 eye,float focal,float cant){
     if(field && !field->pen.points.empty())
-        field->pen.draw(r,Camera(eye,v,focal,cant,float(r.width)/r.height));
+        field->pen.draw(r,Camera(eye,v,focal,cant,r.displayAspect()));
 }
 void Scene::dispose(){
     if(!field)return;

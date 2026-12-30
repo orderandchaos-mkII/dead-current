@@ -52,6 +52,7 @@ void Game::reset() {
     chatter={};
     lastApproach.fill(-1000);
     variations = {};
+    leafContact = {};
     round++;
     time = 0;
     events.clear();
@@ -1384,6 +1385,7 @@ void Game::step() {
         const bool fastVault=q.vault.running();
         const bool caught=held(id);
         const bool sprinted=!caught && movement(q, b, i, bits);
+        if(!caught)brushPlants(id,frame.pose[id]);
         q.weapon.raised=i.ads && !q.heave && !caught && !q.swing.frame && !q.vault.active() &&
                         !b.reload && isFrame(q.weapon.frame) && !switchboard.carried(id,time);
         b.steady(q,q.weapon.raised);
@@ -1478,6 +1480,7 @@ void Game::step() {
                 if (prior.faction==2) perform(j,prior);
             }
             a[j].rememberMotion(prior.pos,(a[j].jump-prior.jump)/tick);
+            brushPlants(j,prior);
         }
     // Let players and AI finish their last step out of the mouth.
     // Returning to the same place a frame later cannot trigger another bite.

@@ -4,6 +4,7 @@
 #include "storm-audio.hpp"
 #include "dialogue.hpp"
 #include "retch.hpp"
+#include "foliage.hpp"
 #include "rooms.hpp"
 #include "report-audio.hpp"
 #include <SDL3/SDL.h>
@@ -30,6 +31,7 @@ constexpr float reportReach(const Event &e) {
 }
 inline bool relaySound(const Event &e,Vec ear) {
     if(e.kind==Sound::Retch)return retch::valid(e) && dist(ear,e.pos)<retch::reach(e.tone);
+    if(e.kind==Sound::Foliage)return leafSound::valid(e) && dist(ear,e.pos)<leafSound::reach(e);
     return e.kind==Sound::Thunder || dist(ear,e.pos)<(e.kind==Sound::Pulse ? reportReach(e) : 65.f);
 }
 Paths gunshotPaths(Vec listener,float yaw,const Event &shot,WorldState bits);
@@ -89,6 +91,7 @@ struct Mixer {
     vector<float> phoneRing, coatDrop, valveBank, windowBreak;
     array<vector<float>,2> receiverClicks;
     array<vector<float>,retch::clips> retches;
+    array<vector<float>,leafSound::Count*leafSound::takes> leaves;
     array<vector<uint8_t>,handset::Count> phoneBank;
     array<int,3> listening{{-1,-1,-1}};
     bool readTelephones(const string &path);

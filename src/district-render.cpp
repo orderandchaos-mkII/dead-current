@@ -132,6 +132,26 @@ void Renderer::uploadProps(const vector<DistrictInstances::Vertex> &vertices) {
     glBindBuffer(GL_ARRAY_BUFFER,mesh);
 }
 
+// Move the same sprays for every observer. Use the spare room field of an
+// outdoor plant in the draw buffer only. Two local coordinates and strength
+// each fit in a byte, so all three survive a float round trip exactly.
+void Renderer::gatherBrush(const Game &g) {
+    brushTouches.clear();
+    if(props.plants.empty())return;
+    for(const Actor &a:g.a) {
+        if(a.hp<=0 || a.speed<.06f || a.jump>0 || a.deck>.8f || a.vault.active())continue;
+        for(const auto *b:spatial(g.bits).get(a.pos).brush) {
+            if(!b->thicket() || std::abs(a.deck-b->y)>.48f)continue;
+            const auto d=a.pos-*b;
+            const float weight=clamp((b->w*.5f+.46f-d.len())/.48f,0.f,1.f);
+            const int strength=int(255*weight*clamp(a.speed*.28f,0.f,1.f));
+            if(!strength)continue;
+            auto local=[](float x){return clamp(int(std::round(64*x))+128,0,255);};
+            brushTouches.push_back({*b,float(local(d.x)+256*local(d.z)+65536*strength)});
+        }
+    }
+}
+
 // Compact surviving placements once per light / eye. OpenGL 3.3 and
 // WebGL 2 lack baseInstance, so advance the two per-copy attributes.
 void Renderer::submitProps() {
@@ -144,7 +164,7 @@ void Renderer::submitProps() {
         const int n=groupProps?group.copies:1;
         for(int j=0;j<group.copies;j+=n) {
             glVertexAttribPointer(5,4,GL_FLOAT,GL_FALSE,stride,reinterpret_cast<void*>(offset));
-            glVertexAttribPointer(6,3,GL_FLOAT,GL_FALSE,stride,reinterpret_cast<void*>(offset+16));
+            glVertexAttribPointer(6,4,GL_FLOAT,GL_FALSE,stride,reinterpret_cast<void*>(offset+16));
             glDrawArraysInstanced(GL_TRIANGLES,group.first,group.count,n);
             ++draws;
             tris+=group.count/3*n;

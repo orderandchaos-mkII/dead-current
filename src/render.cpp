@@ -121,6 +121,7 @@ void Renderer::init(const string &dir) {
     printStyle = glGetUniformLocation(film, "printStyle");
     glUniform1i(glGetUniformLocation(film, "dust"), 1);
     filmFocal = glGetUniformLocation(film,"focalLength");
+    filmAspect = glGetUniformLocation(film,"displayAspect");
     filmUp = glGetUniformLocation(film,"worldUp");
     glUniform1i(glGetUniformLocation(film,"sceneDepth"),9);
     string constants="#define GROUND_SPAN "+std::to_string(2*mapSize::half)+".0\n";
@@ -589,8 +590,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     outline=clamp(v.ink,0,2);
     displayWidth=w;
     displayHeight=h;
+    const float aspect=displayAspect();
     lootFocus={};
     if (loaded != g.bits.district) loadDistrict(g.bits.district,v.menu?menuCamera:g.a[id].view());
+    gatherBrush(g);
     const auto &doors = world(g.bits).barriers();
     const auto &exits = world(g.bits).exits;
     const auto &lamps = world(g.bits).lamps;
@@ -626,7 +629,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         if(v.descent<101) {
             bind(stream);
             glUniform1i(u.mode,2);
-            glUniform2f(u.lens,View::deviceFocal*height/width,View::deviceFocal);
+            glUniform2f(u.lens,View::deviceFocal/aspect,View::deviceFocal);
             glUniform1f(u.time,v.time);
             tide::swallowed(*this,v.gripAtDeath+v.descent,v.descent);
             flush();
@@ -1033,7 +1036,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform4f(u.rot, sy, cy, sp, cp);
     glUniform2f(u.cant,std::cos(cant)-1,std::sin(cant));
     glUniform2f(u.res, width, height);
-    glUniform2f(u.lens, focal * height / width, focal);
+    const float lensX=focal/aspect;
+    glUniform2f(u.lens, lensX, focal);
     glUniform1f(u.torch, !v.menu && p.torch && !g.outage(q) ? (p.gear.helmetMod == Torch ? 1.25f : 1.f) : 0);
     glUniform1f(u.night, g.night && !v.menu ? 1 : 0);
     const float heat=!v.menu && !v.cleanPlate && !held ?
@@ -1121,7 +1125,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     const int objects=int(data.size());
     if (!v.menu) {
-        const float slope = width / (height * focal);
+        const float slope = aspect/focal;
         for (int j = 0; j < actors; ++j) {
             const auto &a = g.a[j];
             if(a.hp<=0)continue;
@@ -1201,7 +1205,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         data.clear();
     }
     glEnable(GL_DEPTH_TEST);
-    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,focal*height/width,focal);
+    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,lensX,focal);
     castShadows(g,v,frustum,bearing,pulse,ls,opaque);
     glClear(GL_DEPTH_BUFFER_BIT);
     glUniform1i(u.mode, 0);
@@ -1212,7 +1216,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     for (const auto &b : batches) {
         if (mapSize::full && b.level==4) continue; // articulated boot surfaces
         float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
-        const float slope = width / (height * focal);
+        const float slope = aspect/focal;
         if (d > b.r + (b.skyline()?300.f:fog::draw)) {
             if constexpr(mapSize::full) {
                 const int index=int(&b-batches.data());
@@ -1270,6 +1274,12 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             draw(int(b->start),int(b->count));
         }
     };
+    auto visibleProp=[&](const auto &copy,float limit) {
+        const auto &b=copy.box;
+        const float dx=std::max(0.f,std::abs(b.centre.x-q.x)-b.half.x);
+        const float dz=std::max(0.f,std::abs(b.centre.z-q.z)-b.half.z);
+        return dx*dx+dz*dz<=limit*limit && frustum(b) && !sight.hidden(copy);
+    };
     if constexpr(mapSize::full) {
         // The nearest walls can hide a whole street of expensive lighting.
         // Bias this depth away so the colour pass keeps its normal LESS
@@ -1279,6 +1289,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glPolygonOffset(1.f,4.f);
         glUniform1i(u.mode,6);
         district(true);
+        // Crossing a thicket puts several overlapping leaves over most of
+        // the frame. Reuse the wall prepass to reject the hidden layers.
+        if(groupProps && !props.plants.empty()) {
+            glUniform1f(u.coordScale,0);
+            drawProps([&](const auto &c){return visibleProp(c,6.f);},PropPass::NearPlants);
+            glUniform1f(u.coordScale,1.f/mapSize::localUnits);
+        }
         glDisable(GL_POLYGON_OFFSET_FILL);
         glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
         glUniform1i(u.mode,0);
@@ -1286,12 +1303,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     district(false);
     if constexpr(mapSize::full) {
         glUniform1f(u.coordScale,0);
-        drawProps([&](const DistrictInstances::Copy &copy) {
-            const auto &b=copy.box;
-            const float dx=std::max(0.f,std::abs(b.centre.x-q.x)-b.half.x);
-            const float dz=std::max(0.f,std::abs(b.centre.z-q.z)-b.half.z);
-            return dx*dx+dz*dz<=fog::draw*fog::draw && frustum(b) && !sight.hidden(copy);
-        });
+        drawProps([&](const auto &copy){return visibleProp(copy,fog::draw);});
         glUniform1f(u.coordScale,1.f/mapSize::localUnits);
     }
     // The procedural sky is expensive. Shade only pixels left uncovered
@@ -1614,7 +1626,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         // The device occupies its own clip-depth interval in scene.vert.
         // Preserve world depth through the foreground draw.
         glUniform1i(u.mode, 2);
-        glUniform2f(u.lens, View::deviceFocal * height / width, View::deviceFocal);
+        glUniform2f(u.lens, View::deviceFocal/aspect, View::deviceFocal);
         const wear::Sleeves sleeves{player.outfit};
         if (held) {
             if (tideHeld && heldAge<Haunting::spit+14) tide::swallowed(*this,float(heldAge),v.descent);
@@ -1650,6 +1662,7 @@ void Renderer::finish(int w,int h,float time,int quality,float blackout,bool pre
     glUseProgram(film);
     glUniform1i(industrialFilm,industrial);
     glUniform1f(filmFocal,focal);
+    glUniform1f(filmAspect,displayAspect());
     glUniform3f(filmUp,up.x,up.y,up.z);
     glActiveTexture(GL_TEXTURE0+9);
     glBindTexture(GL_TEXTURE_2D,depth);

@@ -23,6 +23,8 @@ mod practicals;
 mod surface_edges;
 #[path = "instances.rs"]
 mod instances;
+#[path = "undergrowth.rs"]
+mod undergrowth;
 
 const SPACE: f32 = 64.0;
 const LOCAL_SPACE: f32 = 512.0;
@@ -195,12 +197,14 @@ struct ExportPane {
     centre:[f32;2], normal:[f32;2], sill:f32, width:f32, height:f32,
 }
 
+#[cfg_attr(test, derive(Default))]
 struct ExportedLayout {
     panes: Vec<ExportPane>,
     heights: Vec<i16>,
     blocks: Vec<CollBlock>,
     trunks: Vec<CollBlock>,
     bushes: Vec<CollBlock>,
+    foliage: undergrowth::Contacts,
     cover: Vec<ExportRoof>,
     aisles: Vec<[f32; 2]>,
     rooms: Vec<ExportRoom>,
@@ -384,7 +388,7 @@ pub fn export_live_bundle_from_memory(
     let mesh_path = assets_dir.join("kestrel2.live.bin");
     let mesh_tmp = assets_dir.join("kestrel2.live.bin.tmp");
     let (batch_count, tri_count, lid_ranges) =
-        write_native_bin_mesh(&mesh_tmp, &verts, solved, &layout.dead_drop_coords, None, None)?;
+        write_native_bin_mesh(&mesh_tmp, &verts, solved, &mut layout, None, None)?;
     let revision=epoch_ms();
     let mut stamp=b"DCPAIR01".to_vec();
     stamp.extend_from_slice(&revision.to_le_bytes());
@@ -783,6 +787,7 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     emit_blocks(&mut src, "blocks", &l.blocks);
     emit_blocks(&mut src, "trunks", &l.trunks);
     emit_blocks(&mut src, "bushes", &l.bushes);
+    l.foliage.emit(&mut src);
 
     writeln!(src, "    m.cover = {{").unwrap();
     for r in &l.cover {
@@ -1395,7 +1400,7 @@ fn export_scene(out_dir:&Path,assets:&AssetLibrary,scene:&Scene,stem:&str,index:
     let mesh_path = out_dir.join(format!("{stem}.bin"));
     let shared = stream.survey.map(|s| instances::Pack::new(&s, &verts, assets, &solved));
     let (batch_count, tri_count, lid_ranges) =
-        write_native_bin_mesh(&mesh_path, &verts, &solved, &layout.dead_drop_coords, shared, plots)?;
+        write_native_bin_mesh(&mesh_path, &verts, &solved, &mut layout, shared, plots)?;
 
     // Patch exact `(first, vertices)` mesh hatch ranges into `layout.sites`!
     for (idx, &(first, count)) in lid_ranges.iter().enumerate() {
@@ -1538,12 +1543,21 @@ fn wall_ink_encodes_the_local_grade(){
     }
 }
 
+// The road builder also uses 13 and 54 on the returns. Only the upward
+// faces are footway. Keep the surface survey and the renderer in agreement.
+fn street_material(v: Vertex) -> u8 {
+    match clamp_u8(v.mat) {
+        13 | 54 if v.layer == 0. && v.norm[1] > 0.86 => 90,
+        other => other,
+    }
+}
+
 fn write_native_bin_mesh(
     path: &Path,
     verts: &[Vertex],
     solved: &SolvedScene,
-    dead_drop_coords: &[[f32; 3]],
-    shared: Option<instances::Pack>,
+    layout: &mut ExportedLayout,
+    mut shared: Option<instances::Pack>,
     plots: Option<&plots::Plots>,
 ) -> Result<(usize, usize, Vec<(usize, usize)>), String> {
     // 1A. Subdivide large triangles and bucket into 32m x 32m spatial cells (level 0 play, level 3 distant vista)
@@ -1597,6 +1611,12 @@ fn write_native_bin_mesh(
     }
 
     if let Some(plots)=plots { plots.set_out(&mut sub_tris)?; }
+    // Only the finished raids have the final pavement, soil and thresholds.
+    let mut planting = (plots.is_some() && shared.is_some())
+        .then(|| undergrowth::Survey::new(solved.blackpine));
+    if let (Some(survey),Some(pack)) = (planting.as_mut(),shared.as_ref()) {
+        survey.street_trees(&mut sub_tris, layout, pack);
+    }
     let mut buckets: BTreeMap<(i32, i32, i32), Vec<Tri3>> = BTreeMap::new();
     for t in sub_tris {
         let cx = (t.v[0].pos[0] + t.v[1].pos[0] + t.v[2].pos[0]) / 3.0;
@@ -1678,11 +1698,8 @@ fn write_native_bin_mesh(
             let ny = t.v[0].norm[1];
             // Native 81 is a particle streak. Preserve the slab sides and
             // undersides, including their original wall edge coordinates.
-            let mat = match clamp_u8(t.v[0].mat) {
+            let mat = match street_material(t.v[0]) {
                 3 if t.v[0].mat == crate::mesh_builder::WIRE_FACE => 92,
-                // Layer zero carries the kerbs and paving around the
-                // road geometry. Keep vertical kerb returns and props dry.
-                13 | 54 if t.v[0].layer==0. && ny>0.86 => 90,
                 81 => 84,
                 85 if ny < 0.97 => 55,
                 86 if ny < 0.97 => 13,
@@ -1785,6 +1802,11 @@ fn write_native_bin_mesh(
                 push_v16(&mut vbuf, [px, py, pz], rgb, nrm, if matches!(mat,129|149){111}else if mat==151 && level!=0 {152}else{mat}, detail);
                 cursor += 1;
             }
+            if level == 0 {
+                if let Some(survey) = planting.as_mut() {
+                    survey.observe(t, [bx, bz], &vbuf[vbuf.len() - 48..], layout);
+                }
+            }
         }
         let count = cursor - first;
         if count > 0 {
@@ -1792,6 +1814,11 @@ fn write_native_bin_mesh(
             batches.push([first as f32, count as f32, bx, bz, rad, level as f32]);
         }
     }
+
+    if let (Some(survey), Some(pack)) = (planting, shared.as_mut()) {
+        survey.plant(layout, pack)?;
+    }
+    let dead_drop_coords = &layout.dead_drop_coords;
 
     // Append dedicated 36-vertex weathered cast-iron ground hatch lids for every Dead Drop!
     let mut lid_ranges: Vec<(usize, usize)> = Vec::with_capacity(dead_drop_coords.len());
@@ -4007,6 +4034,7 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
         blocks,
         trunks,
         bushes,
+        foliage: Default::default(),
         cover,
         aisles: aisles_pts,
         rooms,

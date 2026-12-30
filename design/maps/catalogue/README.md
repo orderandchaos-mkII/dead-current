@@ -56,6 +56,7 @@ Studio placements include proxies. Container cards count searchable game sites, 
 
 | Work | Start here |
 | --- | --- |
+| Short and tall vegetation | [Species geometry](../../../tools/studio-rs/src/undergrowth/art.rs), [root placement](../../../tools/studio-rs/src/undergrowth.rs), [concealment and cost](../VEGETATION.md), [native movement in rain](vegetation-crossings.csv). Studio generates these plants from the finished plots. |
 | Editable props and placement | [GLB library](../../../art/models/props/README.md), [Street Works](../../../art/streets/library.js), [review props](../../../art/streets/new-props.js), [Studio fittings](../../../tools/studio-rs/src/fixtures.rs), [pack builder](../../../tools/editor/export-for-rust.cjs) |
 | Streets and bridges | [Road joins](../../../tools/studio-rs/src/road_solver.rs), [lamps, wires, paths and parking](../../../tools/studio-rs/src/urban_wfc.rs), [bridge members](../../../tools/studio-rs/src/bridges.rs), [mesh construction](../../../tools/studio-rs/src/mesh_builder.rs) |
 | Landscape and skyline | [Playable forest](../../../tools/studio-rs/src/blackpine/forest.rs), [verges](../../../tools/studio-rs/src/dressing/verges.rs), [distant trees](../../../tools/studio-rs/src/vista_builder/forest.rs), [viaducts and mills](../../../tools/studio-rs/src/vista_builder/architecture.rs), [harbour](../../../tools/studio-rs/src/vista_builder/harbour.rs). Distant scenery needs a collision pass if brought into play. |
