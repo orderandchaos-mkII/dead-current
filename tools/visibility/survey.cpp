@@ -37,7 +37,9 @@ static bool matchesPlant(const DistrictInstances &props,WorldState bits,Vec targ
 }
 
 int main(int argc,char **argv) try {
-    if(argc!=9 && argc!=10)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode [height]");
+    const bool native=argc>1 && string(argv[argc-1])=="--no-supersampling";
+    if(native)--argc;
+    if(argc!=9 && argc!=10)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode [height] [--no-supersampling]");
     const int area=std::stoi(argv[2]),w=std::stoi(argv[3]),quality=std::stoi(argv[4]);
     if(w<64||w>4096||quality<View::Eco||quality>View::Cinematic)throw std::runtime_error("Invalid camera");
     const int h=argc==10?std::stoi(argv[9]):w*9/16,steps=std::stoi(argv[5]),stride=std::stoi(argv[6]);
@@ -94,6 +96,7 @@ int main(int argc,char **argv) try {
         auto &v=full?app->v:still;
         v.menu=false;
         v.quality=quality;
+        v.supersampling=!native;
         v.cleanPlate=steps==0 && !crossing;
         auto &me=g.a[0];
         if(full) {

@@ -23,6 +23,7 @@ for (const asset of require(root+'/manifest.json')) {
 }
 let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=12,textureLimit=4096;
 let detailTier=0, activeDetail=0;
+let sceneDepth;
 const filters=[];
 const weatherUniforms={};
 const shadowMaps=[];
@@ -36,6 +37,7 @@ const gl=new Proxy({
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
   texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
     assert.ok(w<=textureLimit && h<=textureLimit,`Oversize ${w}x${h} texture`);
+    if(format===0x81a6)sceneDepth=[w,h]; // DEPTH_COMPONENT24, not the HUD viewport.
     if(w===1600 && h===1664){
       assert.equal(data.byteLength,w*h*4);
       mapUploads++;
@@ -201,7 +203,10 @@ async function run() {
   }
   check(0);
   const preferences='dead-current:solo:preferences.ini';
-  const scene=(w,h)=>assert.ok(frames.some(f=>f[2]===w && f[3]===h),'scene '+w+' x '+h);
+  const scene=(w,h)=>{
+    assert.deepEqual(sceneDepth,[w,h]);
+    assert.ok(frames.some(f=>f[2]===w && f[3]===h),'scene '+w+' x '+h);
+  };
   const apply=(keys,w,h)=>{
     key(18);check(9);
     for(const code of keys)key(code);
@@ -233,7 +238,15 @@ async function run() {
   assert.equal(activeDetail,2);
   assert.deepEqual(filters.slice(5),[8,8,8,8,8]);
   assert.match(atob(saves.get(preferences)),/^quality=4$/m);
-  apply([79],2880,1620);
+  apply([81,44],1920,1080);
+  assert.match(atob(saves.get(preferences)),/^supersampling=0$/m);
+  assert.equal(activeDetail,2);
+  assert.equal(filters.length,10);
+  apply([79],1920,1080); // Keep 1x while changing from Ultra to Cinematic.
+  assert.equal(activeDetail,3);
+  assert.match(atob(saves.get(preferences)),/^supersampling=0$/m);
+  apply([81,44],2880,1620);
+  assert.match(atob(saves.get(preferences)),/^supersampling=1$/m);
   assert.equal(activeDetail,3);
   assert.deepEqual(filters.slice(10),[12,12,12,12,12],'respect the device AF limit');
   assert.match(atob(saves.get(preferences)),/^quality=5$/m);
@@ -244,8 +257,10 @@ async function run() {
   assert.deepEqual(filters.slice(15),[1,1,1,1]);
   apply([80],2880,1620);
   assert.equal(floorUploads,2);
+  apply([81,44],1920,1080);
   apply([21],1600,900); // Browser reset returns to Medium.
   assert.match(atob(saves.get(preferences)),/^quality=2$/m);
+  assert.match(atob(saves.get(preferences)),/^supersampling=1$/m);
   assert.equal(deleted,2);
   apply([80],960,540); // The next boot must honour an explicit Low choice.
   game.dcResize(1280,720);

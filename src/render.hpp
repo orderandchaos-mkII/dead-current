@@ -46,6 +46,18 @@ struct View {
         Quality id;
         const char *name;
         int maxWidth, numerator, denominator, shadowSide, detail, filter;
+
+        constexpr bool canSupersample() const { return numerator > denominator; }
+        int sceneWidth(int output, bool supersampling) const {
+            if (!maxWidth) return output;
+            const int scaled = !supersampling && canSupersample() ? output : output * numerator / denominator;
+            return std::min(maxWidth, scaled);
+        }
+        int sceneWidth(int w, int h, int limit, bool supersampling) const {
+            // A tall window can reach the texture limit on the vertical axis first.
+            const int cap = h > w ? std::max(1, limit * w / h) : limit;
+            return std::min(cap, sceneWidth(w, supersampling));
+        }
     };
     static constexpr Profile presets[] = {
         {Eco,       "Eco",        768,  1, 1,    1, 0,  1},
@@ -64,20 +76,17 @@ struct View {
     }
     constexpr int detailTier() const { return profileFor(quality).detail; }
     int sceneWidth(int output) const {
-        const auto p = profileFor(quality);
-        return p.maxWidth ? std::min(p.maxWidth, output * p.numerator / p.denominator) : output;
+        return profileFor(quality).sceneWidth(output, supersampling);
     }
     int sceneWidth(int w, int h, int limit) const {
-        // A tall window can reach the texture limit on the vertical axis first.
-        const int cap = h > w ? std::max(1, limit * w / h) : limit;
-        return std::min(cap, sceneWidth(w));
+        return profileFor(quality).sceneWidth(w, h, limit, supersampling);
     }
     bool showDevice() const { return quality != Survey && !cleanPlate; }
     Gait gait{};
     HeavePose heave{};
     float time = 0, yaw = 0, pitch = 0, ads = 0, zoom = 2, flash = 0, flare = 0, hit = 0, hurt = 0;
     int quality = Low, ink = 1;
-    bool optic = true, menu = true, lightning = true, film = true;
+    bool optic = true, menu = true, lightning = true, film = true, supersampling = true;
     bool cleanPlate = false; // External film camera, independent of the material preset.
     // Local presentation. The host has already settled this raid.
     float descent=-1, gripAtDeath=0;

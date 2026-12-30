@@ -605,6 +605,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const int rw = v.sceneWidth(w,h,textureLimit);
 #endif
     resize(rw, std::max(1, rw * h / w));
+    // Preserve the Kiln's mesh transition distance when only pixel sampling changes.
+    const int modelHeight = v.supersampling ? height : std::max(height,
+        View::profileFor(v.quality).sceneWidth(w, h, textureLimit, true) * h / w);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, width, height);
     glUseProgram(program);
@@ -1166,7 +1169,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
                 }
             }
             if (a.named()) {
-                visitor(a,g.time*tick,q,nullptr,g.bits,nullptr,v.visitorDetail(a.visitor(),height,focal));
+                visitor(a,g.time*tick,q,nullptr,g.bits,nullptr,v.visitorDetail(a.visitor(),modelHeight,focal));
             } else if (g.choir.holds(j)) {
                 const int age=g.choir.age(g.time);
                 float tilt=.28f*Haunting::curve(age/18.f);

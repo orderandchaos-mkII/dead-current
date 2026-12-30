@@ -159,14 +159,15 @@ async function run([area,layers,surfaces,presets,compact,vegetation,profile]) {
         instanced(mode,first,count,n)
       }
     }
-    for(const [name,arrow,w,s,expected] of [
+    for(const [name,keys,w,s,expected] of [
       ['Medium',0,1600,1536,0],['High',79,1600,1920,1],['Ultra',79,1777,2304,1],
-      ['Cinematic',79,2400,3072,1],['Eco',79,768,2,1],['Low',79,960,2,1],
+      ['Ultra',[81,44],1600,2304,1],['Cinematic',79,1600,3072,1],
+      ['Cinematic',[81,44],2400,3072,1],['Eco',79,768,2,1],['Low',79,960,2,1],
       ['Medium',79,1600,1536,1],['Low',80,960,2,1],['Eco',80,768,2,1],
       ['Cinematic',80,2400,3072,2],['Medium',21,1600,1536,2]
     ]){
       await frame()
-      if(arrow)for(const code of [11,18,arrow,40,11])key(code)
+      if(keys)for(const code of [11,18,keys,40,11].flat())key(code)
       if(api.dcPage()!==1)throw Error('Failed to resume '+name)
       // Draw two frames on the same tile, including film off and on.
       for(let pass=0;pass<2;pass++){

@@ -190,7 +190,9 @@ ctest --test-dir build --output-on-failure
 
 Press **O** at base, choose **Render quality** and press **Enter** to apply. **P** shows the actual scene size and frame timing. The HUD stays at the display resolution. New browser profiles use Medium and new native profiles use Low. Existing High and Ultra preferences map to Medium and High respectively, keeping the old width caps.
 
-| Preset | Scene width cap | Render scale per axis | What changes |
+**Supersampling** is on by default for Ultra and Cinematic. Turn it off to limit the scene to 1× output resolution while keeping the preset’s lighting, shadows, texture filtering and model detail. Fine edges on leaves and wires can shimmer more at 1×. The menu shows the scene size before you apply. Both presets share the saved choice. The control is inactive when the preset or GPU cannot render above the display size.
+
+| Preset | Scene width cap | Scale per axis with supersampling on | What changes |
 | --- | ---: | ---: | --- |
 | Eco | 768 | 1× | Smallest buffer, reduced effects and no bloom |
 | Low | 960 | 1× | More litter and bloom with film enabled |

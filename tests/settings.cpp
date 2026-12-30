@@ -64,7 +64,7 @@ void noWindow() {
     app.ui.data.clear();
     for (float width : {1080.f, 1280.f, 1728.f}) {
         app.ui.w = width;
-        click(app, width * .5f - 214, 414);
+        click(app, width * .5f - 214, 425);
         settings.draw(app);
         CHECK(!app.ui.data.empty());
         for (auto v : app.ui.data)
@@ -73,7 +73,7 @@ void noWindow() {
         key(app, SDL_SCANCODE_RETURN);
         CHECK(app.v.ink == 0 && app.v.film && app.v.lightning && !app.showPerf);
         app.show(Options);
-        click(app, width * .5f - 38, 414);
+        click(app, width * .5f - 38, 425);
         key(app, SDL_SCANCODE_RETURN);
         CHECK(app.v.ink == 1);
         app.show(Options);
@@ -104,7 +104,7 @@ void noWindow() {
     key(app, SDL_SCANCODE_DOWN);
     key(app, SDL_SCANCODE_RIGHT);
     key(app, SDL_SCANCODE_P);
-    click(app, 554, 448);
+    click(app, 554, 466);
     app.v.flash = 1;
     click(app, 1140, 362);
     click(app, 902, 231);
@@ -204,6 +204,7 @@ void qualityLevels() {
     step(SDL_SCANCODE_RIGHT, View::Eco, 768);
     step(SDL_SCANCODE_LEFT, View::Cinematic, 2592);
     app.show(Options);
+    key(app, SDL_SCANCODE_DOWN); // Supersampling
     key(app, SDL_SCANCODE_DOWN);
     key(app, SDL_SCANCODE_RIGHT);
     key(app, SDL_SCANCODE_RIGHT);
@@ -234,6 +235,72 @@ void qualityLevels() {
         previous = profile.maxWidth;
     }
 }
+void supersampling() {
+    Temp temp;
+    App app(1986);
+    CHECK(app.settings.load(app, temp.path));
+    CHECK(app.v.supersampling);
+    app.scene.displayWidth = 1280;
+    app.scene.displayHeight = 800;
+    app.v.quality = View::Ultra;
+    auto toggle = [&] {
+        app.show(Options);
+        key(app, SDL_SCANCODE_DOWN);
+        key(app, SDL_SCANCODE_SPACE);
+    };
+    toggle();
+    key(app, SDL_SCANCODE_ESCAPE);
+    CHECK(app.v.supersampling && app.v.sceneWidth(1280) == 1422);
+    toggle();
+    key(app, SDL_SCANCODE_RETURN);
+    CHECK(!app.v.supersampling && app.v.sceneWidth(1280) == 1280 && app.v.detailTier() == 2);
+    CHECK(app.v.sceneWidth(1080, 1920, 2048) == 1080 && app.v.sceneWidth(3840) == 2560);
+    CHECK(temp.read().find("supersampling=0\n") != string::npos);
+    app.show(Options);
+    key(app, SDL_SCANCODE_RIGHT);
+    key(app, SDL_SCANCODE_RETURN);
+    App restored(1987);
+    CHECK(restored.settings.load(restored, temp.path));
+    CHECK(restored.v.quality == View::Cinematic && restored.v.detailTier() == 3);
+    CHECK(!restored.v.supersampling && restored.v.sceneWidth(1280) == 1280);
+
+    // A capped canvas and a lower preset both preserve the saved preference.
+    auto clickRow = [&] {
+        app.show(Options);
+        click(app, 554, 261);
+        key(app, SDL_SCANCODE_RETURN);
+    };
+    app.scene.displayWidth = 3840;
+    app.scene.displayHeight = 2160;
+    clickRow();
+    CHECK(!app.v.supersampling);
+    app.scene.displayWidth = 1280;
+    app.scene.displayHeight = 800;
+    app.scene.textureLimit = 1280;
+    clickRow();
+    CHECK(!app.v.supersampling);
+    app.scene.textureLimit = 4096;
+    app.v.quality = View::High;
+    clickRow();
+    CHECK(!app.v.supersampling);
+    app.v.quality = View::Cinematic;
+    clickRow();
+    CHECK(app.v.supersampling && app.v.sceneWidth(1280) == 1920);
+    clickRow();
+    CHECK(!app.v.supersampling);
+    app.show(Options);
+    key(app, SDL_SCANCODE_R);
+    key(app, SDL_SCANCODE_RETURN);
+    CHECK(app.v.supersampling && app.v.quality == View::Low);
+    CHECK(temp.read().find("supersampling=1\n") != string::npos);
+    for (int quality : {View::Eco, View::Low, View::Medium, View::High, View::Survey, View::Capture}) {
+        View v;
+        v.quality = quality;
+        int width = v.sceneWidth(2560);
+        v.supersampling = false;
+        CHECK(v.sceneWidth(2560) == width);
+    }
+}
 void invalidFiles() {
     Temp temp;
     App app(1986);
@@ -245,18 +312,21 @@ void invalidFiles() {
         s.replace(s.find(from), from.size(), to);
         return s;
     };
-    // Load a legacy file with a customised mix and no outline setting.
+    // Legacy preferences keep the existing look and the player's mix.
     auto legacy = replace("effects=100", "effects=57");
-    const std::string outline = "ink=1\n";
-    legacy.erase(legacy.find(outline), outline.size());
+    for (const std::string field : {"ink=1\n", "supersampling=1\n"})
+        legacy.erase(legacy.find(field), field.size());
     std::ofstream(temp.path) << legacy;
     app.v.ink = 0;
+    app.v.supersampling = false;
     CHECK(app.settings.load(app, temp.path));
-    CHECK(app.v.ink == 1 && app.audio.mixer.effects == .57f);
+    CHECK(app.v.supersampling && app.v.ink == 1 && app.audio.mixer.effects == .57f);
     CHECK(app.settings.save(app) && temp.read() == replace("effects=100", "effects=57"));
     for (auto bad : {replace("version=1", "version=2"), replace("cap=0", "cap=92"), saved.substr(0, 40),
                      saved + "master=52\n", replace("width=1280", "width=8192"),
                      replace("quality=1", "quality=6"), replace("quality=1", "quality=-1"),
+                     replace("supersampling=1", "supersampling=2"), saved + "supersampling=0\n",
+                     replace("supersampling=1", "supersampling=-1"),
                      replace("ink=1", "ink=3"), replace("ink=1", "ink=-1"), saved + "ink=0\n",
                      replace("master=76", "master=101"), replace("sensitivity=100", "sensitivity=nan"),
                      replace("film=1", "film=-1"), saved + std::string(5000, 'x')}) {
@@ -320,7 +390,7 @@ void displayTrial() {
     app.show(Options);
     click(app, 903, 140);
     CHECK(app.audio.mixer.master < .02f);
-    click(app, 602, 414);
+    click(app, 602, 425);
     click(app, 425, 190);
     key(app, SDL_SCANCODE_RETURN);
     CHECK(app.page == Options && width() != confirmed);
@@ -366,6 +436,7 @@ int main() {
     try {
         noWindow();
         qualityLevels();
+        supersampling();
         invalidFiles();
         levels();
         CHECK(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));

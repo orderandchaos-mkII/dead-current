@@ -71,7 +71,9 @@ VIEWS = {
 
 def run(build, area, name, mode, inputs, steps):
     cmd = [build/'visibility-survey', str(build/'assets')+'/', str(area), '1280',
-           str(PRESETS[name]), str(steps), '1', '-', mode, '800']
+           str(PRESETS[name.removesuffix('-1x')]), str(steps), '1', '-', mode, '800']
+    if name.endswith('-1x'):
+        cmd.append('--no-supersampling')
     cameras = ''.join(' '.join(map(str, row))+'\n' for row in inputs)
     result = subprocess.run(cmd, text=True, capture_output=True, input=cameras)
     if result.returncode:
@@ -102,6 +104,8 @@ def cover(build, area, name):
     rows = []
     for i, (kind, length, camera) in enumerate(shots):
         index, w, h, clear, planted, open_eye, seen = map(int, results[i])
+        if name.endswith('-1x') and (w, h) != (1280, 800):
+            raise ValueError(f'Expected output resolution on {name}, got {w}x{h}')
         if index != i or clear < 80 or not 0 <= planted <= clear or not 0 <= seen <= open_eye <= 1:
             raise ValueError(f'Check target {area}/{name}/{i}: {results[i]}')
         rows.append(dict(district=MAPS[area], preset=name, gpu=gpu, scene=f'{w}x{h}',
@@ -140,7 +144,8 @@ def cost(build, area, name, steps):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build', type=Path, default=Path('build/raids'))
-    parser.add_argument('--presets', nargs='+', choices=PRESETS, default=list(PRESETS))
+    parser.add_argument('--presets', nargs='+', choices=[*PRESETS, 'ultra-1x', 'cinematic-1x'],
+                        default=list(PRESETS))
     parser.add_argument('--cover', type=Path, help='Save paired target pixel counts to CSV')
     parser.add_argument('--cost', type=Path, help='Time the close views too and save a separate CSV')
     parser.add_argument('--steps', type=int, default=150)

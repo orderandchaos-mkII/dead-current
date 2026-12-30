@@ -430,10 +430,10 @@ test('solo graphics start on Medium and share upper presets through a raid',asyn
   };
   const keys=async(...names)=>{for(const k of names) await page.keyboard.press(k);};
   const setting=()=>page.evaluate(()=>atob(localStorage.getItem('dead-current:solo:preferences.ini')||''));
-  const scene=async level=>{
+  const scene=async (level,supersampling=true)=>{
     const w=await page.locator('#game').evaluate(el=>el.width);
     const width=[768,960,1600,1920,2560,3840][level];
-    const scale=level===5 ? 1.5 : level===4 ? 10/9 : 1;
+    const scale=!supersampling ? 1 : level===5 ? 1.5 : level===4 ? 10/9 : 1;
     await expect.poll(()=>page.evaluate(()=>window.graphicsTest.scene),{timeout:45000}).toBe(
       Math.min(width,Math.floor(w*scale)));
     // Exteriors, interiors, Highcross and Blackpine share a single array.
@@ -458,15 +458,25 @@ test('solo graphics start on Medium and share upper presets through a raid',asyn
   await keys('Enter');
   await scene(4);
   expect(await setting()).toMatch(/^quality=4$/m);
+  await keys('o','ArrowDown','Space','Enter');
+  await expect.poll(setting).toMatch(/^supersampling=0$/m);
+  await scene(4,false);
   expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(1);
   await start();
-  await scene(4);
+  await scene(4,false);
+  expect(await setting()).toMatch(/^supersampling=0$/m);
   await keys('Enter','Enter');
   await page.waitForTimeout(900);
-  await shot(page,'ultra-raid');
-  await scene(4);
+  await scene(4,false);
   await expect.poll(()=>page.evaluate(()=>window.graphicsTest.shadow),{timeout:45000}).toBe(2304);
   expect(await page.evaluate(()=>window.graphicsTest.poles)).toBe(768);
+  await keys('h','o','ArrowDown','Space','Enter','h');
+  await scene(4);
+  await expect.poll(setting).toMatch(/^supersampling=1$/m);
+  expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(1);
+  expect(await page.evaluate(()=>window.graphicsTest.shadow)).toBe(2304);
+  expect(await page.evaluate(()=>window.graphicsTest.poles)).toBe(768);
+  await shot(page,'ultra-raid');
   await keys('h','o','r','Enter');
   await scene(2);
   expect(await setting()).toMatch(/^quality=2$/m);

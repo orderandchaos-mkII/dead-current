@@ -152,7 +152,9 @@ For a 30 fps target in the earlier rain test, High at 720p left more room in bot
 
 ### Sampling and rendering choices
 
-**Supersampling is the first option to expose.** A choice of **Preset** or **Native 1×** would let players keep the lighting, ink, shadows and filtering of Ultra or Cinematic while limiting the scene to the display size. Native 1× can make moving stems, distant figures and wires look rougher. The game still uses its original presets. These tests changed only the internal scene width cap in a separate release build of the native survey. The shadow atlas retained its original size.
+**Settings → Supersampling** starts on. Turn it off to cap Ultra and Cinematic at the output size while keeping their lighting, ink, shadows, filtering and model detail. Both presets remember the same choice. Stems, distant figures and wires can look rougher in motion at 1×. The control is inactive when the scene is already at or below output resolution because of the preset or GPU limit.
+
+The timing trials below predate the menu switch. They changed only the internal scene width cap in a separate release build of the native survey. The shadow atlas retained its original size.
 
 The regular six-preset raid runs took place one after another. To isolate sampling, two copies of the raid each ran 120 ticks at a time while the other waited. They alternated which copy went first. The timer starts after the wait. Both copies follow the same camera, fight and loot sequence. All measured frame pairs match in camera, submitted draws, triangles, hidden objects and geometry allocation. The table shows the 95th percentile in milliseconds at a 1280 × 800 display size. A win means the 1× run had a lower 95th percentile within an interval containing gameplay.
 
@@ -173,7 +175,14 @@ In the clear 1080p pans, native 1× saved 22–27% of Cinematic p95 time and 8�
 
 Keep depth prepass distances internal. On High at 1280 × 720 we tested six alternatives to 40 m for district geometry and 6 m for tall plants. All 144 sampled colour and depth comparisons matched byte for byte. The [timing passes](catalogue/vegetation-prepass.csv) showed small, inconsistent gains. Taking plants out to 16 m cut the Highcross p95 by 1.47 ms, while the median in Blackpine rose by 0.41 ms. Skipping both prepasses raised median cost in both districts. There is no consistent reason to change the default or ask players to tune it.
 
-The [Cinematic depth checks](catalogue/vegetation-sampling-cover.csv) repeat 192 staged poses at each display size. At 1280 × 800, 42 of the 42 poses entirely hidden on Cinematic remained entirely hidden at 1×. At 1920 × 1080, 41 of the 41 poses entirely hidden on Cinematic remained entirely hidden at 1×. The largest difference in the visible share of a silhouette was 2.29 percentage points. All guard sight results matched.
+The [native survey](../../tools/visibility/README.md#check-vegetation-at-all-six-presets) repeated the same 192 poses across both districts with supersampling on and off. The [Cinematic pixel counts](catalogue/vegetation-sampling-cover.csv) matched the original trial at both sizes. Guard sight matched in every pair. The last column measures how much the visible share of a silhouette changed in either direction.
+
+| Output | Preset | Fully hidden with sampling on | Stayed hidden at 1× | Largest change in visible area |
+| --- | --- | ---: | ---: | ---: |
+| 1280 × 800 | Ultra | 41 | 41 | 1.68 percentage points |
+| 1280 × 800 | Cinematic | 42 | 42 | 2.29 percentage points |
+| 1920 × 1080 | Ultra | 41 | 41 | 1.93 percentage points |
+| 1920 × 1080 | Cinematic | 41 | 41 | 2.00 percentage points |
 
 ## Sightline results
 
@@ -208,7 +217,7 @@ At 384 pixels wide, with Cinematic shading, 195 fixed views and 182 movement sam
 
 ## Browser compatibility
 
-The local WebGL build adds 4.77 MiB to the browser download, including the game code, shaders, sound bank and both maps. It uses the same instancing path. The colour pass was checked in Chrome on the M2 Max at 1600 × 900, cycling through the presets in both directions with film on and off. At the test starts Highcross submitted 996 plants including 73 dense stands. Blackpine submitted 736 including 68 dense stands. Mesh ranges, materials and every placement matched across settings. A second Highcross run with a 2,048-pixel maximum texture size gave the same result.
+The vegetation update added 4.77 MiB to the browser download, including the game code, shaders, sound bank and both maps. It uses the same instancing path. The colour pass was checked in Chrome on the M2 Max at 1600 × 900, cycling through the presets in both directions with film on and off. At the test starts Highcross submitted 996 plants including 73 dense stands. Blackpine submitted 736 including 68 dense stands. Mesh ranges, materials and every placement matched across settings, including both supersampling choices on Ultra and Cinematic. A second Highcross run with a 2,048-pixel maximum texture size gave the same result.
 
 During development, Ultra's 1,777 × 999 internal buffer let one extra fern into the draw list at the edge of the Blackpine view. The camera now uses the aspect ratio of the output display. The scene, frustum, reflections and mist all use that ratio. Texture sampling still uses the rounded dimensions of the internal image.
 

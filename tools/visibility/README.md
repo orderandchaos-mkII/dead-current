@@ -29,7 +29,7 @@ python3 -B tools/visibility/compare.py --ticks 1800 --stride 20 --quality 7 --mo
 build/raids/visibility-survey build/raids/assets/ 3 384 2 0 4 - default
 ```
 
-Arguments are the asset directory with trailing slash, district index, width, preset ID (0 Eco, 1 Low, 2 Medium, 5 High, 6 Ultra, 7 Cinematic), ticks, stride, RGBA path or `-`, mode and optional output height. Height defaults to 16:9. IDs 3 and 4 are internal cameras. Zero ticks selects static cameras, positive ticks sample a deterministic path and negative ticks play a full raid up to the absolute limit at stride 1. A full raid includes simulation, HUD, GPU completion and the audio mix. Use a release build and leave the machine idle while timing.
+Arguments are the asset directory with trailing slash, district index, width, preset ID (0 Eco, 1 Low, 2 Medium, 5 High, 6 Ultra, 7 Cinematic), ticks, stride, RGBA path or `-`, mode and optional output height. Height defaults to 16:9. Append `--no-supersampling` to test Ultra or Cinematic at up to 1× output resolution. IDs 3 and 4 are internal cameras. Zero ticks selects static cameras, positive ticks sample a deterministic path and negative ticks play a full raid up to the absolute limit at stride 1. A full raid includes simulation, HUD, GPU completion and the audio mix. Use a release build and leave the machine idle while timing.
 
 | Mode | Difference from default |
 | --- | --- |
@@ -73,10 +73,11 @@ The browser check cycles the presets in both directions, checks render and shado
 
 ## Check vegetation at all six presets
 
-Build `visibility-survey` with the full districts enabled. The first command checks concealment alone. The second adds timing runs for views filled with plants. Run the raid survey separately for end-to-end costs.
+Build `visibility-survey` with the full districts enabled. The first command checks concealment across the six presets. The second compares Ultra and Cinematic with supersampling on and off. The third adds timing runs for views filled with plants. Run the raid survey separately for end-to-end costs.
 
 ```sh
 python3 -B tools/visibility/vegetation.py --cover cover.csv
+python3 -B tools/visibility/vegetation.py --presets ultra ultra-1x cinematic cinematic-1x --cover sampling.csv
 python3 -B tools/visibility/vegetation.py --cover cover.csv --cost cost.csv --steps 120
 python3 -B tools/visibility/presets.py --save /tmp/dc-planted --csv planted.csv
 python3 -B tools/visibility/crossings.py --csv crossings.csv --save /tmp/dc-crossings
@@ -90,7 +91,7 @@ node tools/visibility/browser.cjs docs/play profiles
 * A guard then uses the same eye position. `open_eye` records whether the target is in range through clear air without a solid obstruction. `guard_sight` includes the dense brush. A target completely hidden on all tested presets must also break guard sight. Targets beyond the atmospheric recognition limit are counted separately.
 * **Cost** uses four dense views per district. Each pan repeats in the order bare, planted, planted, bare with the same wind and camera. Only this diagnostic executable can remove the plant instances. The control retains the ground, moss, lichen and the original district props. The first tenth of each pan is excluded. At 120 frames that leaves 864 matched frame pairs per preset per district. The reported difference subtracts the two medians. This is rendering through GPU completion. Use the full raid results for simulation, HUD and audio.
 * **Native crossings** take the same route through a wild bush in each district on foot, in a crouch, prone and at a sprint. The default sizes are 1280 × 720 and 1920 × 1080. The fixture uses game input, rain, HUD and audio with other actors disabled. Each frame includes the solo simulation step, drawing through GPU completion and 800 stereo samples. It excludes presentation and display pacing. The results omit warm-up and turns between passes. The test checks contact sounds by gait, verifies the moving branch data inside the bush, and rejects mismatched routes between settings. On a Mac, add `--assets "build/Dead Current.app/Contents/Resources/assets"` to use the packaged maps and sounds.
-* **WebGL** needs a freshly built browser directory. Replace `docs/play` with the output directory for a local preview. The test selects two starts with a clear view of dense plants, freezes the simulation, and cycles quality in both directions with film on and off. It checks the mesh range, material and exact 32-byte transform of every plant in the colour pass. Only the test reads buffers back from the GPU. Shadow and depth-only draws can vary.
+* **WebGL** needs a freshly built browser directory. Replace `docs/play` with the output directory for a local preview. The test selects two starts with a clear view of dense plants, freezes the simulation, and cycles quality in both directions with film on and off. It switches off supersampling on Ultra, carries that choice into Cinematic and switches it back on there. It checks the mesh range, material and exact 32-byte transform of every plant in the colour pass. Only the test reads buffers back from the GPU. Shadow and depth-only draws can vary.
 * **Browser profiles** run the same two starts in fresh pages, one per district and preset. Each replays 720 ticks with turns and gunfire at a 1600 × 900 output size. This run skips the diagnostic readbacks. The first 75 ticks warm up the scene. Browser intervals include display pacing and can jump by a whole refresh period. Do not subtract these intervals from native GPU completion times.
 
 For a custom still, supply one line per camera to `visibility-survey` in `plants` mode. Each line holds eye X, eye Z, deck, yaw and pitch in radians, magnification, target X and Z, target stance (−1 absent, 0 standing, 1 crouched, 2 prone), then 1 for planted or 0 for the control. Frame zero is the initial load. Later frames in the raw RGBA file are bottom-up.

@@ -16,14 +16,15 @@ constexpr const char *qualityHints[] = {
     "Lightweight effects and rain. Designed for integrated graphics.",
     "Dynamic shadows, ground mist and smooth ink edges. A good starting point for handhelds.",
     "Adds detailed surfaces, street fittings and equipment, with sharper textures at an angle.",
-    "Finer shadows, richer light in fog, wet reflections and up to 1.11x resolution per axis.",
-    "Maximum detail, the finest shadows and up to 1.5x resolution per axis. High GPU cost."
+    "Finer shadows, richer light in fog and wet reflections. Supersampling is optional.",
+    "Maximum detail and the finest shadows. Turn off supersampling to reduce GPU load."
 };
 static_assert(std::size(renderLevels) == std::size(qualityHints));
 enum Row {
     Mode,
     Resolution,
     Quality,
+    Supersampling,
     VSync,
     Cap,
     Film,
@@ -55,6 +56,9 @@ constexpr Option options[] = {
      16384},
     {"quality", "Render quality", "",
      &P::quality, 0, int(std::size(renderLevels)) - 1},
+    {"supersampling", "Supersampling",
+     "Smooth fine edges with extra pixels. Turn off to save GPU time while keeping shadows and detail.",
+     &P::supersampling},
     {"vsync", "Vertical sync", "Sync frames to your display to reduce tearing. This can add input latency.",
      &P::vsync},
     {"cap", "Raid frame limit", "Cap frames per second to reduce graphics load. The base runs at 30 FPS.",
@@ -122,8 +126,8 @@ bool read(std::ifstream &in, P &p) {
             return false;
         p.*(opt->field) = value;
     }
-    // Version 1 files saved before the outline control inherit Fine.
-    found[Outlines] = found[CameraBob] = found[ArmSway] = true;
+    // Earlier version 1 files inherit the defaults for controls added since launch.
+    found[Supersampling] = found[Outlines] = found[CameraBob] = found[ArmSway] = true;
     return in.eof() && std::all_of(found.begin(), found.end(), [](bool v) { return v; }) &&
            validSize(p.width, p.height) &&
            std::find(std::begin(limits), std::end(limits), p.cap) != std::end(limits);
@@ -169,14 +173,14 @@ void mix(App &app, const P &p) {
     a.setChatMuted(p.muteChat);
 }
 struct Area {
-    float x, y, w;
+    float x, y, w, h = 43;
     float start() const { return x + w * .43f; }
     float end() const { return x + w - 72; }
 };
 Area area(float width, int i) {
     float w = width * .5f - 68;
     if (i < Master)
-        return {52, 119.f + i * 45 + (i >= Film ? 4 : 0), w};
+        return {52, 119.f + i * 41, w, 39};
     if (i < Look)
         return {width * .5f + 16, 119.f + (i - Master) * 45, w};
     return {width * .5f + 16, 428.f + (i - Look) * 50, w};
@@ -184,7 +188,7 @@ Area area(float width, int i) {
 int rowAt(const App &app) {
     for (int i = 0; i < Rows; ++i) {
         auto r = area(app.ui.w, i);
-        if (app.mx >= r.x && app.mx < r.x + r.w && app.my >= r.y && app.my < r.y + 43)
+        if (app.mx >= r.x && app.mx < r.x + r.w && app.my >= r.y && app.my < r.y + r.h)
             return i;
     }
     return -1;
@@ -211,6 +215,7 @@ void Settings::snapshot(App &app) {
                                     [&](auto &p) { return p.id == app.v.quality; });
     if (level != std::end(renderLevels))
         applied.quality = int(level - std::begin(renderLevels));
+    applied.supersampling = app.v.supersampling;
     applied.film = app.v.film;
     applied.ink = app.v.ink;
     applied.lightning = app.v.lightning;
@@ -361,12 +366,25 @@ void Settings::defaults(App &app) {
     mix(app, draft);
 }
 
+WindowSize Settings::outputSize(const App &app) const {
+    // The live framebuffer also covers browser canvas sizes and high DPI output.
+    if (sameSize(applied, draft) && app.scene.displayWidth > 0 && app.scene.displayHeight > 0)
+        return {app.scene.displayWidth, app.scene.displayHeight};
+    if (draft.fullscreen && desktopW > 0 && desktopH > 0)
+        return {desktopW, desktopH};
+    return {draft.width, draft.height};
+}
+
 bool Settings::enabled(const App &app, int i) const {
     switch (i) {
     case Mode:
         return app.window && (draft.fullscreen || validSize(desktopW, desktopH));
     case Resolution:
         return app.window && !draft.fullscreen && sizes.size() > 1;
+    case Supersampling: {
+        const auto [w, h] = outputSize(app);
+        return renderLevels[draft.quality].sceneWidth(w, h, app.scene.textureLimit, true) > w;
+    }
     case VSync:
         return syncAvailable;
     default:
@@ -410,6 +428,7 @@ void Settings::commit(App &app) {
     applied = draft;
     mix(app, applied);
     app.v.quality = renderLevels[applied.quality].id;
+    app.v.supersampling = applied.supersampling;
     app.v.film = applied.film;
     app.v.ink = applied.ink;
     app.v.lightning = applied.lightning;
@@ -620,6 +639,10 @@ void Settings::draw(App &app) {
             app.audio.unlock();
         }
     }
+    const auto &profile = renderLevels[draft.quality];
+    const auto [outputW, outputH] = outputSize(app);
+    const int sceneW = profile.sceneWidth(outputW, outputH, app.scene.textureLimit, draft.supersampling);
+    const string sceneSize = sizeName(sceneW, std::max(1, sceneW * outputH / outputW));
     for (int i = 0; i < Rows; ++i) {
         auto r = area(width, i);
         auto &opt = options[i];
@@ -628,10 +651,11 @@ void Settings::draw(App &app) {
         bool on = enabled(app, i), selected = i == focus && remaining <= 0;
         bool edited = v != applied.*(opt.field) || (i == Resolution && draft.height != applied.height);
         Color value = !on ? inactive : edited ? orange : mint;
-        ui.rect(r.x, r.y, r.w, 43, selected ? Color{.133f, .179f, .217f} : plate, selected ? .97f : .83f);
-        ui.rect(r.x, r.y + 42, r.w, 1, selected ? orange : gray, selected ? .75f : .15f);
+        ui.rect(r.x, r.y, r.w, r.h, selected ? Color{.133f, .179f, .217f} : plate, selected ? .97f : .83f);
+        ui.rect(r.x, r.y + r.h - 1, r.w, 1, selected ? orange : gray, selected ? .75f : .15f);
         if (selected || edited)
-            ui.rect(r.x, r.y, 3, 43, orange);
+            ui.rect(r.x, r.y, 3, r.h, orange);
+        r.y += (r.h - 43) * .5f;
         ui.text(r.x + 15, r.y + 13, opt.name, 16, on ? white : inactive);
         if (slider(i)) {
             float t = float(v - opt.low) / (opt.high - opt.low);
@@ -640,17 +664,22 @@ void Settings::draw(App &app) {
             ui.rect(r.start(), r.y + 20, track * t, 4, value);
             ui.rect(r.start() + track * t - 3, r.y + 13, 6, 18, selected ? white : value);
             ui.text(end - 14, r.y + 13, to_string(v) + "%", 15, value, 1);
+        } else if (i == Supersampling && !on) {
+            ui.text(end - 16, r.y + 14, profile.canSupersample() ? "AT LIMIT" : "ULTRA / CINEMATIC",
+                    14, inactive, 1);
         } else if (i != Mode && opt.high == 1) {
+            if (i == Supersampling)
+                ui.text(end - 122, r.y + 14, sceneSize, 14, edited ? orange : gray, 1);
             ui.text(end - 70, r.y + 14, !on ? "N/A" : v ? "ON" : "OFF", 14, !on || !v ? gray : value, 1);
             ui.rect(end - 56, r.y + 13, 40, 17, on && v ? value : steel);
             ui.rect(end - (on && v ? 32 : 53), r.y + 16, 13, 11, on && v ? ink : gray);
         } else {
             string text;
             if (i == Mode)
-                text = v ? "FULLSCREEN" : "WINDOWED";
+                text = !app.window ? "BROWSER" : v ? "FULLSCREEN" : "WINDOWED";
             else if (i == Resolution)
-                text =
-                    draft.fullscreen ? sizeName(desktopW, desktopH) : sizeName(draft.width, draft.height);
+                text = !app.window || draft.fullscreen ? sizeName(outputW, outputH)
+                                                       : sizeName(draft.width, draft.height);
             else if (i == Quality) {
                 text = renderLevels[v].name;
                 for (auto &c : text) c = char(std::toupper((unsigned char)c));
@@ -668,13 +697,16 @@ void Settings::draw(App &app) {
     ui.rect(52, 583, width - 104, 48, ground, .78f);
     ui.rect(52, 583, 3, 48, mint);
     ui.text(68, 587, options[focus].name, 14, mint);
-    if (focus == Quality) {
-        const int limit = std::min(app.scene.textureLimit, renderLevels[draft.quality].maxWidth);
-        ui.text(right - 16, 587, "MAX SCENE WIDTH    " + to_string(limit) + " PX", 14, gray, 1);
-    }
+    if (focus == Quality || focus == Supersampling)
+        ui.text(right - 16, 587, "SCENE ON APPLY    " + sceneSize, 14, gray, 1);
     string hint = focus == Quality ? qualityHints[draft.quality] : options[focus].description;
-    if (focus == Resolution && draft.fullscreen)
+    if (!app.window && (focus == Mode || focus == Resolution))
+        hint = "The game fits the browser window. Resize it or use the fullscreen button to change the output.";
+    else if (focus == Resolution && draft.fullscreen)
         hint = "Fullscreen follows your desktop. Select Windowed to choose a different size.";
+    else if (focus == Supersampling && !enabled(app, focus))
+        hint = profile.canSupersample() ? "The preset or GPU has reached its resolution limit at this display size."
+                                        : "Choose Ultra or Cinematic to render above display resolution.";
     else if (!enabled(app, focus))
         hint = "Unavailable on this display or graphics driver.";
     ui.text(68, 607, hint, 15);
