@@ -379,14 +379,14 @@ test('responsive covers and mobile menu',async({page})=>{
   await expect(page.locator('#roster button')).toHaveCount(5);
 });
 
-test('solo graphics start on High and keep Ultra opt-in through a raid',async({page})=>{
+test('solo graphics start on Medium and share upper presets through a raid',async({page})=>{
   test.setTimeout(240000);
   page.setDefaultTimeout(45000);
   await page.setViewportSize({width:1220,height:780});
   await page.addInitScript(()=>{
     const gl=WebGL2RenderingContext.prototype;
     const upload=gl.texImage3D, write=gl.texSubImage3D, allocate=gl.texImage2D;
-    window.graphicsTest={uploads:0,walls:[],printed:[],scene:0};
+    window.graphicsTest={uploads:0,walls:[],printed:[],scene:0,shadow:0,poles:0};
     gl.texImage3D=function(...args){
       if(args[3]===768 && args[4]===768 && args[5]===2) window.graphicsTest.uploads++;
       if(args[3]===384 && args[4]===384) window.graphicsTest.walls.push(args[5]);
@@ -402,6 +402,10 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
     // the last viewport belongs to a small safehouse preview.
     gl.texImage2D=function(...args){
       if(args[2]===this.DEPTH_COMPONENT24) window.graphicsTest.scene=args[3];
+      if(args[2]===this.DEPTH_COMPONENT16) {
+        const key=this.getParameter(this.ACTIVE_TEXTURE)===this.TEXTURE12?'poles':'shadow';
+        window.graphicsTest[key]=args[3];
+      }
       return allocate.apply(this,args);
     };
   });
@@ -414,10 +418,12 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
   };
   const keys=async(...names)=>{for(const k of names) await page.keyboard.press(k);};
   const setting=()=>page.evaluate(()=>atob(localStorage.getItem('dead-current:solo:preferences.ini')||''));
-  const scene=async ultra=>{
+  const scene=async level=>{
+    const w=await page.locator('#game').evaluate(el=>el.width);
+    const width=[768,960,1600,1920,2560,3840][level];
+    const scale=level===5 ? 1.5 : level===4 ? 10/9 : 1;
     await expect.poll(()=>page.evaluate(()=>window.graphicsTest.scene),{timeout:45000}).toBe(
-      ultra ? Math.min(1920,Math.floor(await page.locator('#game').evaluate(el=>el.width)*10/9)) :
-        Math.min(1600,await page.locator('#game').evaluate(el=>el.width)));
+      Math.min(width,Math.floor(w*scale)));
     // Exteriors, interiors, Highcross and Blackpine share a single array.
     // Highcross includes one sheet of shared architectural stencils.
     const layers=8+12+145+91;
@@ -426,23 +432,31 @@ test('solo graphics start on High and keep Ultra opt-in through a raid',async({p
     expect(await page.evaluate(()=>document.getElementById('game').getContext('webgl2').getError())).toBe(0);
   };
   await start();
-  await scene(false);
+  await scene(2);
   expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(0);
-  await keys('o','ArrowRight');
+  await keys('o','ArrowRight','Enter');
+  await expect.poll(setting).toMatch(/^quality=3$/m);
+  await scene(3);
+  await keys('o','ArrowRight','ArrowRight','Enter');
+  await scene(5);
+  await expect.poll(setting).toMatch(/^quality=5$/m);
+  await keys('o','ArrowLeft');
   await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
   await shot(page,'ultra-options');
   await keys('Enter');
-  await scene(true);
-  expect(await setting()).toMatch(/^quality=3$/m);
+  await scene(4);
+  expect(await setting()).toMatch(/^quality=4$/m);
   expect(await page.evaluate(()=>window.graphicsTest.uploads)).toBe(1);
   await start();
-  await scene(true);
+  await scene(4);
   await keys('Enter','Enter');
   await page.waitForTimeout(900);
   await shot(page,'ultra-raid');
-  await scene(true);
+  await scene(4);
+  await expect.poll(()=>page.evaluate(()=>window.graphicsTest.shadow),{timeout:45000}).toBe(2304);
+  expect(await page.evaluate(()=>window.graphicsTest.poles)).toBe(768);
   await keys('h','o','r','Enter');
-  await scene(false);
+  await scene(2);
   expect(await setting()).toMatch(/^quality=2$/m);
   await expect(page.locator('#error')).toHaveText('');
 });

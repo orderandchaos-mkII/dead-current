@@ -24,6 +24,7 @@ void bake(const fs::path &path) {
     Bank check;
     start=Clock::now();
     if(!check.load(path.string())) throw std::runtime_error("Could not reopen sound bank");
+    if(check.movements!=bank.movements) throw std::runtime_error("Bank changed mechanical stops");
     double loadTime=ms(start);
     float worst=0;
     for(int p=0;p<programs;p++) for(int t=0;t<takes;t++) {

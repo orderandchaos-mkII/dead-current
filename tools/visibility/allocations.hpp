@@ -11,7 +11,7 @@ inline void allocations(dc::App &app,const char *path) {
     std::ofstream out(path);
     out.exceptions(std::ios::failbit|std::ios::badbit);
     const auto name=dc::mapSize::slug(app.game.bits.district);
-    const std::string prefix=std::string(name)+","+(app.v.quality==dc::View::Ultra?"Ultra":"High")+","+
+    const std::string prefix=std::string(name)+","+dc::View::profileFor(app.v.quality).name+","+
         std::to_string(r.width)+"x"+std::to_string(r.height)+",";
     out<<"district,profile,resolution,object,width,height,layers,gl_internal_format,bits_per_texel,mip_levels,bytes,MiB,if_RGB24_padded_to_32_MiB\n";
     out<<std::fixed<<std::setprecision(5);
@@ -59,9 +59,11 @@ inline void allocations(dc::App &app,const char *path) {
         glBindTexture(target,previous);
     };
     texture(r.frame,"colour");texture(r.depth,"depth");texture(r.shadows.depth,"shadow");
+    texture(r.shadows.poleDepth,"pole shadows");
     texture(r.textures[0],"noise");texture(r.textures[1],"ground");texture(r.basinMap,"basin");
     texture(r.wallMap,"walls",true);texture(r.brushMap,"ink");texture(r.spatterMap,"spatter",true);
     texture(r.findMap,"items",true);texture(r.floorMap,"floors",true);texture(r.printMap,"art",true);
     texture(r.lodgeMap,"lodge");texture(app.ui.atlas,"hud");texture(app.ui.mapTexture,"district");
+    texture(r.litterMap,"litter",true);
 }
 } // namespace survey

@@ -15,8 +15,14 @@ fn fir_folds_clear_their_dark_undersides() {
                 .iter()
                 .filter(|v| v.mat.floor() == 148.)
                 .collect();
-            assert!(!fronds.is_empty() && fronds.len() % 18 == 0);
-            for branch in fronds.chunks_exact(18) {
+            let (whorls, branches) = fronds.split_at(3 * 8 * 6);
+            for pair in whorls.chunks_exact(6) {
+                assert!(pair[0].norm[1] > 0. && pair[3].norm[1] < 0.);
+                assert!(pair.iter().all(|p| p.pos[1] >= 4.181));
+            }
+            assert!(!branches.is_empty() && branches.len() % 30 == 0);
+            assert!(mesh.verts.len() / 3 <= 316);
+            for branch in branches.chunks_exact(30) {
                 let height = |corner| {
                     branch
                         .iter()
@@ -25,6 +31,10 @@ fn fir_folds_clear_their_dark_undersides() {
                         .pos[1]
                 };
                 assert!(height(4) > 0.5 * (height(0) + height(2)) + 0.1);
+                for (i, tri) in branch.chunks_exact(3).enumerate() {
+                    assert!(tri.iter().all(|p| p.pos[1] >= 4.181));
+                    assert_eq!(tri[0].norm[1] > 0., i < 6, "inverted lobe {i} of {species}:{seed}");
+                }
             }
         }
     }
@@ -40,7 +50,8 @@ pub(crate) fn test_site(scene: &Scene, solved: &SolvedScene) {
     assert_eq!(map.wagons.len(), 52);
     assert!(trees().count() > 2200);
     assert_eq!(map.halls.len(), 15);
-    assert_eq!(solved.urban.street_lamps.len(), 318);
+    assert_eq!(solved.urban.street_lamps.len(), 337);
+    assert_eq!(solved.urban.street_lamps.iter().filter(|p| p.yard).count(), 24);
     let mut arts = BTreeSet::new();
     let mut departments = BTreeSet::new();
     let mut sites = 0;

@@ -5,7 +5,8 @@
 namespace dc::wear {
 // One pattern on both arm rigs. The view weapon sets the wrist and elbow
 // radii to clear the action. The fitted character uses its own joint sizes.
-inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow,float wristRadius,float elbowRadius,float side) {
+inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow,float wristRadius,float elbowRadius,
+                          float side,int detail=0,float swing=0,Bleed wound=Bleed::None) {
     const int cut=sleeves.cut;
     const auto &palette=palettes[cut?cut:sleeves.jacket];
     const V3 cloth=sleeves.cloth,binding=palette.contrast,tape=palette.trim;
@@ -18,8 +19,16 @@ inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow
     struct Point { V3 p,rest; };
     V3 spoke[count];
     for(int i=0;i<count;++i)spoke[i]=across*rim[i].x+depth*rim[i].z;
+    const float fitting=sleeves.armwear==Prosthesis && side>0?.366f:sleeves.armwear==WorkCuffs?.32f:0;
     auto point=[&](int i,float t,float fullness) {
-        const float radius=(wristRadius+(elbowRadius-wristRadius)*t)*fullness;
+        float radius=(wristRadius+(elbowRadius-wristRadius)*t)*fullness;
+        if(detail && t>fitting && t<1) {
+            // Accordion folds close on opposite sides as the wrist changes
+            // direction. Leave the hard fittings and both joint rings fixed.
+            const float u=(t-fitting)/(1-fitting);
+            const float pull=side*rim[i].z*(.49f*axis.y+.51f*swing);
+            radius*=1-u*(1-u)*(.089f+.074f*pull)*(i%2?1.47f:.29f);
+        }
         // The view gun uses the height in rest space to distinguish cloth
         // from metal. Keep the weave on a relaxed 32 cm arm as it reaches.
         const float r=(.066f+.028f*t)*fullness;
@@ -39,9 +48,11 @@ inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow
     // Distance along the arm, fullness relative to its taper and bias of
     // the seam. Each row starts at the preceding edge, including the two
     // peaks of a pointed cuff. No floating bands or overlapping shells.
-    float start=0;
+    float start=0,prior=0;
+    bool tagged=false;
     auto sew=[&](float end,float fullness,V3 color,float bias=0.f) {
         std::array<Point,count> next;
+        const bool tag=detail && !tagged && end>=.26f && end-prior>.103f && start==fitting;
         for(int i=0;i<count;++i) {
             const float t=end+bias*std::abs(rim[i].x);
             next[i]=point(i,start+(1-start)*t,fullness);
@@ -52,7 +63,65 @@ inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow
             const V3 shade=color*(.92f+.17f*n.y-.095f*n.x);
             face(last[i],last[j],next[j],n,shade);
             face(next[j],next[i],last[i],n,shade);
+            if(!detail || i<2 || i>5)continue;
+            // Draw into the two triangles we just cut. Pigment and thread
+            // interpolate in the same relaxed cloth coordinates as the dye.
+            auto at=[&](float u,float v,float height=.00064f) {
+                const auto &corner=u>v?last[j]:next[i];
+                const float a=1-std::max(u,v),b=std::abs(u-v),c=std::min(u,v);
+                return Point{last[i].p*a+corner.p*b+next[j].p*c+n*height,
+                             last[i].rest*a+corner.rest*b+next[j].rest*c};
+            };
+            auto stitch=[&](float x,float y,float w,float h,Color dye,float z=.00074f,float lean=0) {
+                const Point a=at(x,y,z),b=at(x+w,y,z),c=at(x+w+lean,y+h,z),d=at(x+lean,y+h,z);
+                face(a,b,c,n,dye);
+                face(c,d,a,n,dye);
+            };
+            const bool inside=i==(side<0?4:3);
+            const Color shadow=shade*.43f+ink*.23f,lit=shade*.88f+white*.23f;
+            if(inside && detail>=2) {
+                // Folded selvage and intermittent top stitching. The wrist
+                // end of the binding continues through short ribbed panels.
+                stitch(.875f,0,.125f,1,shadow);
+                if(detail>=3 && end-prior>.053f)
+                    stitch(.91f,.15f,.044f,.49f,lit,.00112f);
+            }
+            if(tag && inside) {
+                // A woven diagonal lightning mark with a contrasting tail.
+                const Color trim=cut || sleeves.jacket?tape:Color{.95f,.29f,.182f};
+                stitch(.075f,.075f,.727f,.852f,binding*.52f,.00107f);
+                stitch(.142f,.166f,.111f,.658f,trim,.00155f,.131f);
+                face(at(.424f,.17f,.00159f),at(.729f,.17f,.00159f),at(.469f,.636f,.00159f),n,white*.93f);
+                face(at(.411f,.47f,.00159f),at(.698f,.47f,.00159f),at(.403f,.86f,.00159f),n,white*.93f);
+                if(detail>=3)for(int k=0;k<4;++k)
+                    stitch(.103f+k*.178f,.857f,.093f,.04f,gray,.00153f);
+            } else if(end-prior>.099f && (detail>=2 || i==3 || i==4)) {
+                const bool turn=(i%2)==(side<0);
+                const float x=turn?.03f:.85f,sign=turn?1.f:-1.f;
+                const float rise=.12f+.61f*std::abs(end-.37f)+.069f*(i-2);
+                face(at(x,.035f),at(x+sign*.79f,rise),at(x+sign*.18f,.25f),n,shadow);
+                if(detail>=2)face(at(x,.23f),at(x+sign*.51f,rise+.045f),at(x,.29f),n,lit);
+                if(detail>=3 && i%2) {
+                    face(at(.04f,.81f),at(.89f,.64f),at(.63f,.79f),n,shade*.68f);
+                    face(at(.11f,.82f),at(.53f,.796f),at(.23f,.86f),n,lit);
+                }
+            }
+            // Local arm wounds stain the adjacent cloth while the wound
+            // is open. No timer, extra network field or screen overlay.
+            if(tag && wound!=Bleed::None && i==(side<0?3:4)) {
+                const bool heavy=wound==Bleed::Heavy;
+                const Color wine=shade*.18f+Color{.32f,.009f,.037f};
+                face(at(.11f,.87f,.0015f),at(.29f,.31f,.0015f),at(.72f,.62f,.0015f),n,wine);
+                face(at(.23f,.34f,.0015f),at(.84f,.28f,.0015f),at(.59f,.69f,.0015f),n,wine*.78f);
+                face(at(.07f,.27f,.0015f),at(.15f,.16f,.0015f),at(.18f,.32f,.0015f),n,wine);
+                if(heavy) {
+                    face(at(.08f,.32f,.0018f),at(.78f,.06f,.0018f),at(.88f,.76f,.0018f),n,wine*.68f);
+                    face(at(.42f,.74f,.0018f),at(.57f,.26f,.0018f),at(.82f,.97f,.0018f),n,wine);
+                }
+            }
         }
+        tagged|=tag;
+        prior=end;
         last=next;
     };
     // Gather the selected garment above an optional wrist fitting.
@@ -67,12 +136,14 @@ inline void garmentSleeve(Renderer &out,const Sleeves &sleeves,V3 wrist,V3 elbow
         sew(.311f,1.13f,brass,.028f);
         sew(.366f,1.01f,seal);
         start=.366f;
+        prior=0;
     } else if(sleeves.armwear==WorkCuffs) {
         sew(.058f,1.02f,binding);
         sew(.156f,1.13f,{.179f,.13f,.154f},.031f);
         sew(.218f,1.09f,{.93f,.436f,.115f},.031f);
         sew(.32f,1.04f,cloth*.65f);
         start=.32f;
+        prior=0;
     }
     if(!cut && !sleeves.jacket) {
         constexpr V3 trims[]={{.23f,.878f,.803f},{.9f,.397f,.217f},{.439f,.255f,.182f},

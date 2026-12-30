@@ -38,17 +38,21 @@ struct Scene::Field {
     int viewer=-1,round=-1,district=-1,tickAt=-1;
     uint32_t seed=0;
     GLuint bankTex=0,wetTex=0;
-#ifdef DC_WEB
+#ifdef DC_OFFSCREEN
     std::array<uint8_t,Bank::side*Bank::side*4> webTexels{};
 #endif
     struct Inputs {
         GLint eye,across,up,forward,bank,origin,air,light,lens,datum,cover,wet;
+        GLint bulb,sky,shafts;
+        GLint poleCount,poleBulbs,poleAim,poleAir;
     } inputs{};
     explicit Field(GLuint program){
         auto loc=[&](const char *name){return glGetUniformLocation(program,name);};
         inputs={loc("bankEye"),loc("bankRight"),loc("bankUp"),loc("bankForward"),
                 loc("bank"),loc("bankOrigin"),loc("bankAir"),loc("bankLight"),
-                loc("wetFilm"),loc("bankDatum"),loc("bankCover"),loc("wetLens")};
+                loc("wetFilm"),loc("bankDatum"),loc("bankCover"),loc("wetLens"),
+                loc("shaftLamp"),loc("shaftSky"),loc("shaftGain"),
+                loc("poleCount"),loc("poleBulbs"),loc("poleAim"),loc("poleAir")};
     }
     void clear(){
         bank.ready=false;
@@ -60,6 +64,10 @@ struct Scene::Field {
         drift={};
         bankTime=lensTime=0;
         viewer=-1;
+    }
+    void rays(const Camera &cam){
+        auto vec=[](GLint name,V3 v){glUniform3f(name,v.x,v.y,v.z);};
+        vec(inputs.eye,cam.eye);vec(inputs.across,cam.x);vec(inputs.up,cam.y);vec(inputs.forward,cam.z);
     }
     void renderBank(const Game &g,const Camera &cam,int id,Vec air,float cover,float t,
                     float dt,float density,bool interactive){
@@ -79,9 +87,9 @@ struct Scene::Field {
             // obstacle edge without a further texture lookup. Door mist
             // parts underfoot but stays low instead of making a tall rim.
             for(const auto &a:bank.inlets)bank.grid[a.index].lift=-.25f;
-#ifdef DC_WEB
-            // The existing texture bridge accepts bytes. Encode sixteen
-            // metres of local relief. Native uses half floats on the GPU.
+#ifdef DC_OFFSCREEN
+            // Both WebGL and the GLES recorder decode bytes in bankAt.
+            // Encode sixteen metres of relief. Desktop GL uses half floats.
             const float datum=std::floor(eye.y)-8;
             auto pack=[](float f){return uint8_t(clamp(f*255.f+.5f,0.f,255.f));};
             for(size_t i=0;i<bank.grid.size();i++){
@@ -97,8 +105,6 @@ struct Scene::Field {
             upload(bankTex,14,Bank::side,Bank::side,GL_RGBA16F,GL_FLOAT,bank.grid.data());
 #endif
         }
-        auto vec=[](GLint name,V3 v){glUniform3f(name,v.x,v.y,v.z);};
-        vec(inputs.eye,eye);vec(inputs.across,cam.x);vec(inputs.up,cam.y);vec(inputs.forward,cam.z);
         glUniform1i(inputs.bank,14);
         glUniform4f(inputs.origin,bank.lower.x,bank.lower.z,1.f/Bank::span,t);
         glUniform4f(inputs.air,drift.x,drift.z,density,g.bits.district==4?1.f:0.f);
@@ -121,13 +127,15 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
                    float cant,const Gunfire &gun,const storm::Weather &weather) {
     const float dt=directed?tick:elapsed;
     elapsed=0;
-    if(!layers || v.menu || !v.showDevice()){
+    if(!layers || v.menu || (!v.showDevice() && !v.detailTier())){
         impact=rollSpeed=0;
         wet=false;
         if(field && field->viewer>=0){
             field->clear();
             glUseProgram(r.film);
             glUniform4f(field->inputs.air,0,0,0,0);
+            glUniform3f(field->inputs.shafts,0,0,0);
+            glUniform1i(field->inputs.poleCount,0);
             glUniform1i(field->inputs.wet,0);
             glUseProgram(r.program);
         }
@@ -147,7 +155,8 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
     f.last=q;f.tickAt=g.time;
     if(!directed){
         seconds=g.time*tick;
-        count=v.quality>=View::High?384:v.quality==View::Low?176:96;
+        constexpr int litterBudget[]{384,432,480,512};
+        count=v.quality>=View::Medium?litterBudget[v.detailTier()]:v.quality==View::Low?176:96;
     }
     Camera cam(eye,v,focal,cant,float(r.width)/r.height);
     const bool outside=!sheltered(q,g.bits);
@@ -160,7 +169,7 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
     const Vec air=weather.wind*wind;
     f.drift=f.drift+air*(1.52f*dt);
     if(layers&Litter)f.litter.advance(f.pen,cam,weather,wind,g,id,dt,*this);
-    if(layers&Smoke){
+    if((layers&Smoke) && v.showDevice()){
         f.smoke.emit(r,cam,g,id,v,gun,air,dt,emitted);
         f.smoke.paint(f.pen,cam,dt);
     }
@@ -175,7 +184,20 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
     auto &u=f.inputs;
     const auto front=fog::forecast(g.bits,g.time);
     const float density=.65f*front.ground*front.ground;
-    if((layers&Mist) && density>.0001f && (directed || v.quality>=View::High)){
+    const bool mist=(layers&Mist) && density>.0001f && (directed || v.quality>=View::Medium);
+    const bool shafts=(layers&Mist) && v.detailTier()>=2 && !g.p[id].vision &&
+                      !g.p[id].diet.left(Benefit::Heat);
+    const auto &poles=r.shadows.poles.air;
+    const int poleCount=(layers&Mist) && !g.p[id].vision && !g.p[id].diet.left(Benefit::Heat)
+                        ? poles.count : 0;
+    if(mist || shafts || poleCount)f.rays(cam);
+    glUniform1i(u.poleCount,poleCount);
+    if(poleCount){
+        glUniform4fv(u.poleBulbs,poleCount,poles.bulb.data());
+        glUniform4fv(u.poleAim,poleCount,poles.aim.data());
+        glUniform3f(u.poleAir,weather.rain,density,front.dense);
+    }
+    if(mist){
         f.renderBank(g,cam,id,air,weather.cover,seconds,dt,density,layers&Wake);
         wakes=f.bank.stamps;
     }else{
@@ -184,7 +206,20 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
         glUniform1i(u.bank,0);
         glUniform4f(u.air,0,0,0,0);
     }
-    const bool worn=(layers&Glass) && g.p[id].gear.wear(Head)==Visor;
+    // The directional road pass replaces the round shaft for a pole.
+    // Indoor fittings and daylight still use the two live projections.
+    if(shafts){
+        const auto &s=r.shadows;
+        const float radius=dist(q,{s.bulb.x,s.bulb.z});
+        const float local=s.lit ? (1-storm::ease(8,12,radius))*
+            (.34f+.48f*weather.rain+.36f*density+.23f*front.dense) : 0.f;
+        const float sky=g.night ? 0.f :
+            (1-storm::ease(.16f,.87f,weather.cover))*(.44f+.45f*density+.11f*front.dense);
+        glUniform4f(u.bulb,s.bulb.x,s.bulb.y,s.bulb.z,s.gel);
+        glUniform4f(u.sky,s.centre.x,s.centre.z,s.slope.x,s.slope.z);
+        glUniform3f(u.shafts,local*(1-s.poleShare)*s.handoff.weight(),sky,s.moving?1.f:0.f);
+    }else glUniform3f(u.shafts,0,0,0);
+    const bool worn=v.showDevice() && (layers&Glass) && g.p[id].gear.wear(Head)==Visor;
     f.lensTime+=dt;
     // Carry fractional time over to the next frame. A 75 Hz display
     // should still see 60 updates per second.

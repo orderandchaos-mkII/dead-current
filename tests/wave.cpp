@@ -174,6 +174,7 @@ void replacements(const fs::path &dir,Bank &bank) {
     put(0,3,2*rate+1);
     put(calls,0,3*rate);
     put(calls,1,3*rate+1);
+    put(reports+1,1,rate/2);
     put(stormCloud,0,6*rate);
     put(stormCloud,1,6*rate+1);
     const int tell=tellTicks[0]*rate/60;
@@ -184,13 +185,22 @@ void replacements(const fs::path &dir,Bank &bank) {
     write(dir/filename(gear,1),"partial");
     write(dir/"unrelated.wav","ignored");
     const auto before=bank.clips;
-    CHECK(bank.replace(dir.string(),errors)==5 && errors.size()==8);
+    const auto movements=bank.movements;
+    CHECK(bank.replace(dir.string(),errors)==6 && errors.size()==8);
+    // A mono override must silence only its own stock mechanism.
+    for(size_t k=0;k<std::size(stops);++k)for(int t=0;t<takes;++t) {
+        const size_t start=(k*takes+t)*Stop::length;
+        const bool overridden=stops[k].tone==1 && t==1;
+        for(int s=0;s<Stop::length;++s)
+            CHECK(bank.movements[start+s]==(overridden ? 0 : movements[start+s]));
+    }
     CHECK(bank.thunderOverride[0] && !bank.thunderOverride[1] && !bank.thunderOverride[2]);
     for(int p=0;p<programs;++p) for(int t=0;t<takes;++t) {
         const auto &clip=bank.clips[p][t];
         if(p==0 && t==0) CHECK(clip.size()==rate/20);
         else if(p==0 && t==2) CHECK(clip.size()==2*rate);
         else if(p==calls && t==0) CHECK(clip.size()==3*rate);
+        else if(p==reports+1 && t==1) CHECK(clip.size()==rate/2);
         else if(p==stormCloud && t==0) CHECK(clip.size()==6*rate);
         else if(p==warnings && t==0) CHECK(clip.size()==size_t(tell));
         else CHECK(clip==before[p][t]);
@@ -203,9 +213,10 @@ void replacements(const fs::path &dir,Bank &bank) {
 void cache(const fs::path &file,Bank &bank) {
     CHECK(bank.save(file.string()));
     auto valid=read(file);
-    CHECK(valid.substr(0,4)=="DCB2");
+    CHECK(valid.substr(0,4)=="DCB3");
     Bank decoded;
     CHECK(decoded.load(file.string()) && decoded.bytes()==bank.bytes());
+    CHECK(decoded.movements==bank.movements && decoded.movements.size()==stopSamples);
     for(int p=0;p<programs;p++) for(int t=0;t<takes;t++) {
         auto &a=bank.clips[p][t],&b=decoded.clips[p][t];
         CHECK(a.size()==b.size());
@@ -239,11 +250,16 @@ void cache(const fs::path &file,Bank &bank) {
     };
     reject("");
     reject(string(valid).replace(0,4,"DCB1"));
+    reject(string(valid).replace(0,4,"DCB2"));
     reject(string(valid).replace(4,4,le(1)));
     reject(string(valid).replace(8,4,le(0xffffffffu)));
     reject(valid.substr(0,valid.size()/2));
     reject(valid.substr(0,valid.size()-1));
     reject(valid+"x");
+    reject(string(valid).replace(valid.size()-8-stopSamples*2,4,le(0xffff'ffffu)));
+    auto corrupted=valid;
+    corrupted[corrupted.size()-5]^=1;
+    reject(corrupted);
     valid[24]^=1; // A single payload bit, still valid PCM and valid lengths.
     reject(valid);
 }

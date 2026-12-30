@@ -75,12 +75,14 @@ pub(crate) fn collection_points(mut place: impl FnMut(Frame, &str)) {
 
 pub(super) fn lamps(urban: &mut UrbanContext) {
     for &Load(ref id, x, z, a, _) in manifest() {
-        if id == "Light" {
+        let yard = id == "Flood";
+        if id == "Light" || yard {
             urban.street_lamps.push(crate::urban_wfc::StreetLamp {
                 x,
                 z,
                 angle: a.to_radians(),
-                warm: x < 68. || z < -38. || z > 341.,
+                warm: !yard && (x < 68. || z < -38. || z > 341.),
+                yard,
             });
         }
     }
@@ -106,7 +108,7 @@ pub(super) fn assemble(s: &mut MeshStream, solved: &SolvedScene) {
                 plaque(s, offset(g, 0., 3.089, 0., 0.), 86, 1.781, false);
             }
         }
-        if id.as_bytes()[0].is_ascii_lowercase() || k == "Light" {
+        if id.as_bytes()[0].is_ascii_lowercase() || matches!(k, "Light" | "Flood") {
             continue;
         }
         let v = variation(x, z);

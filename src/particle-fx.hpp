@@ -76,13 +76,39 @@ inline void drawFall(Renderer &r,const Game &g,V3 eye,V3 right,V3 up,const View 
     const float gate=opening(elapsed);
     disc(ground+V3{0,.32f,0},2.45f,violet*(burst*1.79f*fade));
     disc(ground+V3{0,1.41f,0},3.17f,violet*(gate*.5f*fade));
+    const int tier=std::min(r.detailTier,distance<18?3:distance<29?2:distance<42?1:0);
     for(int i=0;i<(v.quality?50:16);i++) {
         float time=(elapsed-i%9)*tick;
         if(time<0 || time>.83f)continue;
         const Vec d=front(i*2.39996f);
         const V3 launch{d.x*3.7f,1.45f+float(i%12)*.55f,d.z*3.7f};
-        V3 p=ground+launch*time-V3{0,6.41f*time*time,0};
+        auto at=[&](float t){return ground+launch*t-V3{0,6.41f*t*t,0};};
+        V3 p=at(time);
         if(p.y<ground.y)continue;
+        if(tier && time>.008f) {
+            // The charged tips carve tapered strokes through their own
+            // parabolas. Give the cold end a violet fringe and a short
+            // lilac head, within the original additive exposure.
+            float intensity=fade*(1-time)*storm::ease(1.1f,2.2f,length3(eye-p));
+            if(intensity<=0)continue;
+            float span=std::min(time,.043f+.005f*(i%6));
+            auto point=[&](float u,float x) {
+                float t=time-span*u;
+                V3 centre=at(t);
+                V3 side=V3::unit(V3::cross(launch-V3{0,12.82f*t,0},eye-centre));
+                float width=.016f*(1-.92f*u);
+                Color dye=(Color{.81f,.54f,1}*(1-u)+violet*u)*(intensity*(1-.62f*u));
+                return Vertex{centre+side*(x*width),dye,{x,u,.34f*(1-u)},101};
+            };
+            Vertex a=point(0,-1),b=point(0,1);
+            for(int j=1;j<=tier+1;++j) {
+                float u=float(j)/(tier+1);
+                Vertex c=point(u,-1),d=point(u,1);
+                quad(r,a,b,d,c);
+                a=c;b=d;
+            }
+            continue;
+        }
         V3 end=p+(launch-V3{0,12.82f*time,0})*.035f;
         r.beam(p,end,.012f,Color{.76f,.31f,1}*(fade*(1-time)),1);
     }

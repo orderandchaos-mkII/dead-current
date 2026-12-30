@@ -73,7 +73,7 @@ WEB(dcSurface) int dcSurface(bool panel,int frame){
     k.charge=k.capacity();
     for(int i=1;i<actors;i++)g.a[i].hp=0;
     View v;
-    v.quality=View::High;
+    v.quality=View::Medium;
     v.menu=false;
     me.yaw=v.yaw=panel?3.14159f:.52f;
     me.pitch=v.pitch=panel?-.173f:.115f;

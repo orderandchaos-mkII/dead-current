@@ -72,10 +72,15 @@ pub struct StreetLamp {
     pub angle: f32,
     /// True = warm 80s sodium-vapor amber, false = cool industrial mercury-cyan
     pub warm: bool,
+    /// Shielded flood over an apron, with a taller standard and a forward throw.
+    pub yard: bool,
 }
 impl StreetLamp {
     // Offset of the glowing bowl over the carriageway, in metres.
     pub const OUTREACH: f32 = 1.40;
+    pub fn lens_height(&self) -> f32 {
+        if self.yard { 5.96 } else { 5.24 }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -2716,6 +2721,7 @@ pub fn solve_urban_context(
                             z: lz,
                             angle: inward_yaw,
                             warm,
+                            yard: false,
                         });
                     }
                 }

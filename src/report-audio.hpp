@@ -1,5 +1,6 @@
 #pragma once
-#include "game.hpp"
+#include "foley.hpp"
+#include "pitch.hpp"
 
 namespace dc {
 // A remote listener hears several irregular pressure returns instead of
@@ -98,12 +99,58 @@ struct ReportLibrary {
     }
 };
 
+// The pressure front, induction field and motor stay on the sample clock.
+// Retune only the short stop already present in the mix. No extra voice,
+// allocation or additional travel delay, including on reflected paths.
+struct ShotStops {
+    const int16_t *samples=nullptr;
+    float speed=1;
+    int start=0;
+    unsigned index=0,take=0;
+
+    static ShotStops forEvent(const Event &e,const foley::Bank &bank) {
+        if(e.kind!=Sound::Pulse || !e.pitchDraw || e.pitchDraw < -127 || bank.movements.size()!=foley::stopSamples)return {};
+        for(unsigned k=0;k<std::size(foley::stops);++k) {
+            const auto &stop=foley::stops[k];
+            if(stop.tone!=e.tone)continue;
+            const unsigned take=e.take%foley::takes;
+            const int cents=e.tone==2 || e.tone==6 ? pitch::pistol : pitch::automatic;
+            const auto *pcm=bank.movements.data()+(k*foley::takes+take)*foley::Stop::length;
+            return {pcm,pitch::rate(e.pitchDraw,cents),stop.start(take),k,take};
+        }
+        return {};
+    }
+    float change(int i,float fraction) {
+        constexpr int length=foley::Stop::length;
+        while(i>=start+length) {
+            if(index+1>=std::size(foley::stops) || foley::stops[index+1].tone!=foley::stops[index].tone) {
+                samples=nullptr;
+                return 0;
+            }
+            start=foley::stops[++index].start(take);
+            samples+=length*foley::takes;
+        }
+        const int n=i-start;
+        // Keep one millisecond in reserve for the faster read head and
+        // crossfade back to the original release over the last six.
+        constexpr int end=length-foley::rate/1000;
+        if(n<0 || n>=end)return 0;
+        const float cursor=(n+fraction)*speed;
+        const int j=int(cursor);
+        const float shifted=samples[j]+(samples[j+1]-samples[j])*(cursor-j);
+        const float stock=samples[n]+(samples[n+1]-samples[n])*fraction;
+        return (shifted-stock)*(1.f/32767)*std::min(1.f,(end-n-fraction)/(foley::rate*.006f));
+    }
+};
+
 struct ShotColour {
     const vector<float> *field=nullptr, *coil=nullptr;
     float dry=1, outside=0, damper=0, filter=1, weight=0, stress=0, hot=0;
     const vector<float> *drive=nullptr;
+    ShotStops stops;
     int shooter=-1, cut=ReportLibrary::rate;
-    void set(const Event &e,float metres,bool direct=false) {
+    void set(const Event &e,float metres,bool direct=false,ShotStops action={}) {
+        stops=action;
         const auto &library=ReportLibrary::get();
         int tone=clamp(int(e.tone),0,frameCount);
         field=&library.remote[tone][e.take&1];
@@ -132,7 +179,8 @@ struct ShotColour {
             if(mode==1)filter*=.76f;
         }
     }
-    float sample(float x,int i) {
+    float sample(float x,int i,float fraction=0) {
+        if(stops.samples && i>=stops.start)x+=stops.change(i,fraction);
         if(drive && i<int(drive->size())) {
             // Crossfade the drive alone. The pressure and case can still ring.
             float level=clamp(1.f+(cut-i)*(65.f/ReportLibrary::rate),0.f,1.f);

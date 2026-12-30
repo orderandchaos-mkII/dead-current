@@ -2,7 +2,7 @@
 from math import sin, cos, tau
 import random
 from form import Form
-from green import limb, cluster
+from green import orchard
 from links import post
 
 
@@ -152,23 +152,4 @@ def holdings():
     for y in (.337,1.186):m.box(-1.429,y,.198,.513,.129,.07,'red')
     m.hull(0,0,3.248,.279,1.472)
 
-    m=Form('apple','Crooked apple','holdings',
-        'Two trunks have grafted together above the roots. Only the ends of the boughs still blossom.',-29,9)
-    m.info['trunk']=[.564,1.91]
-    limb(m,[(0,-.113,0),(-.062,.61,.086),(-.521,1.241,.084),(-.358,1.85,0),
-            (.478,2.586,.06),(.526,3.048,.091),(1.319,3.498,.148)],[.459,.313,.256,.231,.181,.112,.055],7)
-    for j in range(6):
-        a=j*tau/6+.079
-        limb(m,[(0,.26,0),(.421*cos(a),.159,.427*sin(a)),(.99*cos(a),-.025,.943*sin(a))],[.211,.136,.051])
-        x,z=.405+cos(a)*1.886,sin(a)*1.467
-        y=3.174+.586*cos(2.49*j)
-        limb(m,[(.122,2.258,0),(.372+.613*cos(a),2.456,.683*sin(a)),
-                (x-.176,y-.272,z),(x,y,z)],[.125,.107,.072,.036])
-        cluster(m,rng,x,y+.24,z,1.127,.932,.949,['fir','moss','pine'])
-        with m.part('shoot'):
-            for k in range(6):
-                t=k*tau/6+a
-                u=x+1.027*cos(t)
-                v=z+.829*sin(t)
-                m.rod((u,y+.147,v),(u+.037,y+.289,v+.083),.091,'salmon' if k%3 else 'bleached',4,.054)
-    cluster(m,rng,.419,4.248,.044,1.487,.896,1.287,['fir','pine','sage'])
+    orchard(rng)

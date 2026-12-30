@@ -118,6 +118,26 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
             patch(between(crown,ridge,.5f),X*half,(ridge-crown)*.5f,stripe);
             patch(between(ridge,top,.5f),X*half,(top-ridge)*.5f,stripe);
             patch(top-f*.044f,X*half,f*-.044f,stripe);
+            if(finish) {
+                // Split the enamel across the two crown facets. The centre
+                // stripe and visor lift still have their original clearance.
+                for(float side:{-1.f,1.f}) {
+                    const V3 x=X*side;
+                    auto at=[&](float u,float v) {
+                        const float wide=.171f-.021f*v,depth=.185f-.027f*v;
+                        return h+x*(wide*.5f*u)+y*(shoulder+v*(bend-shoulder))+
+                               f*(depth*(1-.1339746f*u)-.009f-.005f*v);
+                    };
+                    panel(at(.22f,.1f),at(.74f,.1f),at(.79f,.24f),at(.27f,.24f),rubber);
+                    if(finish>=2)for(int j=0;j<3;++j) {
+                        const float u=.38f+.18f*j;
+                        panel(at(u,.32f),at(u+.087f,.32f),at(u+.19f,.72f),
+                              at(u+.103f,.72f),j?steel:trim);
+                    }
+                    if(finish>=3 && side<0)
+                        chip(at(.36f,.78f),X*.011f-f*.003f,y*.009f-f*.004f,rust);
+                }
+            }
         }
         for(float side:{-1.f,1.f}) {
             const V3 e=h+X*(side*(w-.019f))-f*.041f;
@@ -127,6 +147,11 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
             if(detail) {
                 mould(axis,y,out,tar,{{0,.057f,.057f},{.007f,.051f,.051f}},2);
                 patch(axis+out*.009f,f*.033f,y*.007f,trim);
+                if(finish>=2)for(float s:{-1.f,1.f}) {
+                    const V3 p=axis+out*.009f+y*(s*.024f);
+                    patch(p,f*(-side*.026f),y*.005f,steel);
+                    patch(p+out*.001f,f*(-side*.017f),y*.002f,ink);
+                }
             }
             if(shield)
                 block(h+y*.041f+out*.154f+f*.05f,X*.01f,y*.022f,f*.034f,steel*.68f);
@@ -195,11 +220,18 @@ void headgear(const wear::Outfit &look,V3 h,V3 y,V3 f,wear::Headwear headwear,Co
                 if(near) {
                     patch(p+f*.026f+y*.011f,X*(r*.49f)+y*.003f,y*.004f,enamel);
                     patch(p+f*.026f-y*.012f+X*.012f,X*.005f,y*.002f,glass*.46f);
+                    if(finish) {
+                        const V3 centre=p+f*.0268f;
+                        tri(centre-X*(r*.63f),centre-y*(r*.43f),centre+X*(r*.48f)-y*(r*.26f),
+                            f,glass*.41f);
+                        if(finish>=2)
+                            patch(centre+X*(r*.29f)+y*.005f,X*.004f,y*(r*.37f)+X*.007f,white);
+                    }
                 }
             }
         } else {
             const float height=lens==Dispatch?.041f:lens==Wraith?.015f:.031f;
-            visor(bridge+f*.008f,y,f,.125f,height,.05f,glass,0,near?.008f:0,height*.25f);
+            visor(bridge+f*.008f,y,f,.125f,height,.05f,glass,0,near?.008f:0,height*.25f,true);
             if(detail)visor(bridge+f*.011f+y*(height*.48f),y,f,.111f,.004f,.035f,glass*.46f+enamel*.54f);
             if(lens==Signal && near)for(int j=-2;j<3;++j)
                 patch(bridge+X*(.02f*j)+f*(.013f-.004f*std::abs(j)),X*.002f,y*.029f,tar);

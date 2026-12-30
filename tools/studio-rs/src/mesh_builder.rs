@@ -186,6 +186,42 @@ impl MeshStream {
     }
 }
 
+// Pressed-steel yoke, an enamel ballast box and a tilted reflector.
+// The glass insert also supplies the light probe used by the game.
+fn apron_light(s: &mut MeshStream, f: Frame, y: f32) {
+    use palette::{IRON, SLATE, TAR, ZINC};
+    let lens = crate::urban_wfc::StreetLamp::OUTREACH;
+    f.box3(s, 0., -0.29, 0., 0.31, 1.34, 0.31, IRON, 3.);
+    f.box3(s, 0., 1.05, 0., 0.163, y-0.72, 0.17, SLATE, 3.);
+    f.box3(s, 0., 0.78, 0., 0.32, 0.13, 0.32, [0.82,0.36,0.075], 3.);
+    f.box3(s, 0., 1.21, 0.148, 0.29, 0.45, 0.158, TAR, 3.);
+    f.box3(s, 0., 1.24, 0.233, 0.25, 0.38, 0.022, ZINC, 3.);
+    f.box3(s, 0., y+0.17, 0.455, 0.148, 0.125, 1.04, ZINC, 3.);
+    f.box3(s, 0., y+0.146, 0.934, 0.654, 0.149, 0.25, TAR, 3.);
+    if s.record.is_some() { return; }
+    let start=s.verts.len();
+    let local=Frame::new(0.,0.,0.,0.,1.);
+    local.box3(s,0.,-0.293,-0.166,0.93,0.586,0.275,SLATE,3.);
+    local.box3(s,0.,-0.244,-0.041,0.86,0.488,0.06,TAR,3.);
+    local.box3(s,0.,-0.211,0.,0.795,0.422,0.043,[0.63,0.897,1.],74.);
+    // Upper visor, cheek shields and two bars across the safety glass.
+    local.box3(s,0.,0.254,0.075,0.994,0.053,0.402,IRON,3.);
+    for side in [-1.,1.] {
+        local.box3(s,side*0.449,-0.251,0.024,0.048,0.505,0.237,IRON,3.);
+        local.box3(s,side*0.151,-0.249,0.048,0.021,0.502,0.033,TAR,3.);
+    }
+    // Aim the lens 52 degrees below horizontal, then yaw it about the
+    // surveyed position of the glass. The lamp and the beam share an axis.
+    let (sn,cs)=52_f32.to_radians().sin_cos();
+    for v in &mut s.verts[start..] {
+        let [a,b,c]=v.pos;
+        v.pos=f.pt(a, y+cs*b-sn*c, lens+sn*b+cs*c);
+        let [a,b,c]=v.norm;
+        let z=sn*b+cs*c;
+        v.norm=[a*f.cs+z*f.sn, cs*b-sn*c, z*f.cs-a*f.sn];
+    }
+}
+
 #[derive(Clone, Copy)]
 pub struct Frame {
     ox: f32,
@@ -3345,10 +3381,14 @@ pub(crate) fn compose_scene(scene: &Scene, solved: &SolvedScene, assets: &AssetL
         s.add_asset_tinted(assets, ap.source, ap.asset_id, ap.x, ground_y, ap.z, ap.angle, ap.scale, if matches!(ap.kind,"yard_loot"|"loot") || crate::footprint::freight(ap.asset_id){4.}else{1.}, ap.bounds, body_tint);
     }
 
-    // 10B. 1980s British Swan-Neck Streetlights (grounded on sidewalks, sleek curved outreach arm + glowing sodium/cyan luminaire!)
+    // 10B. Kerbside swan-necks and shielded floods over working aprons.
     for sl in &urban.street_lamps {
         let base_y = terrain.road_height(sl.x, sl.z) + 0.14;
         let f = Frame::new(sl.x, base_y, sl.z, sl.angle, 1.0);
+        if sl.yard {
+            apron_light(&mut s, f, sl.lens_height());
+            continue;
+        }
         // Cast-iron plinth base + tapering fluted column (5.35m tall!)
         f.cyl(&mut s, 0.0, -0.30, 0.0, 0.14, 1.15, palette::TAR, 3.0, 8, 0.11, 1.0);
         f.cyl(&mut s, 0.0, 0.85, 0.0, 0.085, 4.10, palette::SLATE, 3.0, 8, 0.055, 1.0);
@@ -3375,7 +3415,7 @@ pub(crate) fn compose_scene(scene: &Scene, solved: &SolvedScene, assets: &AssetL
         // Ribbed aluminum lantern canopy + glowing warm 80s low-pressure sodium-amber / retro-cyan bowl diffuser (mat 74!)
         f.box3(&mut s, 0.0, 5.36, 1.38, 0.34, 0.13, 0.66, palette::ZINC, 3.0);
         let bulb_col = if sl.warm { [1.0, 0.80, 0.38] } else { [0.56, 0.94, 1.0] };
-        f.box3(&mut s, 0.0, 5.24, crate::urban_wfc::StreetLamp::OUTREACH, 0.28, 0.13, 0.54, bulb_col, 74.0);
+        f.box3(&mut s, 0.0, sl.lens_height(), crate::urban_wfc::StreetLamp::OUTREACH, 0.28, 0.13, 0.54, bulb_col, 74.0);
     }
 
     // 10C. Creosoted Wooden Telegraph / Utility Poles with Twin Crossarms, Crisp V-Braces & White Porcelain Insulators!

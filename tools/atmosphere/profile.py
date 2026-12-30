@@ -13,7 +13,7 @@ import subprocess
 MODES = {'stock':(0,0), 'ground':(1,0), 'wake':(3,0), 'debris':(4,128),
          'gust':(4,512), 'smoke':(8,0), 'visor':(16,0), 'together':(31,384)}
 CAMERAS = ('road', 'street')
-QUALITY = {'High': (1600,2), 'Ultra': (1920,5)}
+QUALITY = {'Medium': (1600,2), 'High': (1920,5), 'Ultra': (1920,6), 'Cinematic': (1920,7)}
 TICKS = 450
 WARM = 45
 

@@ -3,7 +3,9 @@
 in vec2 coord;
 out vec4 color;
 uniform sampler2D scene, dust;
-uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / 1–4 film / 5 Ultra
+uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / positive film
+uniform int detailTier;  // scene lighting remains independent of camera grain and bloom
+uniform float sceneScale;
 uniform vec4 printStyle; // line weight, lightbox, used fraction of colour buffer
 uniform float blackout;
 uniform bool smoothEdges;
@@ -15,8 +17,10 @@ float paper(vec2 px) { return textureLod(dust,px/128.,0.).r-.5; }
 // WebGL's default lowp sampler cannot resolve the final metres of a street.
 #ifdef GL_ES
 uniform highp sampler2D sceneDepth;
+uniform highp sampler2DShadow shaftDepth;
 #else
 uniform sampler2D sceneDepth;
+uniform sampler2DShadow shaftDepth;
 #endif
 uniform float focalLength;
 
@@ -51,7 +55,18 @@ float contact(vec2 uv,float grain) {
                  +pairShadow(uv,vec2(-axial.y,axial.x)/settings.xy,centre,small);
     float fall=pairShadow(uv,skew/settings.xy,centre,large)
                +pairShadow(uv,vec2(skew.y,-skew.x)/settings.xy,centre,large);
-    return 1.-(.148*corner+.106*fall)*(1.-smoothstep(15.,27.,centre));
+    float occlusion=.148*corner+.106*fall;
+    if(detailTier>=2){
+        // A wider pair anchors the feet of cabinets and vehicles. Keep
+        // the weight on the near pairs so an ink edge stays crisp.
+        vec2 direction=vec2(turn.x+.44*turn.y,turn.y-.44*turn.x);
+        vec2 outer=round(direction*clamp((.204+.075*grain)*scale,2.,34.));
+        float reach=length(outer)/scale;
+        float broad=pairShadow(uv,outer/settings.xy,centre,reach)+
+                    pairShadow(uv,vec2(-outer.y,outer.x)/settings.xy,centre,reach);
+        occlusion=occlusion*.92+broad*.064;
+    }
+    return 1.-occlusion*(1.-smoothstep(15.,27.,centre));
 }
 
 uniform vec3 worldUp;
@@ -59,10 +74,11 @@ uniform vec3 worldUp;
 // Reflect the camera ray at the water film, and intersect it with the
 // visible scene only. Work in camera metres and account for both lean
 // and pitch. No sampling of previous frames, the held device or the HUD.
-vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
+vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool detailed){
     float z=textureLod(sceneDepth,uv,0.).r;
     float distanceZ=viewZ(z);
-    if(z<.03125 || distanceZ>=28.)return colour;
+    float range=detailTier==3?43.:detailTier==2?35.:28.;
+    if(z<.03125 || distanceZ>=range)return colour;
     vec2 size=settings.xy*printStyle.zw;
     vec2 lens=focalLength*vec2(size.y/size.x,1.);
     vec3 ray=vec3((coord*2.-1.)/lens,1.);
@@ -74,10 +90,11 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
     // reflected edges at ripples and exposed grains, never with film noise.
     vec2 bend=clamp((neighbours.xz-neighbours.yw)*255.,vec2(-2.),vec2(2.));
     slope+=vec2(1.71,2.92)*bend/settings.xy;
-    float reach=ultra?.048:.083;
+    int steps=detailTier==3?18:detailTier==2?14:detailed?10:6;
+    float reach=detailTier>=2?.033:detailed?.048:.083;
     float last=0.;
-    for(int i=0;i<10;++i){
-        if(!ultra && i>=6)break;
+    for(int i=0;i<18;++i){
+        if(i>=steps)break;
         vec2 tap=uv+slope*(reach/(1.+reach));
         vec2 margin=min(tap,printStyle.zw-tap)*settings.xy;
         if(min(margin.x,margin.y)<1.)break;
@@ -85,6 +102,18 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
         if(sceneZ<.03125)break;
         float hit=viewZ(sceneZ)/distanceZ-1.;
         if(hit < reach){
+            if(detailTier>=2){
+                // Narrow the first crossing instead of stretching a broad
+                // depth step into the reflection of a pole or railing.
+                for(int k=0;k<4;++k){
+                    if(k==2 && detailTier==2)break;
+                    float t=.5*(reach+last);
+                    float v=textureLod(sceneDepth,uv+slope*(t/(1.+t)),0.).r;
+                    if(v<.03125)return colour;
+                    float dz=viewZ(v)/distanceZ-1.;
+                    if(dz<t){reach=t;hit=dz;}else last=t;
+                }
+            }
             if(hit<last-.033)break;
             // Refine the crossing on the projected ray. Reject abrupt
             // depth jumps such as the foreground side of a bollard.
@@ -96,8 +125,17 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
             float feather=smoothstep(.012,.124,hit)*(1.-smoothstep(.18,.694,delta));
             float grazing=1.-clamp(angle/length(ray),0.,1.);
             float fresnel=.426+.565*grazing*grazing;
-            float blend=wet*fresnel*edge*feather*(1.-smoothstep(15.,28.,distanceZ));
-            vec3 light=textureLod(scene,tap,.62+(1.-wet)*2.14).rgb;
+            float blend=wet*fresnel*edge*feather*(1.-smoothstep(range-13.,range,distanceZ));
+            float lod=settings.w<0.?0.:.62+(1.-wet)*2.14;
+            vec3 light=textureLod(scene,tap,lod).rgb;
+            if(detailTier>=2){
+                // Broken asphalt spreads a reflected tube along the
+                // projected ray. A filled puddle keeps its sharp core.
+                float roughness=1.-wet;
+                vec2 smear=slope*min(.005+.041*roughness,.038*max(.1,hit));
+                vec3 blur=textureLod(scene,tap+smear,lod).rgb+textureLod(scene,tap-smear,lod).rgb;
+                light=mix(light,.5*blur,.08+.61*roughness);
+            }
             if(industrial){
                 // Coloured ink stays visible under a lamp, with a softer
                 // response at a grazing angle over rough street aggregate.
@@ -108,7 +146,8 @@ vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool ultra){
             return mix(colour,light*vec3(.85,.924,1.01)+colour*.078,blend);
         }
         last=reach;
-        reach=ultra?reach*1.627+.019:reach*2.053+.043;
+        reach=detailTier==3?reach*1.305+.012:detailTier==2?reach*1.411+.016:
+            detailed?reach*1.627+.019:reach*2.053+.043;
     }
     return colour;
 }
@@ -142,6 +181,9 @@ uniform vec4 bankOrigin;  // xz, reciprocal extent, seconds
 uniform vec4 bankAir;     // accumulated drift, bank amount, industrial dusk
 uniform vec4 bankLight;   // light xz, colour choice, strength
 uniform float bankCover;
+uniform vec4 shaftLamp;   // overhead fixture xyz and packed gel
+uniform vec4 shaftSky;    // centre xz, sky projection slope
+uniform vec3 shaftGain;   // fixture, daylight, live caster tile available
 #ifdef GL_ES
 uniform float bankDatum;
 #endif
@@ -154,6 +196,140 @@ vec4 bankAt(vec2 uv){
 #endif
     return s;
 }
+
+// Both the ink and the mist use the same fixed depth tiles. Stop the
+// camera ray at the first visible surface. A roof can hide the lamp
+// itself while the far side of the opening remains lit.
+#ifdef GL_ES
+uniform highp sampler2DShadow poleDepth;
+#else
+uniform sampler2DShadow poleDepth;
+#endif
+uniform int poleCount;
+uniform vec4 poleBulbs[12],poleAim[12];
+uniform vec3 poleAir; // rain, ground bank, dense fog
+vec3 roadMist(vec2 uv,vec2 radial,float fibre){
+    float z=textureLod(sceneDepth,uv,0.).r;
+    if(z<=.03125)return vec3(0.);
+    vec3 v=bankForward+(bankRight*(radial.x*settings.x/settings.y)+bankUp*radial.y)/focalLength;
+    float farT=min(69.,viewZ(z)*length(v));
+    vec3 ray=normalize(v);
+    vec3 light=vec3(0.);
+    int steps=detailTier==3?11:detailTier==2?8:6;
+    float medium=.14+.42*poleAir.x+.50*poleAir.y+.85*poleAir.z;
+    float loss=.015+.006*poleAir.x+.017*poleAir.y+.102*poleAir.z;
+    float phase=.5+.65*fibre;
+    for(int i=0;i<12;i++){
+        if(i>=poleCount)break;
+        vec3 source=poleBulbs[i].xyz-bankEye;
+        vec4 aim=poleAim[i];
+        float slope=mix(.38,.78,aim.z);
+        vec3 centre=source+vec3(aim.x*slope,-1.,aim.y*slope)*3.49;
+        float t=dot(centre,ray);
+        float len2=51.-dot(centre,centre)+t*t;
+        if(len2<=0.)continue;
+        float chord=sqrt(len2);
+        float a=max(.15,t-chord),b=min(farT,t+chord);
+        if(b<=a)continue;
+        float dt=(b-a)/float(steps);
+        float scatter=0.;
+        vec2 origin=(vec2(mod(aim.w,4.),floor(aim.w*.25))+.5)*.25;
+        for(int j=0;j<11;j++){
+            if(j>=steps)break;
+            vec3 d=ray*(a+dt*(float(j)+phase))-source;
+            float h=-d.y;
+            if(h<.25 || h>7.3)continue;
+            vec2 coords=vec2(dot(d.xz,vec2(-aim.y,aim.x)),dot(d.xz,aim.xy)-slope*h);
+            vec2 r=coords/(.44+h*mix(vec2(1.53,1.08),vec2(1.04,.83),aim.z));
+            float edge=dot(r,r);
+            if(edge>=1. || max(abs(d.x),abs(d.z))>=h*2.15)continue;
+            vec3 tap=vec3(origin+.0546875*d.xz/h,(64.-16./h)/63.-.00016);
+            float clearPath=textureLod(poleDepth,tap,0.);
+            float falloff=(1.-edge)*(1.-edge)*(1.-smoothstep(3.7,7.3,h));
+            float stock=paper(poleBulbs[i].xz+d.xz*1.23+d.y*vec2(.51,-.61)+settings.z*vec2(-.18,.089));
+            float air=1.+.86*stock+poleAir.y*smoothstep(3.,5.,h)*.53;
+            scatter+=falloff*clearPath*air/(.63+.244*h*h);
+        }
+        vec3 dye=poleBulbs[i].w>0.?vec3(1.,.53,.177):mix(vec3(.349,.704,1.),vec3(.565,.852,1.),aim.z);
+        float gain=abs(poleBulbs[i].w)*exp(-max(0.,t-3.)*loss);
+        light+=dye*(1.-exp(-.77*dt*scatter))*gain*(.244+.096*aim.z);
+    }
+    return light*medium*(.59+.41*blackout);
+}
+
+// Short, depth-limited paths through the two existing shadow projections.
+// The eye stops at the first visible surface. The light stops at a roof,
+// a passing figure or a shutter. Nothing accumulates across frames.
+vec3 shaftLight(vec2 uv,vec2 radial,float fibre){
+    if(shaftGain.x+shaftGain.y<=.001)return vec3(0.);
+    float z=textureLod(sceneDepth,uv,0.).r;
+    if(z<=.03125)return vec3(0.);
+    vec3 ray=bankForward+(bankRight*(radial.x*settings.x/settings.y)+bankUp*radial.y)/focalLength;
+    float norm=length(ray);
+    float farT=min(viewZ(z)*norm,21.);
+    if(farT<.4)return vec3(0.);
+    ray/=norm;
+    vec3 air=vec3(0.);
+    float phase=.5+.67*fibre;
+    if(shaftGain.x>.001){
+        // Clip to a ball enclosing the lower diffuser and its widening
+        // pool. Rays outside that volume never touch the lamp tiles.
+        vec3 source=shaftLamp.xyz-bankEye;
+        vec3 axis=source-vec3(0.,3.3,0.);
+        float middle=dot(axis,ray);
+        float halfChord=sqrt(max(0.,4.5*4.5-dot(axis,axis)+middle*middle));
+        float enter=max(.14,middle-halfChord), leave=min(farT,middle+halfChord);
+        if(leave>enter){
+            int count=detailTier==3?16:9;
+            float dt=(leave-enter)/float(count);
+            float weight=0.;
+            for(int i=0;i<16;i++){
+                if(i>=count)break;
+                vec3 d=ray*(enter+(float(i)+phase)*dt)-source;
+                float h=-d.y;
+                if(h<=.252 || h>=6.5)continue;
+                float radius=.19+.452*h;
+                vec2 ellipse=d.xz/vec2(1.14,.92);
+                float edge2=dot(ellipse,ellipse)/(radius*radius);
+                if(edge2>=1.)continue;
+                vec3 tap=vec3(.25+.0546875*d.x/h,.75+.0546875*d.z/h,(64.-16./h)/63.-.00012);
+                float open=textureLod(shaftDepth,tap,0.);
+                if(shaftGain.z>.5)open=min(open,textureLod(shaftDepth,tap+vec3(.5,0.,0.),0.));
+                float rim=(1.-smoothstep(.014,1.,edge2))*(1.-smoothstep(4.4,6.5,h));
+                float motes=paper(shaftLamp.xz+d.xz*1.41+d.y*vec2(.41,.78)+settings.z*vec2(-.21,.12));
+                weight+=open*rim*(.91+.45*motes)/(1.+.167*h*h);
+            }
+            float g=shaftLamp.w;
+            vec3 dye=g<0.?vec3(.32,.71,1.):g<1.5?vec3(1.,.33,.54):g<3.5?vec3(.47,.96,.78):
+                     g<5.5?vec3(1.,.58,.232):vec3(.68,.34,1.);
+            float gain=g<1.5?abs(g):g<3.5?g-2.:g<5.5?g-4.:g-6.;
+            air+=dye*(.17*shaftGain.x*gain*min(1.4,weight*dt));
+        }
+    }
+    if(shaftGain.y>.001){
+        // Spend daylight samples where airborne dust is backlit. Keep
+        // shafts within the stable core of the cached district tile.
+        vec3 sun=normalize(vec3(shaftSky.z,1.,shaftSky.w));
+        float along=smoothstep(-.23,.91,dot(ray,sun));
+        if(along>.001){
+            int count=detailTier==3?15:8;
+            float dt=(min(farT,15.)-.22)/float(count);
+            float weight=0.;
+            for(int i=0;i<15;i++){
+                if(i>=count)break;
+                vec3 p=bankEye+ray*(.22+(float(i)+phase)*dt);
+                vec2 ndc=(p.xz-p.y*shaftSky.zw-shaftSky.xy)/18.;
+                float rim=max(abs(ndc.x),abs(ndc.y));
+                if(rim>.96)break;
+                float open=textureLod(shaftDepth,vec3(.25+.25*ndc,.5-p.y/128.-.00008),0.);
+                weight+=open*(1.-smoothstep(.55,.96,rim));
+            }
+            air+=vec3(1.,.875,.681)*(.0069*shaftGain.y*along*weight*dt);
+        }
+    }
+    return air;
+}
+
 vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
     if(bankAir.z<=0.)return base;
     float raw=textureLod(sceneDepth,uv,0.).r;
@@ -170,12 +346,16 @@ vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
     float start=max(.16,min(arrival,farT*.84));
     float lengthT=(farT-start);
     float optical=0., lamp=0., edgeAir=0.;
-    // Spend more of the existing five samples near the floor when
+    // Spend more samples near the floor when
     // looking down. Weight each interval by its length on the ray.
     float bias=.78*smoothstep(.12,.51,-ray.y);
-    for(int i=0;i<5;i++){
-        float u=(float(i)+.5)*.2;
-        float t=start+(u+bias*(u*(1.-u)-.01))*lengthT;
+    int steps=detailTier==3?14:detailTier==2?10:detailTier==1?7:5;
+    float spacing=1./float(steps);
+    float correction=steps==5?.01:.25*spacing*spacing;
+    for(int i=0;i<14;i++){
+        if(i>=steps)break;
+        float u=(float(i)+.5)*spacing;
+        float t=start+(u+bias*(u*(1.-u)-correction))*lengthT;
         vec3 p=bankEye+ray*t;
         vec2 fieldUV=(p.xz-bankOrigin.xy)*bankOrigin.z;
         vec2 edge=min(fieldUV,1.-fieldUV);
@@ -211,7 +391,7 @@ vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
         vec2 l=p.xz-bankLight.xy;
         lamp+=density/(1.+.071*dot(l,l));
     }
-    float thickness=optical*lengthT*.2*length(ray)*bankAir.z;
+    float thickness=optical*lengthT*spacing*length(ray)*bankAir.z;
     float alpha=(.60+.08*smoothstep(.65,1.34,bankAir.z))*(1.-exp(-thickness*1.7));
     // Blend the local veil into the colour of the distant bank before
     // the top of the ground field cuts the far end of the ray.
@@ -267,8 +447,17 @@ void main(){
     bool preview=printStyle.y>.5;
     if(preview&&original.a>.919)discard;
     bool camera=settings.w>=0.;
-    bool ultra=settings.w>4.5;
+    bool detailed=detailTier>0;
     vec3 rgb=original.rgb;
+    // Resolve a wider source footprint for supersampled scenes. Read the
+    // centre ID separately to avoid inventing material tags at silhouettes.
+    if(detailTier>=2 && sceneScale>1.){
+        vec2 tap=texel*(.25*sceneScale);
+        vec2 tilt=vec2(tap.x,-tap.y);
+        vec3 area=.25*(textureLod(scene,uv+tap,0.).rgb+textureLod(scene,uv-tap,0.).rgb+
+                       textureLod(scene,uv+tilt,0.).rgb+textureLod(scene,uv-tilt,0.).rgb);
+        rgb=mix(rgb,area,smoothstep(1.,1.5,sceneScale));
+    }
     vec2 radial=coord*2.-1.;
     float edge=dot(radial,radial);
     float fibres=paper(px);
@@ -284,7 +473,7 @@ void main(){
     }
     if(settings.w>.5){
         // Mild fringing on the outer lens, never through figures or small goggles.
-        vec2 shift=texel*radial*min(.88,edge*.68)*(1.-.91*figure)*(ultra?.30:1.);
+        vec2 shift=texel*radial*min(.88,edge*.68)*(1.-.91*figure)*(detailed?.30:1.);
         if(!smoothEdges) {
             rgb.r=textureLod(scene,uv+shift,0.).r;
             rgb.b=textureLod(scene,uv-shift,0.).b;
@@ -294,7 +483,7 @@ void main(){
         // Keep two bloom scales separate from the midtone contrast.
         // Mip levels are already available for the viewfinder emulsion.
         vec3 glow=max(soft-.458,vec3(0.))*.205+max(halo-.392,vec3(0.))*.149;
-        if(ultra){
+        if(detailed){
             vec3 local=textureLod(scene,uv,1.27).rgb;
             vec3 sharpen=clamp(rgb-local,vec3(-.092),vec3(.096));
             rgb+=sharpen*.233*(1.-.69*figure);
@@ -341,13 +530,13 @@ void main(){
         vec3 pigment=rgb*vec3(.067,.084,.122)+vec3(.009,.011,.026)*(1.-blackout);
         rgb=mix(rgb,pigment,density);
     }
-    if(smoothEdges && settings.w>1.5 && focalLength>0. && original.a<.999){
+    if(smoothEdges && (settings.w>1.5 || detailed) && focalLength>0. && original.a<.999){
         // Only real visible surfaces receive contact shading. Opaque
         // smoke carries no information about the depth of a hidden body.
         float water=(241.-original.a*255.)/6.;
-        if(water>(ultra?.22:.58) && water<=1.05)
-            rgb=roadReflection(rgb,uv,min(water,1.),adjacent,ultra);
-        if(ultra){
+        if(water>(detailed?.22:.58) && water<=1.05)
+            rgb=roadReflection(rgb,uv,min(water,1.),adjacent,detailed);
+        if(detailed){
             float visibility=mix(contact(uv,fibres),1.,smoothstep(.95,1.,original.a));
             rgb*=mix(vec3(visibility,visibility,visibility+.16*(1.-visibility)),vec3(1.),.63*figure);
         }
@@ -387,8 +576,12 @@ void main(){
     }
     // Wet, irregular ink on the glass. HUD text is drawn afterwards.
     // Keep the sight picture clear and skip all texture work at full health.
-    if(!preview) {
+    if(!preview && focalLength>0.) {
         if(bankAir.z>0.)rgb=groundMist(rgb,uv,radial);
+        if(detailTier>0 && poleCount>0)
+            rgb+=roadMist(uv,radial,fibres)*(1.-clamp(rgb,0.,1.));
+        if(detailTier>=2)
+            rgb+=shaftLight(uv,radial,fibres)*(1.-.83*figure)*(1.-clamp(rgb,0.,1.));
         if(wetLens)rgb=faceShield(rgb,uv,radial);
     }
     if(wound.x+wound.y>.001 && !preview) {

@@ -32,6 +32,7 @@ V3 between(V3 a, V3 b, float t) {
 struct Figure {
     Renderer &out;
     vector<GarmentRange> *seams=nullptr;
+    int finish=0;
     void headPart(GarmentRange::Part part) {
         if(seams)seams->push_back({part,0,out.data.size()});
     }
@@ -170,6 +171,18 @@ struct Figure {
         tri(p + u * -.55f, p + u * -.72f + s * .44f, p + u * -1 + s * .16f, n, dark);
     }
 
+    // Cut a tapered fold into a triangle of the garment itself. Using
+    // its own edges keeps the two strokes registered through a deep bend.
+    void crease(V3 tip,V3 across,V3 along,Color dye,float length) {
+        const V3 x=across-tip,y=along-tip,n=unit(cross(x,y));
+        auto at=[&](float u,float v){return tip+x*u+y*v+n*.0014f;};
+        tri(at(.014f,.042f),at(length,.108f),at(.08f,.18f),n,dye*.67f+tar*.09f);
+        if(finish>=2)
+            tri(at(.03f,.218f),at(length*.86f,.13f),at(.1f,.26f),n,dye*.97f+enamel*.095f);
+        if(finish>=3)
+            tri(at(.02f,.342f),at(.048f,.292f),at(.418f,.194f),n,dye*.71f);
+    }
+
     // A folded black gasket, painted bezel, smoked glass and a hard reflection.
     void optic(V3 p, V3 across, V3 up, Color glaze, Color edging, float radius, float aspect) {
         const V3 front = cross(across, up);
@@ -197,7 +210,7 @@ struct Figure {
     // Follow the curved visor in four broad segments. Keep its outline
     // continuous even when the face is seen in profile.
     void visor(V3 p, V3 up, V3 facing, float width, float halfHeight, float inset, Color color,
-               float mat = 0, float depth = 0, float corner = 0) {
+               float mat = 0, float depth = 0, float corner = 0,bool glass=false) {
         auto point = [&](float x) { return p + X * (width * x) + facing * (-x * x * inset); };
         const V3 rear=facing*depth;
         V3 prev=point(-1),a=up*(halfHeight-corner);
@@ -205,6 +218,28 @@ struct Figure {
             const V3 next=point(-1+j*.5f);
             const V3 b=up*(j==4?halfHeight-corner:halfHeight);
             panel(prev-a,next-b,next+b,prev+a,color,mat);
+            if(glass && finish) {
+                // The skyline reflection crosses all four facets. Break
+                // its edges into hard steps towards the temples.
+                auto reflection=[&](float t,float h) {
+                    return between(prev,next,t)+between(a,b,t)*h+facing*.00123f;
+                };
+                const Color dark=color*.53f+ink*.16f;
+                panel(reflection(0,-.96f),reflection(1,-.96f),reflection(1,-.44f+.08f*j),
+                      reflection(0,-.52f+.08f*j),dark);
+                if(j==2 || j==4) {
+                    const auto light=white*.71f+color*.25f;
+                    panel(reflection(.09f,-.24f),reflection(.24f,-.24f),
+                          reflection(.69f,.91f),reflection(.34f,.91f),light);
+                    if(finish>=2)panel(reflection(.36f,-.23f),reflection(.424f,-.23f),
+                          reflection(.862f,.91f),reflection(.77f,.91f),light*.87f);
+                }
+                if(finish>=3) {
+                    const V3 lip=facing*.0006f;
+                    tri(reflection(.07f,-.81f)+lip,reflection(.76f,-.77f)+lip,
+                        reflection(.14f,-.67f)+lip,facing,gray);
+                }
+            }
             if(depth>0) {
                 panel(prev+a,next+b,next+b-rear,prev+a-rear,color*.86f);
                 panel(next-b,prev-a,prev-a-rear,next-b-rear,color*.58f);
@@ -292,6 +327,16 @@ struct Figure {
                         Color paint=coat*(r.tint*(i==1?.92f:1.f-.058f*i));
                         face(prev[i-1],prev[i],row[i],paint,s);
                         face(row[i],row[i-1],prev[i-1],paint,s);
+                        if(finish && i==1 && j<6) {
+                            const V3 lift=sight*.002f+X*(.0015f*s);
+                            const V3 a=prev[0]+lift,b=row[0]+lift;
+                            const V3 c=between(prev[0],prev[1],.15f)+lift;
+                            const V3 d=between(row[0],row[1],.15f)+lift;
+                            face(a,c,d,coat*.51f,s);
+                            face(d,b,a,coat*.6f,s);
+                            if(finish>=2)
+                                face(between(a,b,.22f),between(c,d,.18f),between(a,b,.41f),enamel*.84f,s);
+                        }
                     }
                 }
                 if(j<=5){
@@ -356,7 +401,7 @@ struct Figure {
         if(lenses && mire) {
             const V3 pane=eye+sight*.019f;
             visor(pane,crown,sight,.13f,.048f,.054f,tar,0,detail?.028f:0,.013f);
-            visor(pane+sight*.004f,crown,sight,.119f,.041f,.046f,tape*.72f,1,0,.012f);
+            visor(pane+sight*.004f,crown,sight,.119f,.041f,.046f,tape*.72f,1,0,.012f,true);
             if(close) {
                 for(float s:{-1.f,1.f}) {
                     const V3 glass=pane+X*(s*.052f)-sight*.003f;
@@ -470,6 +515,35 @@ struct Figure {
             if(armDetail==wear::RescueBand) {
                 mould(root,across,up,enamel,{edge(.034f),edge(.103f)});
                 mould(root,across,up,tape,{edge(.146f),edge(.315f)});
+            }
+            if(!finish || side>0 || b.height-a.height<.067f)return;
+            // A woven service patch curves from the front to the side
+            // of the upper arm, just above the optional armband.
+            const V3 front=cross(across,up);
+            auto patchPoint=[&](float u,float v,float lift=.002f) {
+                const Band band=edge(.59f+.344f*v);
+                const float x=(u-1)*.73f,z=.73f+.27f*u;
+                return root+up*(band.height+band.cant*x)+across*(band.lean+band.width*x)+
+                       front*(band.shift+band.depth*z+lift);
+            };
+            auto badge=[&](float from,float to,Color dye,float lift) {
+                panel(patchPoint(.13f,from,lift),patchPoint(.86f,from,lift),
+                      patchPoint(.86f,to,lift),patchPoint(.13f,to,lift),dye);
+            };
+            badge(0,1,coat*.33f+tar*.46f,.001f);
+            badge(.81f,.94f,brass,.0022f);
+            for(int j=0;j<(finish>=2?2:1);++j) {
+                const float h=.08f+.33f*j;
+                for(float s:{-1.f,1.f}) {
+                    const float end=.5f+s*.266f;
+                    panel(patchPoint(end,h,.0026f),patchPoint(.5f,h+.18f,.0026f),
+                          patchPoint(.5f,h+.312f,.0026f),patchPoint(end,h+.13f,.0026f),enamel);
+                }
+            }
+            if(finish>=3)for(int i=0;i<4;++i) {
+                const float x=.176f+i*.168f;
+                panel(patchPoint(x,.036f,.0026f),patchPoint(x+.084f,.036f,.0026f),
+                      patchPoint(x+.084f,.079f,.0026f),patchPoint(x,.079f,.0026f),gray);
             }
         };
         const Band joint{.107f,r*1.03f,r*.97f,-.009f,.004f,-side*.013f,1.09f};
@@ -596,6 +670,15 @@ struct Figure {
             for (int i = 0, q = sides - 1; i < sides; q = i++) {
                 auto &a = rings[j - 1][q], &b = rings[j - 1][i], &c = rings[j][i], &d = rings[j][q];
                 out.data.insert(out.data.end(), {a, b, c, c, d, a});
+                if(finish && !leather && (i==1 || i==4 || i==5 || !i) && (j==2 || j==3)) {
+                    if((j+i)%2)crease(a.p,b.p,c.p,a.c,.712f);
+                    else crease(c.p,d.p,a.p,c.c,.85f);
+                }
+                if(finish>=2 && leather && j==2 && (i==0 || i==1 || i==4 || i==5)) {
+                    const auto n=unit(a.n+b.n)*.001f;
+                    panel(between(a.p,d.p,.63f)+n,between(b.p,c.p,.63f)+n,
+                          between(b.p,c.p,.76f)+n,between(a.p,d.p,.76f)+n,steel*.74f);
+                }
             }
         for (int i = 1; i < sides - 1; i++) {
             if (caps & 1)
@@ -883,6 +966,15 @@ struct Figure {
                     out.data.insert(out.data.end(), {a, b, c, c, d, a});
                 else
                     out.data.insert(out.data.end(), {b, a, d, d, c, b});
+                if(finish && (i==2 || i==5 || i==8) && (j==2 || j==4))
+                    crease(side>0?c.p:d.p,side>0?a.p:b.p,side>0?b.p:a.p,a.c,.81f);
+                if(finish && j==rows-1) {
+                    const V3 edge=a.n*.002f,lip=b.n*.002f;
+                    const V3 p=a.p+edge,q=b.p+lip;
+                    const V3 l=between(p,d.p,.092f),r=between(q,c.p,.092f);
+                    panel(p,q,r,l,fabric*.49f);
+                    if(finish>=2)panel(l,r,between(q,c.p,.12f),between(p,d.p,.12f),fabric*.86f+enamel*.21f);
+                }
             }
         for (int j = 1; j <= 4; j++) {
             auto &a = section[j][0], &b = section[j][1];
@@ -1239,7 +1331,10 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const float width=pose.width, run=pose.run;
     const V3 hip=pose.hip, neck=pose.neck, up=pose.up, front=pose.front;
     const V3 belt = hip + up * .072f, chest = between(hip, neck, .62f);
-    Figure g{*this,seams};
+    // Reserve small seams for close inspection. Long lenses already pass
+    // a projected camera distance, so the same cut holds up under zoom.
+    const int finish=near?std::min(detailTier,distance<4?3:distance<7?2:1):0;
+    Figure g{*this,seams,finish};
     V3 apron[2]{}, leftTail{}, leftRear{};
     const float travel = cautious ? 1.f : std::max({pose.walk, pose.tucked, pose.duck});
     float capeLift = 0;
@@ -1657,7 +1752,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
         const bool fittedHand=pose.gloved || supporting;
         if (player && near)
             wear::garmentSleeve(*this,sleeves,fittedHand?glove:between(elbow,glove,.81f),elbow,
-                                fittedHand?.051f:.073f,.097f,side);
+                                fittedHand?.051f:.073f,.097f,side,finish,pose.swing);
         else
             g.wrap(elbow, glove, .097f, .066f, 1, prosthesis ? brass : coat * .76f, near, detail ? 1 : 3);
         DC_ZONE(Upper, side);

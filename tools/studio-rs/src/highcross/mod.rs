@@ -204,26 +204,22 @@ pub fn ground(s: &mut MeshStream, terrain: &TerrainField) {
 
 pub fn street_plan(urban: &mut UrbanContext) {
     let walls = std::mem::take(&mut urban.resolved_walls);
-    let lamps = std::mem::take(&mut urban.street_lamps);
     *urban = UrbanContext::default();
     urban.resolved_walls = walls.into_iter().filter(|w| w.kind == "user").collect();
-    urban.street_lamps = lamps.into_iter().filter(|p| p.x.abs() > 17. && !crate::cordon::outside(crate::cordon::HIGHCROSS,p.x,p.z,0.)).collect();
-    for i in -15..=15 {
-        // A six metre break in the rhythm puts the hospital pair clear
-        // of the coach roof, with a sightline between both pools.
-        let z = if i == -12 { -277. } else { i as f32 * 24. + 5. };
-        if [-380., -244., -156., -46., 10., 83., 172., 270., 384.].iter().any(|n| (z - n).abs() < 10.) {
-            continue;
+    // Survey against the finished plots, not just the early road centrelines.
+    // The stagger clears the coach bays, side gates and projecting podiums.
+    #[derive(serde::Deserialize)]
+    enum Fitting { Sodium, Mercury, Apron }
+    let survey: Vec<(f32, f32, f32, Fitting)> = serde_json::from_str(include_str!(
+        "../../../../design/maps/highcross/lighting.json"
+    )).expect("Highcross lamp survey");
+    urban.street_lamps = survey.into_iter().map(|(x,z,degrees,fitting)| {
+        crate::urban_wfc::StreetLamp {
+            x, z, angle: degrees.to_radians(),
+            warm: matches!(fitting, Fitting::Sodium),
+            yard: matches!(fitting, Fitting::Apron),
         }
-        for side in [-1., 1.] {
-            urban.street_lamps.push(crate::urban_wfc::StreetLamp {
-                x: side * 12.65,
-                z,
-                angle: -side * EAST,
-                warm: !(-44.0..78.).contains(&z),
-            });
-        }
-    }
+    }).collect();
 }
 
 pub fn podiums() -> Vec<[f32; 10]> {

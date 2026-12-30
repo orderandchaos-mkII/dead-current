@@ -150,7 +150,7 @@ webp('art/districts/after-dark/carillon.png','vespers',0,87);
 require('./trailer.cjs').publish();
 const bank=fs.readFileSync('build/assets/soundbank.dcb');
 const takes=bank.readUInt32LE(4);
-if(bank.subarray(0,4).toString()!=='DCB2'||takes!==programs*takeCount) throw Error('Unknown sound bank');
+if(bank.subarray(0,4).toString()!=='DCB3'||takes!==programs*takeCount) throw Error('Unknown sound bank');
 let pos=8;
 data.peaks={};
 for (let take=0;take<takes;take++){
@@ -163,6 +163,8 @@ for (let take=0;take<takes;take++){
   else if(form>=0 && form<2*forms)
     writeCue(['rasp','venin','halo','canker'][form%forms]+(form<forms?'-presence':'-warning'),clip);
 }
+// The mechanical stop track follows all of the ordinary dry cues.
+pos+=4+2*bank.readUInt32LE(pos);
 if (pos+4!==bank.length) throw Error('Truncated sound bank');
 const raw=exec(exporter,['--calls'],{maxBuffer:8*1024*1024});
 let offset=0;

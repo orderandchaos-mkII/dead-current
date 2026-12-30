@@ -2,9 +2,10 @@
 // tilted frame as the garment. All measurements are in metres.
 struct Trunk {
     V3 belt,neck,x,y,z;
-    float height;
+    float height,swing,lift;
     Trunk(const HumanPose &pose,V3 at):belt(at),neck(pose.neck),
-        x(unit(cross(pose.up,pose.front))),y(pose.up),z(pose.front) {
+        x(unit(cross(pose.up,pose.front))),y(pose.up),z(pose.front),
+        swing(pose.swing),lift(pose.lift) {
         const V3 d=neck-belt;
         height=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
     }
@@ -12,6 +13,28 @@ struct Trunk {
         return belt+x*side+y*(level*height)+z*depth;
     }
 };
+// A short folded tape through a brass keeper. The top edge rides its
+// mounting seam. The low end swings a little behind the step and flips
+// outwards when the wearer rises, including during a reverse stride.
+void pullTab(const Trunk &t,V3 anchor,Color colour,bool reverse=false) {
+    const V3 x=reverse?t.x*-1:t.x,f=reverse?t.z*-1:t.z;
+    const V3 a=anchor+f*.004f;
+    const V3 b=a+unit(t.y*-1+x*(.123f-.16f*t.swing)+f*.133f)*.034f;
+    const V3 c=b+unit(t.y*-1+x*(.24f-.52f*t.swing+.14f*t.lift)+f*(.1f+.3f*std::abs(t.lift)))*.048f;
+    const V3 w=x*.013f;
+    panel(b-w,b+w,a+w,a-w,colour*.65f);
+    panel(c-w,c+w,b+w,b-w,colour);
+    patch(a+f*.001f,x*.018f,t.y*.01f,brass);
+    patch(a+f*.002f,x*.012f,t.y*.005f,rubber);
+    if(finish>=2) {
+        patch(between(c,b,.23f)+f*.001f,w,(b-c)*.07f,enamel);
+        patch(between(c,b,.43f)+f*.001f,w,(b-c)*.031f,tar);
+    }
+    if(finish>=3)for(float s:{-1.f,1.f}) {
+        const V3 u=w*(s*.8f)+f*.0015f;
+        patch(between(a,b,.47f)+u,x*.0013f,(a-b)*.24f,enamel*.71f);
+    }
+}
 void garment(const Trunk &t,const wear::Outfit &look,Color cloth,bool near,bool detail) {
     const V3 x=t.x,y=t.y,f=t.z;
     const int jacket=look.line(wear::Jacket),coat=look.line(wear::Coat);
@@ -58,6 +81,23 @@ void garment(const Trunk &t,const wear::Outfit &look,Color cloth,bool near,bool 
             patch(between(bottom,middle,.5f)+f*.003f,x*.003f,(middle-bottom)*.5f,trim*.79f);
         } else for(int j=0;j<5;++j)
             patch(between(bottom,middle,.1f+.211f*j)+f*.004f,x*.006f,y*.007f,trim);
+        if(finish) {
+            pullTab(t,middle+f*.003f,trim);
+            for(float s:{-1.f,1.f}) {
+                // The left and right front panels meet the existing
+                // placket. Follow the waist taper up to the chest.
+                const V3 a=t.at(s*(w-.008f)*.5f,.41f,.137f);
+                const V3 b=t.at(0,.41f,.16f),c=t.at(0,.78f,.177f);
+                const V3 d=t.at(s*.1115f,.78f,.1535f);
+                if(s>0)crease(d,c,b,cloth,.79f);
+                else crease(a,b,c,cloth,.61f);
+            }
+            if(finish>=2)for(int i=0;i<9;++i) {
+                const V3 tooth=between(bottom,middle,.056f+i*.101f)+f*.002f;
+                patch(tooth-x*.008f,x*.002f,y*.006f,cloth*.39f);
+                if(finish>=3)patch(tooth+x*.008f,x*.002f,y*.006f,cloth*.93f+enamel*.29f);
+            }
+        }
     }
 }
 // A shallow bevel catches a narrow rim of light on armour, flap edges
@@ -114,6 +154,11 @@ void protection(const Trunk &t,Item body,bool near,bool detail) {
                 if(near)patch(p+x*((w-.014f)*s)+f*.037f,x*.005f,y*.008f,edge);
             }
             if(detail)patch(p+f*.037f+y*(half*.71f),x*w,y*.005f,edge*.82f);
+            if(finish) {
+                auto lip=p+f*.037f-y*(half*.57f);
+                patch(lip,x*(w*.71f),y*.004f,tar);
+                if(finish>=2)chip(lip+x*((j%2?-1:1)*w*.41f)+f*.001f,x*.021f,y*.012f,steel);
+            }
         }
         kitPanel(t.at(0,.49f,-.174f),x*-1,y,f*-1,.153f,.347f*t.height,.039f,shell,near);
         if(near)for(int i=0;i<3;++i) {
@@ -177,6 +222,13 @@ void rigPocket(V3 p,V3 x,V3 y,V3 f,float w,float h,float d,Color pocket,bool mou
         block(buckle,x*(w*.324f),y*.014f,f*.004f,brass);
         patch(buckle+f*.005f,x*(w*.239f),y*.006f,strap);
         patch(buckle+f*.006f,x*.003f,y*.011f,enamel);
+        if(finish)for(float s:{-1.f,1.f}) {
+            const V3 top=face+x*(s*w*.527f)+y*(h*.56f);
+            patch(top,x*(w*.18f),y*(h*.228f),pocket*.41f);
+            if(finish>=2)patch(top+f*.001f,x*(w*.09f),y*(h*.138f),brass);
+            if(finish>=3)for(int i=0;i<3;++i)
+                patch(face+x*(s*w*(.32f+.178f*i))-y*(h*.526f),x*(w*.063f),y*.0024f,enamel*.79f);
+        }
     } else patch(buckle,x*(w*.262f),y*.009f,brass);
 }
 // A free-standing H harness wraps the back and shoulders. With a vest,
@@ -198,6 +250,7 @@ void webbing(const Trunk &t,Item body,bool near,bool detail) {
         for(int j=-1;j<=1;j++) {
             const V3 p=t.at(j*.095f,.379f,d+.04f);
             rigPocket(p,x,y,f,.043f,.069f,.032f,pocket*(j?.93f:1.12f),true,near,detail);
+            if(finish && j==1)pullTab(t,p+f*.052f-y*.014f,tape);
         }
     } else {
         wrap(t.at(0,.07f,0),t.at(0,.184f,0),.229f,.223f,.845f,strap,detail,3);
@@ -340,6 +393,13 @@ void backpack(const Trunk &t,Item bag,Item body,bool rig,bool near,bool detail) 
             const auto mark=face+y*(large?.164f:.109f)+z*.006f;
             patch(mark,x*.075f,y*.026f,web);
             patch(mark+z*.002f,x*.059f,y*.009f,large?tape:enamel);
+            if(finish) {
+                pullTab(t,face+x*.119f+y*(h*.381f)+z*.013f,large?enamel:tape,true);
+                if(finish>=2)for(int j=-3;j<=3;++j) {
+                    const float k=j*.014f;
+                    patch(mark+x*k+z*.003f,x*(j%2?.003f:.0016f),y*.009f,web);
+                }
+            }
         }
     } else if(survey) {
         // Instrument housing, illuminated gauge and a rolled map tube.

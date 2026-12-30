@@ -41,6 +41,20 @@ The [mixer](../../src/audio.cpp) resolves the surface at contact. It uses each r
 
 Use stereo headphones for the direction check. Each remote contact, doorway path and reflection stays where it sounded while you turn. The mixer updates ear level, arrival time and filtering. It checks height against roofs and floor slabs and suppresses room reflections across storeys. These are stereo cues with geometric occlusion. The mixer does not use a measured head-related transfer function (HRTF) for elevation.
 
+## Repeated sounds
+
+Each group of four footfalls uses every take once and alternates feet. A separate [pitch draw](../../src/pitch.hpp) keeps the same recording from always sounding high or low. Subtracting two uniform draws favours small changes. The mixer converts cents to a playback rate with `2^(cents/1200)`. One contact carries the same draw to every listener, reflected path and pack buckle. This leaves gameplay randomness, sound reach and foot placement alone.
+
+| Sound | Maximum change either way | What stays fixed |
+| --- | ---: | --- |
+| Menu navigation | 19 cents | Both layers of confirmations, alerts and countdowns |
+| Footsteps on every surface | 33 cents | Gait, original contact time, load effect and left/right placement |
+| Kite and Morrow | 14 cents | Pressure transient and firing cadence |
+| Vesper and Shrike | 10 cents | Pressure, coil, motor and firing cadence |
+| Watch | 10 cents | The report except for its relay |
+
+The [report mixer](../../src/report-audio.hpp) replaces just the short clacks in the mastered take, starting each on its original sample. The selected pistols and automatics also vary their magazine and handling sounds. A custom mono shot replaces the entire take and disables its original mechanism track.
+
 ## Source material
 
 The [take index](Live/index.csv) names each sound, its sample count and three aligned source layers. Each of 80 sound designs has four variations. There are 320 reference mixes and 960 separate stems at 48 kHz, 24-bit PCM. For example, the [road footstep](Live/boots-road-walk/1/boots-road-walk-1.wav) combines [boot](Live/boots-road-walk/1/1-boot.wav), [ground](Live/boots-road-walk/1/2-ground.wav) and [fabric](Live/boots-road-walk/1/3-fabric.wav). Adding the layers at unity reproduces the dry reference within 0.00000024 in the audited export.
@@ -62,7 +76,7 @@ The [four motor takes](../../src/textures.cpp) use the same motion curve as the 
 
 ## Runtime and verification
 
-A normal CMake build bakes `build/assets/soundbank.dcb`. The bank holds 500 dry takes in 23,870,044 bytes of signed PCM and metadata. The shared float samples use 47,736,064 bytes in memory. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback on desktop. The much larger Live folder stays out of the Mac app.
+A normal CMake build bakes `build/assets/soundbank.dcb`. The DCB3 bank holds 500 dry takes and 44 isolated 48 ms mechanical sounds in 24,072,800 bytes. The shared float samples use 47,736,064 bytes in memory. The mechanical sounds stay packed in 202,752 bytes of signed 16-bit PCM. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback on desktop. The much larger Live folder stays out of the Mac app.
 
 The [weather bank](../../assets/weather.dca) holds interleaved stereo PCM at 24 kHz. The [offline editor](../../tools/weather.py) prepares ten generated effects and separates six close droplets from the rainfall. The [48 kHz mixer](../../src/storm-audio.cpp) reads them in memory on desktop and in the browser. It uses the original synthesized weather if this bank is unavailable. A valid desktop override in `assets/audio/` named `thunder-1.wav` through `thunder-4.wav` takes precedence for that variation.
 
@@ -71,11 +85,11 @@ The [weather listening guide](../../WEATHER.md) includes the camera track, sourc
 The following are developer checks. They run from the project root.
 
 ```sh
-cmake --build build --target sound-bank field-audio impacts-audio-tests
+cmake --build build --target sound-bank field-audio impacts-audio-tests pitch-tests
 ./build/dc-audio --stems captures/local/audio/creature-stems
 (cd build && ./field-audio ../captures/local/audio)
 ./build/impacts-audio-tests captures/local/audio/impacts.wav
-ctest --test-dir build -R 'audio|acoustics|wave|footsteps|spatial|pulses|voices|weather' --output-on-failure
+ctest --test-dir build -R 'audio|acoustics|wave|footsteps|spatial|pulses|pitch|voices|weather' --output-on-failure
 ```
 
 Optional custom mixes use the reference filename directly in `assets/audio/`. The importer accepts mono or stereo WAV between 32 and 96 kHz and converts to mono at 48 kHz. Keep each warning exactly aligned to its telegraph. Rasp uses 21,600 samples, Venin 28,800, Halo 39,200 and Canker 34,400. The Undertide lash has 38,400. Run `./build/dc-audio --check assets/audio` on a replacement set before packaging. Invalid files leave the original sound intact.

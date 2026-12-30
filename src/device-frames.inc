@@ -12,6 +12,7 @@ WeaponJoint pull(Item magazine) {
 struct Assembly : Prop {
     const DevicePose &pose;
     Sections *sections=nullptr;
+    int finish=r.detailTier;
 
     // Paint and geometry both start in the rest pose. A cycling bolt must
     // carry its scratches with it as well as its highlights.
@@ -26,6 +27,63 @@ struct Assembly : Prop {
         }
     }
 #include "device-sockets.inc"
+    // Hand-painted break lines on the two sloping shoulders. The crown
+    // dimensions follow the straight portion of each frame's upper shell,
+    // stopping before the return bevel, raised rail and mounting sockets.
+    void receiverInk() {
+        if(!finish)return;
+        struct Crown { float half,cut,height,from,to; };
+        constexpr Crown crowns[frameCount]={
+            {71,16,57,-54,40}, {69,25,55,-47,115}, {55,24,51,-35,94}, {62,11,59,-48,184},
+            {72,15,61,-113,261}, {51,13,55,-37,307}, {66,14,60,-48,250}, {75,25,57,-16,122}
+        };
+        const auto crown=crowns[frameIndex(kit.frame)];
+        const float run=crown.to-crown.from;
+        const Color trim=kit.frame==Keel?indigo:kit.frame==Morrow?burgundy:enamel;
+        const Color pale=trim*.39f+white*.58f;
+        for(float s:{-1.f,1.f}) {
+            const V3 n{s*.70710678f,.70710678f,0};
+            auto at=[&](float x,float t,float offset=.52f) {
+                return V3{s*(crown.half-crown.cut+crown.cut*x),crown.height-crown.cut*x,crown.from+t*run}+n*offset;
+            };
+            // Broad, broken edge light over a darker lacquer return.
+            face(at(.036f,0),at(.33f,.018f),at(.055f,.87f),n,pale);
+            face(at(.93f,.17f),at(.974f,1),at(.61f,.96f),n,trim*.52f);
+            // A recessed stroke indicator travels with the pump, hinge
+            // or charging lever. No lamp and no mark across the sight.
+            strip(at(.34f,.14f),at(.8f,.18f),at(.8f,.65f),at(.34f,.61f),n,lead);
+            const float stroke=.535f-.36f*(pose.pump+pose.slide+pose.open);
+            strip(at(.40f,stroke,.96f),at(.72f,stroke+.026f,.96f),
+                  at(.72f,stroke+.09f,.96f),at(.40f,stroke+.064f,.96f),n,edge);
+            if(finish<2)continue;
+            for(int i=0;i<3;++i) {
+                const float t=.72f+.074f*i;
+                strip(at(.21f,t,.87f),at(.69f,t+.032f,.87f),at(.69f,t+.064f,.87f),
+                      at(.21f,t+.032f,.87f),n,i==2?coral:oil);
+            }
+            if(finish>=3) {
+                // Chipped paint in two scales and a hairline on its lip.
+                face(at(.19f,.054f,1),at(.48f,.034f,1),at(.33f,.129f,1),n,oil);
+                face(at(.48f,.034f,1),at(.53f,.062f,1),at(.33f,.129f,1),n,nickel);
+                face(at(.6f,.081f),at(.78f,.09f),at(.48f,.124f),n,slate);
+            }
+        }
+        const float z=small?-58.f:-79.f-mount.tail;
+        // Screen reflections sit beneath the segmented digits and LEDs.
+        // Keep the metal lip off the narrower pistol instrument.
+        const float w=small?34:39;
+        face({-w,17,z-.31f},{-23,29,z-.31f},{-5,29,z-.31f},back,lead);
+        face({-w,17,z-.31f},{-5,29,z-.31f},{-w,1,z-.31f},back,oil*.76f+slate*.37f);
+        panel(-w,-13,z-.25f,2*w,1.6f,slate);
+        if(finish>=2)for(float s:{-1.f,1.f}) {
+            panel(s*(w-1)-1,-7,z-.39f,1.65f,11,pewter);
+            panel(s*(w-2)-1,-10,z-.39f,3,2,brass);
+        }
+        if(finish>=3 && !small)for(float s:{-1.f,1.f})for(float h:{-28.f,28.f}) {
+            float x=s*(ember?42:54);
+            panel(x-2,h-.61f,z-1.32f,4,1.22f,oil);
+        }
+    }
     void bore(float x,float y,float z,float radius,Color rim) {
         band(x,y,z-6,z,radius,radius,rim,12,2);
         band(x,y,z,z+.8f,radius*.73f,radius*.73f,oil,12,2);
@@ -313,6 +371,7 @@ struct Assembly : Prop {
                 if(f==Morrow)morrow();else kite();
                 bolt();
                 meter(readout?pose.display(kit,energy):-1);
+                receiverInk();
                 track(false);
             });
         } else {
@@ -331,6 +390,7 @@ struct Assembly : Prop {
                     break;
             }
             meter(readout?pose.display(kit,energy):-1);
+            receiverInk();
             track(false);
             move(f==Breaker?pumpTravel:pose.hinge,[&]{track(true);});
             if(!isShotgun(f)){

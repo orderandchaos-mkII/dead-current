@@ -1,5 +1,6 @@
 #include "impacts.hpp"
 #include "impact-surface.hpp"
+#include "particle-fx.hpp"
 #include "render.hpp"
 #include "spatter.hpp"
 #include <iostream>
@@ -27,8 +28,9 @@ bool matches(const Mesh &a, const Mesh &b) {
             return false;
     return true;
 }
-Mesh render(const Impacts &fx, Vec camera = {}, WorldState bits = {}, int q = 1) {
+Mesh render(const Impacts &fx, Vec camera = {}, WorldState bits = {}, int q = 1, int tier = 0) {
     Renderer r;
+    r.detailTier=tier;
     // Existing geometry must survive, and the limit only counts this pass.
     r.data.push_back({{5, 6, 7}, {}, {}, 0});
     fx.draw(r, camera, bits, q);
@@ -176,8 +178,11 @@ void stains(WorldState bits) {
     fx.trace({camera.x, 1, camera.z}, {door.x, 1, door.z + .13f}, {0, 0, 1}, true, false, 28,0,bits);
     fx.advance(1);
     CHECK(!render(fx, camera, bits).empty() && render(fx, camera, openDoor).empty());
-    for (const auto &v:render(fx,camera,half))
-        CHECK(v.p.x>=door.x+half.aperture(0)*1.6f-.0001f);
+    for(int tier=0;tier<=3;++tier) {
+        CHECK(render(fx,camera,openDoor,2,tier).empty());
+        for(const auto &v:render(fx,camera,half,2,tier))
+            CHECK(v.p.x>=door.x+half.aperture(0)*1.6f-.0001f);
+    }
     fx.reset();
     fx.trace({camera.x,1,camera.z},{door.x-1.1f,1,door.z+.13f},{0,0,1},true,false,28,0,half);
     fx.advance(1);
@@ -371,6 +376,57 @@ void discharge() {
         CHECK(impactSurface(p,elevation(p,bits),1,bits,time)==rainfall::surface(p,bits,time));
 }
 
+void materialDetail() {
+    using K=impacts::Kind;
+    constexpr Vec near{0,4},far{0,26};
+    for(auto k:{K::Stone,K::Sheet,K::Soil,K::Water,K::Wood,K::Plate,K::Break}) {
+        const bool body=k==K::Plate || k==K::Break;
+        Impacts fx;
+        fx.trace({.72f,3.6f,4},{0,3,0},{0,0,1},!body,body,71,.02f,{},{{Keel,0},k});
+        fx.advance(.075f);
+        CHECK(matches(render(fx,far,{},2),render(fx,far,{},2,3)));
+        auto previous=render(fx,near,{},2);
+        auto lights=[](const Mesh &m) {
+            return std::count_if(m.begin(),m.end(),[](auto &v) {return v.material==1;});
+        };
+        for(int tier=1;tier<=3;++tier) {
+            auto current=render(fx,near,{},2,tier);
+            CHECK(current.size()>previous.size() && lights(current)==lights(previous));
+            CHECK(matches(current,render(fx,near,{},2,tier)));
+            previous=std::move(current);
+        }
+        fx.advance(.6f);
+        auto settled=render(fx,near,{},2,3);
+        if(body || k==K::Water)CHECK(settled.empty());
+        else {
+            CHECK(settled.size()>render(fx,near,{},2).size());
+            for(auto &v:settled)CHECK(std::abs(v.p.z-.008f)<.0001f && v.material==0);
+        }
+    }
+    auto game=std::make_unique<Game>();
+    game->particle={{0,0},1,42};
+    game->time=1+ParticleFall::impact+10;
+    auto trail=[&](int tier,float d,bool lightning) {
+        Renderer r;
+        r.detailTier=tier;
+        View v;
+        v.quality=2;v.lightning=lightning;
+        particle_fx::drawFall(r,*game,{0,1,d},{1,0,0},{0,1,0},v);
+        CHECK(!r.data.empty() && r.data.size()<3*600);
+        for(auto &v:r.data)
+            for(auto p:{v.p,v.n,v.c})CHECK(std::isfinite(p.x+p.y+p.z));
+        return std::move(r.data);
+    };
+    CHECK(matches(trail(0,53,true),trail(3,53,true)));
+    for(int tier=1;tier<=3;tier++) {
+        auto hot=trail(tier,7,true),dim=trail(tier,7,false);
+        CHECK(hot.size()==dim.size() && matches(hot,trail(tier,7,true)));
+        auto count=std::count_if(hot.begin(),hot.end(),[](auto &v){return v.material==101;});
+        CHECK(count==6*(tier+1)*50);
+        for(size_t i=0;i<hot.size();++i)
+            if(hot[i].material==101)CHECK(dim[i].c.z<hot[i].c.z*.62f);
+    }
+}
 void budgets() {
     Impacts a, b;
     for (int i = 0; i < 2000; ++i) {
@@ -394,7 +450,8 @@ void budgets() {
         a.advance(dt);
         b.advance(dt);
         for (int q = 0; q < 3; ++q)
-            CHECK(matches(render(a, {}, {}, q), render(b, {}, {}, q)));
+            for(int tier=0;tier<=3;++tier)
+                CHECK(matches(render(a, {}, {}, q,tier), render(b, {}, {}, q,tier)));
     }
     CHECK(render(a).empty());
     a.reset();
@@ -405,6 +462,7 @@ int main() {
     try {
         tracers();
         discharge();
+        materialDetail();
         for (int i = 0; i < districtCount; ++i) {
             stains({0, uint8_t(i)});
             hillside({0, uint8_t(i)});

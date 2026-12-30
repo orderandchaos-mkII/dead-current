@@ -73,7 +73,7 @@ int main(int argc,char **argv) try {
     capture.layers=std::stoi(argv[3]);
     capture.count=std::stoi(argv[7]);
     if(place==std::end(scenes)||w<320||w>1920||w%16||frames<1||frames>3600||
-       capture.count<0||capture.count>512||quality<0||quality>5||
+       capture.count<0||capture.count>512||quality<View::Eco||quality>View::Cinematic||
        capture.layers<0||capture.layers>31)throw std::runtime_error("Invalid shot or budget");
     if(!SDL_Init(SDL_INIT_VIDEO))throw std::runtime_error(SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE);

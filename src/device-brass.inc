@@ -176,6 +176,7 @@ void Renderer::fieldDevice(HumanPose &person,const WeaponCue &cue,bool laser,boo
     person.guide=frame.at(left.palm*(scale*.001f));
     const auto start=data.size();
     Assembly weapon{{{*this},k},act};
+    if(!person.near)weapon.finish=0;
     if(detail) {
         weapon.assemble(k.shots(),true,cue.railTorch,k.ammo(),false);
         if(person.near && !person.over && isFrame(cue.gun.frame)) {

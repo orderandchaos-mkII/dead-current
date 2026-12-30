@@ -78,7 +78,7 @@ array<Cue,programs> catalog() {
     entries[breach]={"undertide-breach",{"shell","surge","howl"},Sound::Undertide,1};
     return entries;
 }
-constexpr uint32_t magic=0x32424344; // DCB2. Local build cache, signed 16-bit PCM and a trailing CRC.
+constexpr uint32_t magic=0x33424344; // DCB3. Dry mixes, packed mechanical stops, trailing CRC.
 constexpr size_t maxBankBytes=48*1024*1024;
 uint32_t checksum(uint32_t crc,const vector<int16_t> &pcm) {
     auto frames=uint32_t(pcm.size());
@@ -157,22 +157,37 @@ vector<float> combine(const Layers &parts) {
 }
 void Bank::generate() {
     thunderOverride={};
+    movements.assign(stopSamples,0);
+    vector<float> action;
     for(int patch=0;patch<programs;patch++)
         for(int take=0;take<takes;take++) {
             auto &clip=clips[patch][take];
-            clip=combine(render(patch,take));
+            if(patch>=reports && patch<calls) {
+                const int tone=patch-reports;
+                clip=combine(pulse(tone,take,&action));
+                for(size_t k=0;k<std::size(stops);++k)if(stops[k].tone==tone) {
+                    const int start=stops[k].start(take);
+                    auto *dst=movements.data()+(k*takes+take)*Stop::length;
+                    for(int j=0;j<Stop::length;++j) {
+                        const float x=action.at(start+j);
+                        if(!std::isfinite(x) || std::abs(x)>1)
+                            throw std::runtime_error("Invalid mechanical stop for "+filename(patch,take));
+                        dst[j]=int16_t(std::lround(x*32767));
+                    }
+                }
+            } else clip=combine(render(patch,take));
             if(!duration(patch,clip.size()) || !std::all_of(clip.begin(),clip.end(),
                 [](float v){return std::isfinite(v) && std::abs(v)<1;}))
                 throw std::runtime_error("Invalid dry mix for "+filename(patch,take));
         }
 }
 size_t Bank::bytes() const {
-    size_t n=0;
+    size_t n=movements.size()*sizeof(int16_t);
     for(const auto &cue:clips) for(const auto &v:cue) n+=v.size()*sizeof(float);
     return n;
 }
 bool Bank::save(const string &path) const {
-    if(bytes()>maxBankBytes) return false;
+    if(bytes()>maxBankBytes || movements.size()!=stopSamples) return false;
     for(int p=0;p<programs;p++) for(const auto &clip:clips[p])
         if(!duration(p,clip.size()) || !std::all_of(clip.begin(),clip.end(),
            [](float v){return std::isfinite(v) && std::abs(v)<=1;})) return false;
@@ -187,7 +202,10 @@ bool Bank::save(const string &path) const {
         crc=checksum(crc,data);
         if(!out.write(reinterpret_cast<const char *>(data.data()),data.size()*2)) return false;
     }
-    return put(out,crc) && bool(out.flush());
+    crc=checksum(crc,movements);
+    return put(out,uint32_t(movements.size())) &&
+           out.write(reinterpret_cast<const char *>(movements.data()),movements.size()*2) &&
+           put(out,crc) && bool(out.flush());
 }
 #endif
 bool Bank::load(const string &path) {
@@ -207,8 +225,14 @@ bool Bank::load(const string &path) {
         v.resize(n);
         for(size_t j=0;j<n;j++) v[j]=data[j]/32767.f;
     }
+    uint32_t n=0;
+    if(!get(in,n) || n!=stopSamples || total+stopSamples*sizeof(int16_t)>maxBankBytes)return false;
+    candidate.movements.resize(stopSamples);
+    if(!in.read(reinterpret_cast<char *>(candidate.movements.data()),n*2))return false;
+    crc=checksum(crc,candidate.movements);
     if(!get(in,expected) || crc!=expected || in.peek()!=std::char_traits<char>::eof()) return false;
     std::swap(clips,candidate.clips);
+    movements.swap(candidate.movements);
     thunderOverride={};
     return true;
 }
@@ -242,6 +266,9 @@ int Bank::replace(const string &folder,vector<string> &errors) {
         }
         clips[patch][take]=std::move(mix);
         if(patch==stormCloud)thunderOverride[take]=true;
+        // A user-supplied mono mix has no matching isolation track.
+        if(movements.size()==stopSamples)for(size_t i=0;i<std::size(stops);++i)if(patch==reports+stops[i].tone)
+            std::fill_n(movements.data()+(i*takes+take)*Stop::length,Stop::length,0);
         n++;
     }
     return n;

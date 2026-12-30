@@ -15,6 +15,7 @@
 #include "choir-pose.hpp"
 #include "spatter.hpp"
 #include "ferry.hpp"
+#include "streets-detail.hpp"
 #include "encounter-fx.hpp"
 #include "utility-fx.hpp"
 #include "lodge-tv.hpp"
@@ -30,7 +31,17 @@
 namespace dc {
 #ifdef DC_WEB
 extern "C" int webAnisotropy();
+extern "C" int webTextureLimit();
 #endif
+static int textureSizeLimit() {
+#ifdef DC_WEB
+    return webTextureLimit();
+#else
+    GLint limit = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
+    return limit;
+#endif
+}
 #ifdef DC_OFFSCREEN
 constexpr auto prefix = "#version 300 es\nprecision highp float;precision highp int;\n";
 #else
@@ -100,6 +111,10 @@ void Renderer::init(const string &dir) {
     glUseProgram(film);
     filmSettings = glGetUniformLocation(film, "settings");
     filmEdges = glGetUniformLocation(film, "smoothEdges");
+    filmDetail = glGetUniformLocation(film, "detailTier");
+    filmScale = glGetUniformLocation(film, "sceneScale");
+    glUniform1i(glGetUniformLocation(film,"shaftDepth"),Shadows::unit);
+    glUniform1i(glGetUniformLocation(film,"poleDepth"),Shadows::poleUnit);
     industrialFilm = glGetUniformLocation(film,"industrial");
     filmNight = glGetUniformLocation(film, "blackout");
     filmWound = glGetUniformLocation(film,"wound");
@@ -263,8 +278,10 @@ void Renderer::init(const string &dir) {
     glUniform1i(uniform("wallInk"),7);
     floorSampler=uniform("floorFinish");
     floorDetail=uniform("floorDetail");
-    // Use an existing complete array until Ultra actually needs its own texture.
+    sceneDetail=uniform("detailTier");
+    // Use an existing complete array until a detailed preset needs its own texture.
     glUniform1i(floorSampler,7);
+    textureLimit=textureSizeLimit();
 #if defined(DC_WEB)
     anisotropy=webAnisotropy();
 #elif !defined(DC_OFFSCREEN)
@@ -319,12 +336,13 @@ void Renderer::init(const string &dir) {
     initShadows();
     data.reserve(32768);
 }
-// Called only when crossing the Ultra threshold. The two extra surfaces
-// occupy about 4.5 MiB with mipmaps. Release them on a return to Low.
-void Renderer::setUltra(bool enabled) {
+// The detailed floors cost about 4.5 MiB with mipmaps. Keep one copy as
+// filtering changes across the upper presets, release it on Medium or below.
+void Renderer::setDetail(const View::Profile &profile) {
     constexpr int unit = 10;
+    const bool enabled = profile.detail > 0;
     glActiveTexture(GL_TEXTURE0 + unit);
-    if (enabled) {
+    if (enabled && !floorMap) {
         constexpr int edge = 768, layers = 2;
         vector<uint8_t> rgb(edge * edge * layers * 3);
         auto f = gzopen((assetDir + "floors.bin.gz").c_str(), "rb");
@@ -338,15 +356,17 @@ void Renderer::setUltra(bool enabled) {
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-    } else {
+    } else if (!enabled && floorMap) {
         glDeleteTextures(1, &floorMap);
         floorMap = 0;
     }
+    detailTier = profile.detail;
+    glUniform1i(sceneDetail, detailTier);
     glUniform1i(floorSampler, enabled ? unit : 7);
     glUniform1i(floorDetail, enabled);
     if (anisotropy > 1) {
         constexpr GLenum filter = 0x84fe; // GL_TEXTURE_MAX_ANISOTROPY_EXT
-        const int taps = enabled ? std::min(8, anisotropy) : 1;
+        const int taps = std::min(profile.filter, anisotropy);
         for (GLuint texture : {wallMap, printMap, findMap, floorMap}) {
             glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
             if (texture) glTexParameteri(GL_TEXTURE_2D_ARRAY, filter, taps);
@@ -402,6 +422,7 @@ void Renderer::loadDistrict(int area,Vec start) {
             assetError("Invalid district draw range");
     }
     ranges.reset(batches.size());
+    streetIndex.reset(area);
     sight.reset(batches.size());
     props={};
     pages=DistrictPages{};
@@ -431,7 +452,11 @@ void Renderer::loadDistrict(int area,Vec start) {
                 if(from>=to || b.level==4)continue;
                 ranges.append(&b-batches.data(),int(from),int(to-from),vertices.data()+(from-first)*16,
                               {b.x,b.originY(),b.z},1.f/mapSize::localUnits,rangeTriangles);
-                if(b.level==0)sight.scan(&b-batches.data(),vertices.data()+(from-first)*16,int(to-from),{b.x,0,b.z});
+                if(b.level==0) {
+                    auto *base=vertices.data()+(from-first)*16;
+                    sight.scan(&b-batches.data(),base,int(to-from),{b.x,0,b.z});
+                    streetIndex.scan(base,int(to-from),{b.x,0,b.z});
+                }
             }
             if(!pages.active())glBufferSubData(GL_ARRAY_BUFFER,first*16,vertices.size(),vertices.data());
             else {
@@ -574,13 +599,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     // retaining Ultra's ground pass. Player display limits stay in View.
     const int rw = std::max(w, v.sceneWidth(w));
 #else
-    const int rw = v.sceneWidth(w);
+    const int rw = v.sceneWidth(w,h,textureLimit);
 #endif
     resize(rw, std::max(1, rw * h / w));
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     glViewport(0, 0, width, height);
     glUseProgram(program);
-    if ((v.quality == View::Ultra) != bool(floorMap)) setUltra(v.quality == View::Ultra);
+    if (detailTier != v.detailTier()) setDetail(View::profileFor(v.quality));
     glBindVertexArray(vao);
     for (int i = 1; i >= 0; i--) {
         glActiveTexture(GL_TEXTURE0 + i);
@@ -612,8 +637,9 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         return;
     }
     const auto &p = g.p[id];
+    const int sceneDistrict=g.bits.district;
     const bool industrial=!v.menu && !p.vision &&
-        (g.bits.district==mapSize::highcross || g.bits.district==mapSize::blackpine);
+        (sceneDistrict==mapSize::highcross || sceneDistrict==mapSize::blackpine);
     glUniform1i(industrialLight,industrial);
     const auto &player = g.a[id];
     Vec q = v.menu ? menuCamera : player.view();
@@ -1036,6 +1062,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     // Build opaque objects and actors once. Both the light and the eye
     // use these same posed vertices, including animated gates and loot.
     if (g.bits.district == 1) ferryDrips(*this,q,g.time*tick,v.quality);
+    if (detailTier && !v.menu) streetDetails(*this,g,v,camera,focal);
     for (int j=0;j<int(doors.size());++j) {
         const size_t start=data.size();
         gateLeaves(*this,g.bits,j,q);
@@ -1174,7 +1201,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         data.clear();
     }
     glEnable(GL_DEPTH_TEST);
-    castShadows(v,q,eye-1.62f,bearing,pulse,ls,opaque);
+    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,focal*height/width,focal);
+    castShadows(g,v,frustum,bearing,pulse,ls,opaque);
     glClear(GL_DEPTH_BUFFER_BIT);
     glUniform1i(u.mode, 0);
     // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
@@ -1207,7 +1235,6 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     std::sort(visible.begin(), visible.begin() + count);
     if constexpr (mapSize::full) glUniform1f(u.coordScale, 1.f / mapSize::localUnits);
-    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,focal*height/width,focal);
     size_t nearRuns=0;
     if constexpr(mapSize::full) {
         sight.begin(frustum);
@@ -1377,9 +1404,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             sy*(l.x-q.x)-cy*(l.z-q.z)>-.15f && dist(q,l)<42 && !g.outage(l) && visibleLight(l,l.y))
             haze(l.x, l.y, l.z, 1.94f, gels[l.tint] * (supply.gain(l)*(here < 0 ? .138f : .085f)));
 #ifdef DC_HIGHCROSS
-    // Long views of the avenue pick up the sodium lamps over the two
-    // kerbs. Use the actual bowls and the supply state, including outages.
-    // The normal depth, smoke and fog tests still apply to both halos.
+    // Long views of the avenue pick up the traffic lights between the kerbs.
     if (g.bits.district==mapSize::highcross && !v.menu && v.quality) {
         const auto &district=trial::layout(g.bits.district);
         for(const auto &s:district.sources) {
@@ -1394,6 +1419,13 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             haze(s.pos.x,s.height,s.pos.z+side*.04f,.205f+.012f*d,red*.824f);
             haze(s.pos.x,s.height,s.pos.z+side*.09f,.91f+.021f*d,red*(.16f+.11f*air.rain));
         }
+    }
+#endif
+#ifdef DC_FULL_DISTRICTS
+    // Lens cores and halation stay attached to the fittings. The scene
+    // and film passes handle light on surfaces and suspended moisture.
+    if (!v.menu && v.quality && (g.bits.district==mapSize::highcross || (detailTier && industrial))) {
+        const auto &district=trial::layout(g.bits.district);
         for (auto index:district.streetlights) {
             const auto &l=lamps[index];
             const Vec delta=l-q;
@@ -1405,6 +1437,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             const auto col=l.tint==3?Color{1.f,.55f,.19f}:Color{.39f,.72f,1.f};
             const auto centre=l-delta*(.27f/d);
             float gain=supply.gain(l)*(.74f+.26f*air.rain)*std::min(1.f,d*.136f);
+            if(detailTier)gain*=1.18f*(1-storm::ease(55.f,73.f,d));
             haze(centre.x,l.y-.09f,centre.z,.57f+.016f*d,col*(.58f*gain));
             haze(centre.x,l.y-.26f,centre.z,1.47f+.034f*d,col*((.11f+.095f*air.rain)*gain));
         }
@@ -1413,7 +1446,33 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     // Small, depth-tested particulate highlights in the nearest pools of light.
     for (int k = 0; k < 3; k++)
         if (auto l = selected[k]; l && near[k] < 13 && !g.outage(*l)) {
-            for (int j = 0; j < (v.quality >= 2 ? 32 : 14); j++) {
+            if(detailTier){
+                // Key the slow eddies to the fixture, independent of which
+                // light slot it occupies as the player turns. Rain knocks
+                // down exposed dust. Indoor beams keep their suspended grit.
+                const unsigned seed=storm::mix(uint32_t(int(l->x*23))^uint32_t(int(l->z*41)));
+                const float base=std::max(elevation(*l,g.bits),l->y-3.9f);
+                const float span=l->y-base-.12f;
+                if(span<.4f)continue;
+                const float outside=sheltered(*l,g.bits)?0.f:1.f;
+                const float breeze=outside*air.gust;
+                const float gain=supply.gain(*l)*(1-storm::ease(9.f,13.f,near[k]))*
+                                 (1-.71f*air.rain*outside);
+                if(gain<=0)continue;
+                for(int j=0;j<32+detailTier*14;j++){
+                    const auto &d=rain[(seed+j)%rain.size()];
+                    float phase=t*(.163f+.007f*d.z)+d.x;
+                    float u=std::fmod(.09f*d.y+t*(.031f+.019f*breeze),1.f);
+                    float angle=d.z+phase*.71f+.49f*std::sin(phase);
+                    float radius=(.29f+.43f*(1-u)*span)*(.55f+.42f*std::sin(d.y+.55f*phase));
+                    Vec at=*l+front(angle)*radius+air.wind*(breeze*(u-.52f));
+                    float glint=gain*(.09f+.19f*u)*storm::ease(0,.19f,u)*(1-storm::ease(.87f,1,u));
+                    float size=.008f+.007f*std::sin(.33f*d.z)+.004f*u;
+                    haze(at.x,base+span*u,at.z,size,gels[l->tint]*(glint*(.68f+.3f*std::sin(4*phase))));
+                }
+                continue;
+            }
+            for (int j = 0; j < (v.quality >= View::Medium ? 32 : 14); j++) {
                 auto r = rain[k * 40 + j];
                 float y = std::fmod(r.y + t * .17f, 3.f), x = l->x + std::sin(.54f * t + r.x) * 1.2f;
                 float z = l->z + std::cos(.48f * t + r.z) * 1.47f;
@@ -1496,7 +1555,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
         }
     }
-    const int drops=int((v.quality>=View::High?rain.size():v.quality==View::Low?725:435)*air.rain);
+    const int drops=int((v.quality>=View::Medium?rainBudget[detailTier]:v.quality==View::Low?725:435)*air.rain);
     const Vec push=air.wind*air.drift;
     const float trail=(.36f+.13f*air.glass)*(.75f+.36f*air.gust);
     const Vec velocity=air.wind*air.speed;
@@ -1510,14 +1569,15 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         Color c=tint*(.64f+.054f*(i%12))+Color{.8f,.09f,.302f}*pulse;
         if(!sheltered({x,z},g.bits)){
             float y=height+elevation({x,z},g.bits);
-            auto slant=velocity*(trail/speed);
-            data.push_back({{x,y,z}, c, ink, 8});
-            data.push_back({{x-slant.x,y+trail,z-slant.z}, c*.55f, ink, 8});
+            const float length=detailTier?trail*(.45f+.031f*d.x):trail;
+            auto slant=velocity*(length/speed);
+            data.push_back({{x,y,z}, c, ink, 8,{1,0,0}});
+            data.push_back({{x-slant.x,y+length,z-slant.z}, c*.55f, ink, 8});
         }
         // When a streak wraps, its last impact stays on the pavement.
         // Rewind the horizontal drift before throwing two small beads.
         float age=(11-height)/speed;
-        if(v.quality<View::High || age>.117f || dist({x,z},q)>10)continue;
+        if(v.quality<View::Medium || age>.117f || dist({x,z},q)>10)continue;
         Vec at=Vec{x,z}-velocity*age;
         if(sheltered(at,g.bits))continue;
         float y=elevation(at,g.bits)+.009f;
@@ -1526,8 +1586,23 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             float h=age*(.78f+.11f*side-6.9f*age);
             if(h<=0)continue;
             V3 tip=mist::point(at+Vec{air.wind.z,-air.wind.x}*u+velocity*(age*.035f),y+h);
-            data.push_back({tip,c,ink,8});
+            data.push_back({tip,c,ink,8,{1,0,0}});
             data.push_back({tip*.66f+mist::point(at,y)*.34f,c*.68f,ink,8});
+        }
+        // Only close impacts in standing water get a spray crown. Each
+        // bead follows its own arc from the same wind-corrected impact.
+        if(detailTier<2 || age>.102f || dist(at,q)>6 || (i%3 && detailTier==2) ||
+           rainfall::depth(at,g.bits.district)<=rainfall::threshold(air.level))continue;
+        for(int j=0;j<detailTier+1;j++){
+            const V3 b=rain[(i*11+j*17)%rain.size()];
+            const float lift=.42f+b.y*.057f;
+            const float h=age*(lift-7.1f*age);
+            if(h<=0)continue;
+            const Vec spread=front(d.z+2.4f*j)*(.36f+.019f*b.x)+velocity*.019f;
+            const V3 tip=mist::point(at+spread*age,y+h);
+            const V3 tail=tip-V3{spread.x,lift-14.2f*age,spread.z}*.012f;
+            data.push_back({tip,c*1.4f,ink,8,{1,0,0}});
+            data.push_back({tail,c,ink,8});
         }
     }
     flush(GL_LINES);
@@ -1565,6 +1640,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     // The archive and equipment inspections share the scene program.
     glUniform4f(shadows.sky,0,0,0,0);
     glUniform4f(shadows.lamp,0,0,0,-1);
+    glUniform1i(shadows.poleCount,0);
+    glUniform4f(shadows.poleOverlap,0,0,0,0);
     finish(width,height,t,v.quality,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound,focal,
            {-cp*std::sin(cant),cp*std::cos(cant),sp},v.film,industrial);
 }
@@ -1584,7 +1661,9 @@ void Renderer::finish(int w,int h,float time,int quality,float blackout,bool pre
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,bloom?GL_LINEAR_MIPMAP_LINEAR:GL_LINEAR);
     if(bloom)glGenerateMipmap(GL_TEXTURE_2D);
     glUniform4f(filmSettings,float(width),float(height),time,useFilm?float(quality):-1.f);
-    glUniform1i(filmEdges,!preview && quality>=View::High);
+    glUniform1i(filmEdges,!preview && quality>=View::Medium);
+    glUniform1i(filmDetail,preview || focal<=0 ? 0 : detailTier);
+    glUniform1f(filmScale,preview ? 1.f : float(width)/std::max(1,displayWidth));
     glUniform1f(filmNight,blackout);
     glUniform3f(filmWound,injury.x,injury.y,injury.z);
     glUniform4f(printStyle,float(outline),preview?1.f:0.f,float(w)/width,float(h)/height);
@@ -1603,7 +1682,8 @@ void Ui::init(const string &dir) {
  void main(){
    vec4 sampleInk=texture(tex,coord);
    // Restore contrast on downsampled type without affecting icons or artwork.
-   if(coord.y*float(textureSize(tex,0).y)<464.)sampleInk.a=clamp((sampleInk.a-.39)*1.3+.39,0.,1.);
+   vec2 pixel=coord*vec2(textureSize(tex,0));
+   if(pixel.y<464. && pixel.x<1024.)sampleInk.a=clamp((sampleInk.a-.39)*1.3+.39,0.,1.);
    frag=col*sampleInk;
  })");
     vector<uint8_t> pixels(1024 * uiAtlasHeight * 4, 255);
@@ -1639,7 +1719,22 @@ void Ui::init(const string &dir) {
 #endif
     glGenTextures(1, &atlas);
     glBindTexture(GL_TEXTURE_2D, atlas);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1024, uiAtlasHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    splitAtlas = textureSizeLimit() < uiAtlasHeight;
+    if (splitAtlas) {
+        // WebGL 2 may provide only 2048 texels per axis. Put the full icon
+        // sheet beside the type and portraits, keeping their native texels.
+        static_assert(iconHeight == 2 * iconSide && uiAtlasHeight - iconHeight <= iconHeight);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2 * iconSide, iconHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        auto strip = [&](int x, int y, int row, int rows) {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, iconSide, rows, GL_RGBA, GL_UNSIGNED_BYTE,
+                            pixels.data() + row * iconSide * 4);
+        };
+        strip(0, 0, 0, iconTop);
+        strip(iconSide, 0, iconTop, iconHeight);
+        strip(0, iconTop, folioTop, uiAtlasHeight - folioTop);
+    } else {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, iconSide, uiAtlasHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    }
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glGenVertexArrays(1, &vao);
@@ -1786,6 +1881,22 @@ void Ui::flush() {
     glBindTexture(GL_TEXTURE_2D, atlas);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (splitAtlas) {
+        // Ink polygons and glyphs use the same logical sheet as quads.
+        // The map uses a separate texture and its own normalised coordinates.
+        for (int i = 0; i < int(data.size()); ++i) {
+            if (mapFirst >= 0 && i >= mapFirst && i < mapFirst + 6) continue;
+            auto &p = data[i];
+            float row = p.v * uiAtlasHeight;
+            if (row >= folioTop) row -= iconHeight;
+            else if (row >= iconTop) {
+                p.u += 1;
+                row -= iconTop;
+            }
+            p.u *= .5f;
+            p.v = row / iconHeight;
+        }
+    }
     glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(Flat), data.data(), GL_STREAM_DRAW);
     int start=0;
     if (mapFirst>=0) {

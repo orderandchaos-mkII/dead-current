@@ -376,6 +376,78 @@ struct Brush {
         }
     }
 
+    // The first chips shed smaller, cold flakes as they tumble. Sample the
+    // parent arc at separation, then let the lighter piece fall behind.
+    // Keep every face on the visible side of the struck surface.
+    void flakes(V3 p,V3 n,V3 incoming,float age,unsigned seed,const StrikePaint &paint,int tier,Vec camera) {
+        using K=impacts::Kind;
+        const auto kind=paint.kind;
+        const bool wet=kind==K::Water, wood=kind==K::Wood, soil=kind==K::Soil;
+        const bool metal=kind==K::Sheet || kind==K::Plate || kind==K::Break;
+        const Color tint=wet?Color{.49f,.778f,.862f}:wood?Color{.811f,.462f,.208f}:
+                         soil?Color{.326f,.224f,.171f}:metal?Color{.657f,.787f,.879f}:
+                         Color{.689f,.646f,.559f};
+        const V3 side=perpendicular(n),vertical=cross(n,side);
+        const int count=paint.pellet?1+tier:2+3*tier;
+        for(int i=0;i<count && !full(4);++i) {
+            auto chip=fragment(i,seed,n,side,vertical,incoming,paint);
+            const float split=.011f+.006f*(i%5), t=age-split;
+            if(t<0)continue;
+            V3 edge=cross(n,chip.radial);
+            V3 speed=chip.speed*(chip.spark?.28f:.59f)-up*(10.2f*split)+edge*(chip.spin*.083f);
+            V3 at=p+n*.014f+chip.travel(split+(metal?.009f:.017f))+speed*t-up*(5.1f*t*t);
+            const float size=(1-smooth(t/.281f))*chip.scale;
+            const float w=size*(wood?.008f:wet?.012f:.018f);
+            const float len=size*(wood?.078f:metal?.037f:wet?.032f:.024f);
+            if(w<.002f || dot(at-p,n)<len || dist(flat(at),camera)<.9f ||
+               at.y<floorY(flat(at),bits)+len)continue;
+            float a=chip.angle+chip.spin*age*1.43f;
+            V3 axis=wet?unit(speed-up*(10.2f*t)):n*std::cos(a)+chip.radial*std::sin(a);
+            if(wet)edge=perpendicular(axis);
+            const V3 face=unit(cross(edge,axis));
+            V3 l=at-edge*w, r=at+edge*(.62f*w), top=at+axis*len;
+            V3 heel=at-axis*(.56f*len)+face*((metal?.28f:.81f)*w);
+            Color dye=tint*chip.brightness;
+            auto facet=[&](V3 x,V3 y,V3 z,float shade){
+                tri(x,y,z,unit(cross(y-x,z-x)),dye*shade);
+            };
+            facet(l,r,top,.87f);
+            facet(heel,top,r,1.04f);
+            facet(l,top,heel,wet?.71f:.45f);
+            facet(heel,r,l,wet?.87f:.32f);
+        }
+    }
+
+    // Irregular chips of bare metal follow a glancing hit. Timber splits
+    // along its grain, while brittle stone cracks into branching slivers.
+    void fissures(V3 p,V3 n,V3 side,V3 vertical,V3 incoming,float radius,
+                  impacts::Kind kind,Color rim,unsigned seed,int tier) {
+        using K=impacts::Kind;
+        const bool wood=kind==K::Wood, metal=kind==K::Sheet, soil=kind==K::Soil;
+        const V3 scrape=unit(incoming-n*dot(n,incoming),side);
+        Dice rng{seed^0x413d59cbu};
+        for(int i=0;i<2+2*tier && !full(5);++i) {
+            const float angle=i*2.4f+rng()*.68f;
+            V3 along=side*std::cos(angle)+vertical*std::sin(angle);
+            if(wood)along=unit(vertical*(i%2?1.f:-1.f)+side*(rng.signedUnit()*.21f));
+            if(metal)along=unit(along+scrape*1.26f);
+            V3 ray=along*radius, edge=cross(n,ray);
+            const float offset=rng.signedUnit()*(wood?.62f:.29f);
+            const float width=(soil?.23f:metal?.16f:.071f)*(.68f+.71f*rng());
+            V3 base=p+ray*(wood?1.21f:soil?1.07f:.67f)+edge*offset;
+            V3 mid=base+ray*(.32f+.53f*rng())+edge*(wood?.035f:.24f);
+            V3 tip=mid+ray*((soil?.29f:wood?1.76f:.83f)*(.51f+.88f*rng()));
+            tri(base-edge*width,base+edge*width,mid,n,soil?rim*.66f:ink);
+            tri(base-edge*width,mid,tip,n,metal?rim*.43f:ink);
+            tri(base+edge*width,mid,tip,n,metal?Color{.696f,.782f,.837f}:rim*1.12f);
+            if(tier>1 && !soil && !(i%2)) {
+                V3 end=mid+ray*.48f+edge*(wood?.16f:.57f);
+                tri(mid-ray*.29f,mid,end,n,ink);
+                tri(mid,end,mid+ray*.13f,n,rim);
+            }
+        }
+    }
+
     void spurt(V3 centre,V3 direction,float age,unsigned seed) {
         Dice rng{seed};
         constexpr float life=.43f;
@@ -927,6 +999,22 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
     };
     pools.newest(2 + q, [&](const Splash &s){return mist(s,true);});
     strikes.newest(detailLimit,[&](const Splash &s){return mist(s,false);});
+    // Leave space for the primary contacts and stains. A new level of
+    // detail only adds pieces, so fragments already in flight stay put.
+    auto closeTier=[&](float d) {
+        return std::min(r.detailTier,d<8?3:d<13?2:d<19?1:0);
+    };
+    if(r.detailTier && !brush.full(360))trails.newest(2+r.detailTier,[&](const Trail &e) {
+        if(e.age>=.32f || !(e.surface || e.actor) || e.paint.kind==impacts::Kind::Contact ||
+           brush.full(360))return false;
+        V3 p=unpack(e.to);
+        const float d=dist(camera,flat(p));
+        int tier=closeTier(d);
+        if(!tier || d<1)return false;
+        V3 incoming=unit(p-unpack(e.from)-up*(4*e.lift));
+        brush.flakes(p,e.actor?incoming*-1:unpack(e.normal),incoming,e.age,e.seed,e.paint,tier,camera);
+        return true;
+    });
     size_t afterAir = r.data.size();
 
     auto wound = [&](const Splash &s, bool lethal) {
@@ -1058,7 +1146,8 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         if (!e.surface || e.paint.kind==impacts::Kind::Water || brush.full(11 + 3 * q))
             return false;
         V3 p = unpack(e.to), n = unpack(e.normal);
-        if (dist(camera, flat(p)) > view)
+        const float distance=dist(camera,flat(p));
+        if (distance > view)
             return false;
         const size_t markStart = r.data.size();
         float base = elevation(flat(p), bits);
@@ -1103,6 +1192,10 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
             brush.tri(p + v * .36f, p + v * .58f + cross(n, v) * .17f, p + v * (1.19f + .81f * rng()), n,
                       ink);
         }
+        int tier=closeTier(distance);
+        if(tier && radius>.005f && !brush.full(74))
+            brush.fissures(p,n,side,vertical,unit(unpack(e.to)-unpack(e.from)-up*(4*e.lift)),
+                           radius,k,rim,e.seed,tier);
         if (ground) brush.drape(markStart);
         brush.spray=false;
         return true;

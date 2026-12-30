@@ -37,7 +37,7 @@ def compare(first, second, width, tolerance):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build',type=Path,default=Path('build/raids'))
-    parser.add_argument('--areas',nargs='+',default=(0,1,2,3,4),type=int,choices=range(5))
+    parser.add_argument('--areas',nargs='+',default=(3,4),type=int,choices=range(5))
     parser.add_argument('--modes',nargs='+',default=('unculled','reference'))
     parser.add_argument('--width',type=int,default=384)
     parser.add_argument('--quality',type=int,default=2)

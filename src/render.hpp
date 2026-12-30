@@ -10,6 +10,8 @@
 #include "district-instances.hpp"
 #include "district-pages.hpp"
 #include "district-visibility.hpp"
+#include "streets-index.hpp"
+#include "pole-lights.hpp"
 #include "brass.hpp"
 #include "gait.hpp"
 #include "heave.hpp"
@@ -37,13 +39,38 @@ constexpr Color ink{.047f, .056f, .093f}, steel{.23f, .29f, .32f}, rust{.39f, .1
 struct View {
     static constexpr float deviceFocal=1.28f;
     static float characterScale(float focal) {return std::min(1.f,1.47f/focal);}
-    // Keep the full-resolution cameras used by the stills and film tools
-    // separate from the four player-facing choices in Settings.
-    enum Quality { Eco = 0, Low = 1, High = 2, Survey = 3, Capture = 4, Ultra = 5 };
+    // Tools use camera IDs 3 and 4. Preferences store an index in presets,
+    // preserving the 1600 and 1920 budgets of existing players.
+    enum Quality { Eco = 0, Low = 1, Medium = 2, Survey = 3, Capture = 4, High = 5, Ultra = 6, Cinematic = 7 };
+    struct Profile {
+        Quality id;
+        const char *name;
+        int maxWidth, numerator, denominator, shadowSide, detail, filter;
+    };
+    static constexpr Profile presets[] = {
+        {Eco,       "Eco",        768,  1, 1,    1, 0,  1},
+        {Low,       "Low",        960,  1, 1,    1, 0,  1},
+        {Medium,    "Medium",    1600,  1, 1,  768, 0,  1},
+        {High,      "High",      1920,  1, 1,  960, 1,  4},
+        {Ultra,     "Ultra",     2560, 10, 9, 1152, 2,  8},
+        {Cinematic, "Cinematic", 3840,  3, 2, 1536, 3, 16},
+    };
+    static constexpr Profile profileFor(int id) {
+        for (auto p : presets)
+            if (p.id == id) return p;
+        if (id == Survey || id == Capture)
+            return {Quality(id), id == Survey ? "Survey" : "Capture", 0, 1, 1, 768, 0, 1};
+        return presets[0];
+    }
+    constexpr int detailTier() const { return profileFor(quality).detail; }
     int sceneWidth(int output) const {
-        if (quality == Ultra) return std::min(1920, output * 10 / 9);
-        if (quality == Survey || quality == Capture) return output;
-        return std::min(output, quality == High ? 1600 : quality == Low ? 960 : 768);
+        const auto p = profileFor(quality);
+        return p.maxWidth ? std::min(p.maxWidth, output * p.numerator / p.denominator) : output;
+    }
+    int sceneWidth(int w, int h, int limit) const {
+        // A tall window can reach the texture limit on the vertical axis first.
+        const int cap = h > w ? std::max(1, limit * w / h) : limit;
+        return std::min(cap, sceneWidth(w));
     }
     bool showDevice() const { return quality != Survey && !cleanPlate; }
     Gait gait{};
@@ -289,9 +316,9 @@ struct Renderer {
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1, filmFocal = -1, filmUp = -1, filmEdges = -1;
     GLuint litterMap = 0, brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
     GLuint floorMap = 0;
-    GLint floorSampler = -1, floorDetail = -1;
-    int anisotropy = 1;
-    void setUltra(bool enabled);
+    GLint floorSampler = -1, floorDetail = -1, sceneDetail = -1, filmDetail = -1, filmScale = -1;
+    int anisotropy = 1, textureLimit = 4096, detailTier = 0;
+    void setDetail(const View::Profile &profile);
     GLuint lodgeMap = 0, basinMap = 0;
     GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
     GLint windFront=-1, squall=-1, strikeGlow=-1;
@@ -319,16 +346,25 @@ struct Renderer {
     studio::File studioMesh;
 #endif
     struct Shadows {
+        static constexpr int unit=11;
+        static constexpr int poleUnit=12;
+        PoleLights poles;
+        LampHandoff handoff;
+        GLuint poleDepth=0;
+        GLint poleCount=-1, poleBulbs=-1, poleAim=-1, poleOverlap=-1;
+        int poleSide=0;
+        float poleShare=0;
         GLuint program=0, depth=0, target=0;
-        GLint transform=-1, tile=-1, source=-1;
-        GLint sky=-1, live=-1, direction=-1, lamp=-1;
+        GLint transform=-1, tile=-1, source=-1, districtFaces=-1;
+        GLint sky=-1, live=-1, direction=-1, lamp=-1, lampMix=-1;
         int size=0, district=-1;
         Vec centre{}, slope{};
         V3 bulb{};
-        bool lit=false;
+        float gel=0;
+        bool lit=false, moving=false;
     } shadows;
     void initShadows();
-    void castShadows(const View &v,Vec eye,float elevation,Vec strike,float flash,const float *lights,int vertices);
+    void castShadows(const Game &g,const View &v,const DistrictRanges::Frustum &view,Vec strike,float flash,const float *lights,int vertices);
     int loaded = -1;
     void loadDistrict(int area,Vec start={});
     int geometrySlots=256; // 96 MiB, smaller packs stay fully resident.
@@ -344,6 +380,7 @@ struct Renderer {
     DistrictRanges ranges;
     DistrictInstances props;
     DistrictVisibility sight;
+    StreetIndex streetIndex;
     struct DistrictRun {int cell,first,count;};
     vector<DistrictRun> runs;
     GLuint propVao=0,propMesh=0,placements=0;
@@ -366,7 +403,8 @@ struct Renderer {
         if(!groups.empty())submitProps();
     }
     vector<Vertex> data;
-    array<V3, 1560> rain;
+    static constexpr int rainBudget[]{1560, 1728, 2016, 2352};
+    array<V3, rainBudget[3]> rain;
     struct {
         GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom, thermal;
     } u{};
@@ -417,6 +455,7 @@ struct Flat {
 };
 struct Ui {
     GLuint program = 0, buf = 0, vao = 0, atlas = 0;
+    bool splitAtlas = false;
     float w = 1280, h = 720;
     Typeface display, body;
     const Typeface &typeface(const string &s) const;

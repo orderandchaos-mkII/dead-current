@@ -116,6 +116,8 @@ void fixtures(const std::filesystem::path &dir) {
         const auto &map=trial::layout(area);
         const auto indices=map.streetlights;
         CHECK(!indices.empty());
+        const auto beams=map.beams;
+        CHECK(beams.size()==indices.size());
         const auto stairs=map.stairs;
         vector<std::pair<uint32_t,vector<uint8_t>>> floors;
         vector<vector<uint8_t>> upper;
@@ -130,13 +132,19 @@ void fixtures(const std::filesystem::path &dir) {
             floorBytes+=16+r.finishes.size()+r.upper.size();
         }
         auto bytes=studio::readLayout((dir/(string(mapSize::slug(area))+".layout.bin")).string());
-        const auto tail=8+4*indices.size();
+        const auto lenses=8+9*beams.size();
+        const auto tail=8+4*indices.size()+lenses;
         CHECK(bytes.size()>tail+floorBytes && !floors.empty());
         const size_t at=bytes.size()-floorBytes;
         CHECK(std::equal(bytes.begin()+at,bytes.begin()+at+4,"FLRS"));
         CHECK(trial::loadLiveLayout(area,bytes));
         const auto &live=trial::layout(area);
         CHECK(live.streetlights==indices);
+        CHECK(live.beams.size()==beams.size());
+        for(size_t i=0;i<beams.size();++i){
+            CHECK(dist(live.beams[i].direction,beams[i].direction)<.0001f);
+            CHECK(live.beams[i].yard==beams[i].yard);
+        }
         CHECK(live.panes.size()==panes.size());
         const auto pane=bytes.size()-windowBytes;
         CHECK(std::equal(bytes.begin()+pane,bytes.begin()+pane+4,"PANE"));
@@ -183,6 +191,19 @@ void fixtures(const std::filesystem::path &dir) {
             CHECK(live.interiors[i].upper==upper[i]);
         }
         auto invalid=bytes;
+        const auto beam=at-lenses;
+        CHECK(std::equal(bytes.begin()+beam,bytes.begin()+beam+4,"BEAM"));
+        invalid[beam+16]=2; // unknown fitting
+        CHECK(!trial::loadLiveLayout(area,invalid));
+        invalid=bytes;
+        std::fill(invalid.begin()+beam+8,invalid.begin()+beam+16,0);
+        CHECK(!trial::loadLiveLayout(area,invalid)); // zero direction
+        invalid=bytes;
+        invalid.erase(invalid.begin()+beam,invalid.begin()+at);
+        CHECK(trial::loadLiveLayout(area,invalid)); // earlier plan with bare lamp indices
+        CHECK(live.beams.empty() && live.streetlights==indices);
+        CHECK(trial::loadLiveLayout(area,bytes));
+        invalid=bytes;
         std::fill(invalid.begin()+step+16,invalid.begin()+step+20,0); // empty run table
         CHECK(!trial::loadLiveLayout(area,invalid));
         invalid.assign(bytes.begin(),bytes.begin()+step+stepBytes-1);
@@ -207,6 +228,7 @@ void fixtures(const std::filesystem::path &dir) {
         // A v4 bundle with lamps but no floor extension must clear old finishes.
         invalid.assign(bytes.begin(),bytes.begin()+at);
         CHECK(!trial::loadLiveLayout(area,invalid)); // v5 always carries a pane table
+        invalid.resize(beam);
         // A pre-STEP layout still loads its lamps and takes the old stair path.
         invalid.erase(invalid.begin()+step,invalid.begin()+step+stepBytes);
         // Reconstruct v4 site rows. It had a single upstairs medical
@@ -246,6 +268,7 @@ void fixtures(const std::filesystem::path &dir) {
         invalid.resize(step);
         CHECK(trial::loadLiveLayout(area,invalid));
         CHECK(trial::layout(area).streetlights.empty());
+        CHECK(trial::layout(area).beams.empty());
         CHECK(trial::loadLiveLayout(area,bytes));
     }
 }

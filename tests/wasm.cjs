@@ -21,28 +21,40 @@ for (const asset of require(root+'/manifest.json')) {
   assert.equal(createHash('sha256').update(b).digest('hex'),asset.sha256);
   data.set(asset.path.replace('data/','assets/'),b);
 }
-let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=4;
+let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=12,textureLimit=4096;
+let detailTier=0, activeDetail=0;
 const filters=[];
 const weatherUniforms={};
 const shadowMaps=[];
+const compactStrips=[];
 let mapUploads=0,wallSheets=0,expectedSheets=0;
 let shadowDraws=0,depthPasses=0,filterEdges=false,passEdges=false,portraitPasses=0;
 const gl=new Proxy({
+  MAX_TEXTURE_SIZE:0x0d33,
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
-  getParameter:id=>{assert.equal(id,0x84ff);return filterLimit;},
+  getParameter:id=>{if(id===0x0d33)return textureLimit;assert.equal(id,0x84ff);return filterLimit;},
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
   texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
+    assert.ok(w<=textureLimit && h<=textureLimit,`Oversize ${w}x${h} texture`);
     if(w===1600 && h===1664){
       assert.equal(data.byteLength,w*h*4);
       mapUploads++;
     }
-    if(format===0x81a5){ // Depth-only atlas, two tiles per axis.
+    if(format===0x81a5){ // Street and live shadow depth atlases.
       assert.equal(w,h);
       shadowMaps.push(w);
     }
     if(layout===0x8227)assert.equal(data.byteLength,w*h*2,'water and shelter channels');
   },
+  texSubImage2D:(target,level,x,y,w,h,layout,type,data)=>{
+    assert.ok(x+w<=textureLimit && y+h<=textureLimit,'Texture subregion out of range');
+    if(textureLimit===2048 && w===1024) {
+      assert.equal(data.byteLength,w*h*4);
+      compactStrips.push([x,y,w,h]);
+    }
+  },
   texImage3D:(target,level,format,w,h,layers)=>{
+    assert.ok(w<=textureLimit && h<=textureLimit,'Oversize array texture');
     if(w===768 && h===768 && layers===2)floorUploads++;
     if(w===384 && h===384){expectedSheets=layers;wallSheets=0;}
   },
@@ -58,6 +70,7 @@ const gl=new Proxy({
   drawBuffers:attachments=>assert.deepEqual([...attachments],[0]),
   readBuffer:src=>assert.equal(src,0),
   uniform1i:(name,v)=>{
+    if(name==='detailTier')detailTier=v;
     if(name==='mode' && v===6)depthPasses++;
     if(name==='smoothEdges')passEdges=!!v;
   },
@@ -66,7 +79,7 @@ const gl=new Proxy({
     // after the main scene, with its own edge filter setting.
     if(name==='printStyle'){
       if(b) { assert.ok(!passEdges);portraitPasses++; }
-      else filterEdges=passEdges;
+      else {filterEdges=passEdges;activeDetail=detailTier;}
     }
     if(name==='squall')weatherUniforms.sky=[a,b,c,d];
     if(name==='skyTile' && c>0)shadowDraws++;
@@ -196,10 +209,10 @@ async function run() {
     key(40);check(0);
     scene(w,h);
   };
-  scene(1280,720); // High keeps smaller canvases at their native resolution.
+  scene(1280,720); // Medium keeps smaller canvases at their native resolution.
   assert.equal(floorUploads,0);
   assert.deepEqual(filters,[]);
-  assert.deepEqual(shadowMaps,[2],'no full shadow atlas at base');
+  assert.deepEqual(shadowMaps,[1,2],'only complete placeholder samplers at base');
   assert.ok(filterEdges);
   assert.ok(portraitPasses>0,'live character preview at base');
   game.dcResize(1920,1080);
@@ -213,14 +226,25 @@ async function run() {
   assert.equal(floorUploads,0);
   apply([79],1920,1080);
   assert.equal(floorUploads,1);
+  assert.equal(activeDetail,1);
   assert.deepEqual(filters,[4,4,4,4,4]);
   assert.match(atob(saves.get(preferences)),/^quality=3$/m);
+  apply([79],2133,1199);
+  assert.equal(activeDetail,2);
+  assert.deepEqual(filters.slice(5),[8,8,8,8,8]);
+  assert.match(atob(saves.get(preferences)),/^quality=4$/m);
+  apply([79],2880,1620);
+  assert.equal(activeDetail,3);
+  assert.deepEqual(filters.slice(10),[12,12,12,12,12],'respect the device AF limit');
+  assert.match(atob(saves.get(preferences)),/^quality=5$/m);
+  assert.equal(floorUploads,1,'upper presets share their finish textures');
   apply([79],768,432);
+  assert.equal(activeDetail,0);
   assert.equal(deleted,1);
-  assert.deepEqual(filters.slice(5),[1,1,1,1]);
-  apply([80],1920,1080);
+  assert.deepEqual(filters.slice(15),[1,1,1,1]);
+  apply([80],2880,1620);
   assert.equal(floorUploads,2);
-  apply([21],1600,900); // Browser reset returns to High.
+  apply([21],1600,900); // Browser reset returns to Medium.
   assert.match(atob(saves.get(preferences)),/^quality=2$/m);
   assert.equal(deleted,2);
   apply([80],960,540); // The next boot must honour an explicit Low choice.
@@ -426,20 +450,22 @@ async function run() {
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
   const before=saves.get('dead-current:solo:profile.bin');
   filterLimit=0; // A fresh context without anisotropic filtering.
+  textureLimit=2048;
   const filterCalls=filters.length;
   const again=await boot();
+  assert.deepEqual(compactStrips,[[0,0,1024,512],[1024,0,1024,2048],[0,512,1024,704]]);
   frames.length=0;
   again.dcStep(1/60);
   scene(960,540);
   again.dcSave();
   assert.equal(saves.get('dead-current:solo:profile.bin')===before,true,'saved profile should round-trip');
-  for (const n of [18,79,79,40]) {
+  for (const n of [18,79,79,79,40]) {
     again.dcKey(n,1,0,0);again.dcKey(n,0,0,0);
   }
   again.dcStep(1/30);
   assert.equal(floorUploads,3);
   assert.equal(filters.length,filterCalls);
-  assert.match(atob(saves.get(preferences)),/^quality=3$/m);
+  assert.match(atob(saves.get(preferences)),/^quality=4$/m);
   // The default district is Highcross. Go straight into a blackout on the second boot.
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
@@ -450,7 +476,8 @@ async function run() {
   assert.equal(again.dcPage(),1);
   if(works)assert.equal(again.dcChooseMap(3),0);
   opening();
-  assert.equal(shadowMaps.at(-1),2304);
+  assert.deepEqual(shadowMaps.slice(-2),[768,2016],
+    'Ultra uses 16 street tiles and whole 24-texel groups for the live atlas under the GPU limit');
   assert.ok(shadowDraws && depthPasses && filterEdges,'Ultra raid rendering');
   // Keep running past deployment. The time on the report is the first
   // zero-padded integer pair the freestanding HUD formatter encounters.
@@ -460,6 +487,9 @@ async function run() {
   again.dcKey(40,1,0,0); again.dcKey(40,0,0,0);
   again.dcStep(1/30);
   assert.equal(again.dcPage(),0,'return from the report to the safehouse');
+  // Resume the first instance with the capabilities it saw at boot.
+  textureLimit=4096;
+  filterLimit=12;
   // Check the same screen through a player action, including a time below 10s.
   game.dcResize(1280,720);
   key(11); check(3); // H opens help in raid

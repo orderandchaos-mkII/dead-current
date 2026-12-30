@@ -6,13 +6,13 @@
 
 [Air in Motion](docs/media/dead-current-atmosphere.mp4) follows a rolling can, a Hollow parting the mist and gun smoke in the rain. [Field Weather](docs/media/field-weather.mp4) shows leaf litter, drifting dust and a road disappearing into fog. Both films have English captions in the [Media section](https://orderandchaos-mkii.github.io/dead-current/#weather-films).
 
-On High and Ultra, thin ground mist reaches under canopies and drifts through open doors. In heavy fog, patrols on every setting lose sight of distant targets sooner. An equipped visor catches rain. Water runs down or dries on its own once you reach shelter.
+On Medium and above, thin ground mist reaches under canopies and drifts through open doors. In heavy fog, patrols on every setting lose sight of distant targets sooner. An equipped visor catches rain. Water runs down or dries on its own once you reach shelter.
 
 [Compare the effects locally](design/atmosphere/index.html) or see the [capture and performance notes](tools/atmosphere/README.md).
 
 ## During a raid
 
-You can deploy under a clear sky, walk out into steady rain or arrive in the middle of a thunderstorm. All five districts can also start overcast, under glass rain or beneath a radio aurora. Some raids stay dry all the way to extraction.
+You can deploy under a clear sky, walk out into steady rain or arrive in the middle of a thunderstorm. Both districts can also start overcast, under glass rain or beneath a radio aurora. Some raids stay dry all the way to extraction.
 
 Conditions commonly hold for **five to ten minutes**. A shower can pass in a couple of minutes, and a dry spell can last longer. Sometimes a front is already close when you arrive. The sky can turn grey and clear again without a drop.
 

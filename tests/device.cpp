@@ -72,6 +72,58 @@ void sights(Renderer &r,Player &p) {
               (optic && p.kit().zoom() && hit->paint.y==0),"sight height");
     }
 }
+void surfaceDetail(Renderer &r) {
+    for(auto frame:frames) {
+        subject=frame;
+        Player p;
+        auto &k=equip(p,frame);
+        size_t base=0,previous=0;
+        for(int tier=0;tier<=3;++tier) {
+            r.detailTier=tier;
+            pose(r,p);
+            const size_t clean=r.data.size();
+            check(clean>previous,"missing finish");
+            if(!tier)base=clean;
+            previous=clean;
+            p.health.bleed[zoneIndex(Zone::LeftArm)]=Bleed::Heavy;
+            pose(r,p);
+            check(tier?r.data.size()>clean:r.data.size()==clean,"left sleeve stain");
+            p.health.bleed[zoneIndex(Zone::LeftArm)]=Bleed::None;
+            sights(r,p);
+            k.parts[0]=isSidearm(frame)?Pinpoint:frameAccepts(frame,Horizon)?Horizon:Prism;
+            sights(r,p);
+            k.parts[0]=None;
+        }
+        r.detailTier=0;
+        pose(r,p);
+        check(r.data.size()==base,"finish persisted after quality change");
+    }
+    // The largest kit, including wound ink on both fitted sleeves, must
+    // leave the dot unobstructed and stay inside the foreground budget.
+    subject=Keel;
+    Player p;
+    auto &k=equip(p,Keel);
+    k.parts={Horizon,Drum,Veil,Gyro,Laser,Spur,Rake,Cradle,Lance,
+             frameAccepts(Keel,SpineMag)?SpineMag:QuickMag};
+    k.parts[coilSlot]=DuskCoil;
+    k.charge=k.capacity();
+    check(k.valid(),"detail kit");
+    p.health.bleed[zoneIndex(Zone::LeftArm)]=p.health.bleed[zoneIndex(Zone::RightArm)]=Bleed::Heavy;
+    wear::Outfit look;
+    look.set(wear::Coat,wear::Dock);
+    look.set(wear::Armwear,wear::WorkCuffs);
+    View v;
+    v.ads=1;v.optic=true;
+    for(int tier=1;tier<=3;++tier) {
+        r.detailTier=tier;
+        r.data.clear();
+        r.device(p,v,Swing{p.grip()},{},{},1.47f,look);
+        validate(r);
+        auto hit=centre(r);
+        check(hit && hit->material==1 && hit->c.x>.51f,"blocked detail optic");
+    }
+    r.detailTier=0;
+}
 void sockets(Renderer &r) {
     Player p;
     auto &k=equip(p,subject);
@@ -783,6 +835,7 @@ void lasers(Renderer &r,Game &g) {
 int main() {
     auto game=std::make_unique<Game>(1986);
     auto renderer=std::make_unique<Renderer>();
+    surfaceDetail(*renderer);
     check(reportFrame(3)==None && reportFrame(255)==None,"invalid report");
     for(Item frame:frames) {
         subject=frame;

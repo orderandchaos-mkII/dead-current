@@ -512,6 +512,10 @@ void sleeves() {
     r.width=1280;r.height=720;
     visibleSleeves(r);
     sleeveTravel(r);
+    r.detailTier=3;
+    visibleSleeves(r);
+    sleeveTravel(r);
+    r.detailTier=0;
     // Measure each arm section alone. A different hem, hood or open
     // jacket front can otherwise make a stale sleeve look like a pass.
     auto arms=[&](const w::Outfit &look,int role,float range) {
@@ -941,6 +945,36 @@ void wire() {
     Replication invalidMarket;
     CHECK(invalidMarket.refreshMarket(g,0) && !receiveMarket(invalidMarket.market,*peer,0));
 }
+void clothingDetail() {
+    auto renderer=std::make_unique<Renderer>();
+    auto &r=*renderer;
+    Actor a{};
+    w::Outfit look;
+    look.set(w::Coat,w::Dock);
+    a.dress(0,look,{Visor,Carapace,Webbing,Courier});
+    a.hp=maxHealth;
+    a.swing.grip=Grip::Fists;
+    auto model=[&](int tier,float range) {
+        r.detailTier=tier;
+        r.data.clear();
+        r.human(a,.37f,{range,0},0,{},1,-1,nullptr,nullptr,false,true);
+        return fingerprint(r);
+    };
+    auto original=model(0,2);
+    const auto base=r.data.size();
+    auto previous=base;
+    for(int tier=1;tier<=3;++tier) {
+        const auto current=model(tier,2);
+        CHECK(r.data.size()>previous && r.data.size()<=base+3*800);
+        previous=r.data.size();
+        CHECK(current!=original && current==model(tier,2));
+    }
+    // Finer stitching drops out before the original long-range silhouette.
+    CHECK(model(3,5)==model(2,5));
+    CHECK(model(3,8)==model(1,8));
+    CHECK(model(3,11)==model(0,11));
+    CHECK(original==model(0,2));
+}
 void controls() {
     auto app=std::make_unique<App>(1986);
     auto &a=*app;
@@ -1007,6 +1041,7 @@ void controls() {
 }
 int main() {
     try {
+        clothingDetail();
         catalogue();saves();silhouettes();headgear();sleeves();coatFit();equipment();raids();weaponSync();wire();controls();
         std::cout<<"Wardrobe catalogue, sleeves, saves, LAN guest books, gear gating, extraction and controls passed\n";
     } catch(const std::exception &e){std::cerr<<e.what()<<"\n";return 1;}

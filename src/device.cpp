@@ -506,7 +506,8 @@ void closedSection(Sculpt &s,V3 a,V3 b,float wa,float wb,float depth,Color c,int
 }
 // Keep the elbow below the edge of the view while the wrist travels with
 // the prop. Faceted cuffs overlap the wrist so a fast turn never opens a seam.
-void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,float side,bool fitted=false) {
+void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,float side,
+            int detail,float swing,Bleed wound=Bleed::None,bool fitted=false) {
     const float radius=(fitted?.096f:.104f)*size;
     // The weapon projection has a fixed vertical focal length. Its lower
     // clip plane is z + focal*y = 0, independent of display shape and ADS.
@@ -519,10 +520,11 @@ void sleeve(Sculpt &s,V3 elbow,V3 wrist,float size,const wear::Sleeves &sleeves,
         const float u=clearance+soft;
         elbow=elbow-normal*(clearance>soft?clearance:u*u/(4*soft));
     }
-    wear::garmentSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,radius,side);
+    wear::garmentSleeve(s.r,sleeves,wrist,elbow,(fitted?.05f:.063f)*size,radius,side,detail,swing,wound);
 }
 template<class Palm>
-void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,float reach,const wear::Sleeves &sleeves) {
+void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,float reach,const wear::Sleeves &sleeves,
+           const Health &health) {
     Sculpt s{r};
     constexpr Color leather{.258f,.152f,.152f};
     const HandTravel step(v.gait,1-DevicePose::ease(0,.46f,p.prepare+p.drive+p.follow));
@@ -550,7 +552,8 @@ void fists(Renderer &r,const Swing::Pose &p,const View &v,const Palm &brace,floa
         auto at=[&](float a,float b,float z){return palm+x*a+y*b+axis*z;};
         const auto open=[&](V3 from,V3 to){return from+(to-from)*weight;};
         V3 wrist=open(at(0,-.012f,-.062f),brace.wrist);
-        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f,sleeves,d);
+        sleeve(s,V3{d*(.38f+.065f*wind),-.439f,.091f}+step.elbow(d),wrist,.85f,sleeves,d,r.detailTier,
+               step.swing*step.move,health.bleed[zoneIndex(d>0?Zone::RightArm:Zone::LeftArm)]);
         closedSection(s,wrist,open(at(0,0,.043f),brace.palm),.055f,.063f,.94f,leather,9);
         closedSection(s,open(at(0,.002f,-.04f),wrist),open(at(0,.002f,.034f),brace.palm),.062f,.071f,.93f,lead,9);
         for(int n=0;n<4;++n) {
@@ -608,7 +611,7 @@ void Renderer::receiveCall(const View &v,float lift,const Receiver &cradle,V3 ey
     constexpr Color glove{.242f,.156f,.147f};
     const V3 palm=grip+V3{.11f,-.58f,-.15f}*(1-Haunting::curve(lift/.19f));
     const V3 wrist=palm+V3{.112f,-.111f,-.046f};
-    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f,sleeves,1);
+    sleeve(s,V3{.452f,-.472f,.041f}+step.elbow(1),wrist,.86f,sleeves,1,detailTier,step.swing*step.move);
     closedSection(s,wrist,palm+V3{.057f,.019f,-.001f},.059f,.078f,1.02f,glove,9);
     for(int i=0;i<4;i++) {
         V3 base=palm+stem*((i-1.5f)*.029f);

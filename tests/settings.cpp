@@ -181,31 +181,58 @@ void qualityLevels() {
         key(app, SDL_SCANCODE_RETURN);
         CHECK(app.v.quality == quality && app.v.sceneWidth(1728) == width && app.v.showDevice());
     };
-    step(SDL_SCANCODE_RIGHT, View::High, 1600);
-    step(SDL_SCANCODE_RIGHT, View::Ultra, 1920);
-    CHECK(app.v.sceneWidth(3840) == 1920 && app.v.sceneWidth(1280) == 1422);
+    step(SDL_SCANCODE_RIGHT, View::Medium, 1600);
+    CHECK(app.v.detailTier() == 0 && app.v.sceneWidth(1280) == 1280);
+    step(SDL_SCANCODE_RIGHT, View::High, 1728);
+    CHECK(app.v.detailTier() == 1 && app.v.sceneWidth(3840) == 1920 && app.v.sceneWidth(1280) == 1280);
     CHECK(temp.read().find("quality=3\n") != string::npos);
     App restored(1987);
+    CHECK(restored.settings.load(restored, temp.path));
+    CHECK(restored.v.quality == View::High);
+    step(SDL_SCANCODE_RIGHT, View::Ultra, 1920);
+    CHECK(app.v.detailTier() == 2 && app.v.sceneWidth(3840) == 2560 && app.v.sceneWidth(1280) == 1422);
     CHECK(restored.settings.load(restored, temp.path));
     CHECK(restored.v.quality == View::Ultra && restored.v.showDevice());
     restored.show(Options);
     key(restored, SDL_SCANCODE_LEFT);
     key(restored, SDL_SCANCODE_ESCAPE);
     CHECK(restored.v.quality == View::Ultra);
+    step(SDL_SCANCODE_RIGHT, View::Cinematic, 2592);
+    CHECK(app.v.detailTier() == 3 && app.v.sceneWidth(3840) == 3840 && app.v.sceneWidth(1280) == 1920);
+    CHECK(restored.settings.load(restored, temp.path));
+    CHECK(restored.v.quality == View::Cinematic && restored.v.showDevice());
     step(SDL_SCANCODE_RIGHT, View::Eco, 768);
-    step(SDL_SCANCODE_LEFT, View::Ultra, 1920);
+    step(SDL_SCANCODE_LEFT, View::Cinematic, 2592);
+    app.show(Options);
+    key(app, SDL_SCANCODE_DOWN);
+    key(app, SDL_SCANCODE_RIGHT);
+    key(app, SDL_SCANCODE_RIGHT);
+    key(app, SDL_SCANCODE_RETURN);
+    CHECK(app.settings.frameLimit == 40);
+    CHECK(restored.settings.load(restored, temp.path) && restored.settings.frameLimit == 40);
     app.show(Options);
     key(app, SDL_SCANCODE_R);
     key(app, SDL_SCANCODE_RETURN);
     CHECK(app.v.quality == View::Low && temp.read().find("quality=1\n") != string::npos);
     View camera;
     camera.quality = View::Survey;
-    CHECK(!camera.showDevice() && camera.sceneWidth(3840) == 3840);
+    CHECK(!camera.showDevice() && camera.detailTier() == 0 && camera.sceneWidth(3840) == 3840);
     camera.quality = View::Capture;
-    CHECK(camera.showDevice() && camera.sceneWidth(3840) == 3840);
+    CHECK(camera.showDevice() && camera.detailTier() == 0 && camera.sceneWidth(3840) == 3840);
     camera.quality = View::Ultra;
     camera.cleanPlate = true;
-    CHECK(!camera.showDevice() && camera.sceneWidth(1920) == 1920);
+    CHECK(!camera.showDevice() && camera.sceneWidth(1920) == 2133);
+    CHECK(camera.sceneWidth(1920, 1080, 2048) == 2048);
+    CHECK(camera.sceneWidth(1080, 1920, 2048) == 1152);
+    CHECK(camera.sceneWidth(1080, 1920, 4096) == 1200);
+    int previous = 0;
+    for (const auto &profile : View::presets) {
+        CHECK(profile.maxWidth > previous);
+        CHECK(profile.shadowSide == 1 || profile.shadowSide % 24 == 0);
+        CHECK(profile.id != View::Survey && profile.id != View::Capture);
+        CHECK(View::profileFor(profile.id).maxWidth == profile.maxWidth);
+        previous = profile.maxWidth;
+    }
 }
 void invalidFiles() {
     Temp temp;
@@ -229,7 +256,7 @@ void invalidFiles() {
     CHECK(app.settings.save(app) && temp.read() == replace("effects=100", "effects=57"));
     for (auto bad : {replace("version=1", "version=2"), replace("cap=0", "cap=92"), saved.substr(0, 40),
                      saved + "master=52\n", replace("width=1280", "width=8192"),
-                     replace("quality=1", "quality=4"), replace("quality=1", "quality=-1"),
+                     replace("quality=1", "quality=6"), replace("quality=1", "quality=-1"),
                      replace("ink=1", "ink=3"), replace("ink=1", "ink=-1"), saved + "ink=0\n",
                      replace("master=76", "master=101"), replace("sensitivity=100", "sensitivity=nan"),
                      replace("film=1", "film=-1"), saved + std::string(5000, 'x')}) {

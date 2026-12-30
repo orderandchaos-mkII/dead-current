@@ -1,11 +1,10 @@
 'use strict'
-// Measured on the packaged 26 Dec build. Keep these measurements independent
-// of the V16 counts refreshed by the catalogue generator.
+// Keep each dated replay independent of the geometry counts refreshed by the catalogue generator.
 const Budget = (() => {
   const cap = Math.floor((2**24-1)/3)
   const samples = {
-    highcross: {build:4191629, image:'H-avenue'},
-    blackpine: {build:3732451, image:'P-works'}
+    highcross: {build:4414786, image:'H-avenue'},
+    blackpine: {build:4221305, image:'P-works'}
   }
   const number = n => n.toLocaleString('en-GB')
   function gauge(used, max) {
@@ -15,6 +14,23 @@ const Budget = (() => {
     return '<div class="table-wrap"><table><thead><tr>'+headers.map(s=>'<th>'+s+'</th>').join('')+
       '</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('')+
       '</tbody></table></div>'
+  }
+
+  function presets(targets) {
+    const {rows}=DCHandheld
+    const frames=rows.reduce((total,r)=>total+Number(r.frames),0)
+    const districts=[...new Set(rows.map(r=>r.district))]
+    return '<article class="handheld"><div class="eyebrow">30 Dec 2026 · '+rows[0].gpu+'</div>'+
+      '<h2>Six presets at 1280&nbsp;×&nbsp;800</h2>'+
+      '<p>Each district repeats the same raid in both preset orders. The 40 FPS target allows <b>25 ms</b> per frame. These '+number(frames)+' gameplay frames measure this Mac. Steam Deck hardware still needs a separate run.</p>'+
+      (targets.some(d=>d.triangles!==samples[d.id].build)?'<p>The geometry has changed since the preset trials.</p>':'')+
+      '<div class="budget-pair">'+districts.map(name=>'<section><h3>'+name+'</h3>'+
+        table(['Preset','Scene','P95','Over 25 ms','Tracked'],rows.filter(r=>r.district===name).map(r=>[
+          r.profile,r.scene.replace('x',' × '),Number(r.p95_ms).toFixed(2)+' ms',
+          number(+r.over_25ms)+' / '+number(+r.frames),Number(r.payload_MiB).toFixed(1)+' MiB'
+        ]))+'</section>').join('')+'</div>'+
+      '<p>95% of frames finished within the P95 time across both passes. Tracked memory includes the loaded buffers and textures. The scene scales independently of the HUD.</p>'+
+      '<div class="pair"><a class="text-btn" href="graphics-presets.csv" download>Preset results CSV ↓</a><a class="text-btn" href="BUDGET.md#handheld-resolution">Per-pass timings ↗</a></div></article>'
   }
 
   function view(maps, records) {
@@ -40,9 +56,9 @@ const Budget = (() => {
     const times = DCTimings.map(r=>[r.district, r.profile+' · '+r.resolution.replace('x',' × '),number(+r.frames),
       ...[r.p50_ms,r.p95_ms,r.p99_ms,r.max_ms].map(ms=>ms+' ms'),(r.payload/1048576).toFixed(1)+' MiB'])
     const high = DCTimings.filter(r=>r.web)
-    return '<div class="budget"><div class="budget-top">'+cards.join('')+'</div>'+
-      '<article><div class="eyebrow">26 Dec 2026 · M2 Max · instancing and visibility</div><h3>Native frame time and graphics allocations</h3>'+
-      (targets.some(d=>d.triangles!==samples[d.id].build)?'<p>The mesh counts have changed since this benchmark. Measure again before release.</p>':'')+
+    return '<div class="budget">'+presets(targets)+'<div class="budget-top">'+cards.join('')+'</div>'+
+      '<article><div class="eyebrow">26 Dec 2026 · M2 Max · instancing and visibility</div><h3>Earlier frame times and graphics allocations</h3>'+
+      '<p>This baseline predates the street lighting, tree and militia placement changes.</p>'+
       table(['District','Profile','Frames','Median','P95','P99','Worst','Payload'],times)+
       '<p>The 60 Hz target allows <b>16.67 ms</b> per frame. Each native replay rendered every simulation tick, including combat, sound, HUD and a GPU finish. The table excludes warm-up, display sync, menus and network latency. These results describe this machine.</p>'+
       '<p>Graphics payload includes live buffers and texture levels after opening the map. Driver padding, the default framebuffer and transient allocations add to that total. The target is <b>512 MiB</b>.</p>'+
@@ -52,7 +68,7 @@ const Budget = (() => {
       '<h3>Militia arrival at ten seconds</h3>'+
       table(['District','Native original','Staggered','Current','Chrome original','Staggered','Current'],
         high.map(r=>[r.district,...[r.original,r.staggered,r.opening_peak_ms,r.web.original,r.web.staggered,r.web.opening_peak_ms].map(ms=>ms+' ms')]))+
-      '<p>Worst frame from 9.5 to 11.25 seconds. The native column measures work through GPU completion. Chrome measures intervals between frames. The opening now checks one garrison member and one circuit guard per tick from ten seconds onward.</p>'+
+      '<p>Worst frame from 9.5 to 11.25 seconds. The native column measures work through GPU completion. Chrome measures intervals between frames. This test checked one garrison member and one circuit guard per tick from ten seconds onward.</p>'+
       '<h3>Browser pacing</h3>'+table(['District','Average','P95 frame interval','P95 main thread + mix','Wasm heap'],
       high.map(({district,web})=>[district,web.average_hz+' Hz',web.p95_interval_ms+' ms',web.p95_step_mix_ms+' ms',web.heap_MiB+' MiB']))+
       '<p>Twelve-second Chrome runs at High, 1600 × 900, using Metal. The Wasm heap is separate from graphics memory.</p>'+
@@ -62,7 +78,7 @@ const Budget = (() => {
       '<p>The exporter groups matching furniture and vehicles after paint and material checks. Each shared mesh lives outside the V16 limit. Its visible copies still cost triangles to draw.</p></article>'+
       '<article><div class="eyebrow">Print room</div><h3>256 of 256 wall layers occupied</h3>'+gauge(256,256)+
       '<p>20 shared layers, 145 Highcross plates and 91 Blackpine plates. At 384² RGB8 with mips this is about <b>144 MiB</b> on every map. Reuse existing plates or pack several signs into one sheet.</p>'+
-      '<p>The browser manifest now covers Highcross and Blackpine Works in 191 MB. Only the current district uploads its geometry.</p></article></div></div>'
+      '<p>The browser game download includes both districts and totals '+(DCHandheld.download/1e6).toFixed(1)+' MB. Only the current district uploads its geometry.</p></article></div></div>'
   }
   return {cap, view}
 })()

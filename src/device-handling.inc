@@ -413,7 +413,7 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion,
         -.048f-.144f*v.heave.bend+.033f*v.heave.breath,.416f+.066f*v.heave.squeeze}):
         off?vaultHand(vault,v,eye,focal):Grasp{};
     if(p.grip()==Grip::Fists) {
-        fists(*this,strike,v,hand,off,sleeves);
+        fists(*this,strike,v,hand,off,sleeves,p.health);
         return;
     }
     const auto &kit=p.kit();
@@ -472,7 +472,13 @@ void Renderer::device(const Player &p,const View &v,const Swing &motion,
         const float weight=kit.frame==Breaker&&side<0?1-pose.grasp:1;
         return position+axis*(weight*std::max(0.f,span*aim.scale-offset));
     };
-    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,sleeves,1,true);
+    const float swing=step.move*step.swing;
+    // Reserve the two largest fitted cuffs within the 9,000 triangle
+    // foreground budget even with a drum, long optic and muzzle shroud.
+    const int stitching=data.size()-start>8100*3?std::min(1,detailTier):detailTier;
+    sleeve(model,elbow({.222f,-.267f,-.257f},{.415f,-.507f,.10f},right,1),aim.at(right*.001f),aim.scale,sleeves,1,
+           stitching,swing,p.health.bleed[zoneIndex(Zone::RightArm)],true);
     const auto arm=elbow({-.4f,-.268f,-.099f},{-.319f,-.481f,.15f},left,-1);
-    sleeve(model,blend(arm,{-.39f,-.45f,.087f},off),aim.at(left*.001f),aim.scale,sleeves,-1,true);
+    sleeve(model,blend(arm,{-.39f,-.45f,.087f},off),aim.at(left*.001f),aim.scale,sleeves,-1,
+           stitching,swing,p.health.bleed[zoneIndex(Zone::LeftArm)],true);
 }

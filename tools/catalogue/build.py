@@ -261,6 +261,24 @@ def measurements():
     return [dict(row, payload=payload[k], web=web.get(k)) for k, row in native.items()]
 
 
+def handheld():
+    """Keep the matched preset trials separate from the older visibility runs."""
+    presets = ('Eco', 'Low', 'Medium', 'High', 'Ultra', 'Cinematic')
+    districts = ('Highcross', 'Blackpine Works')
+    with (OUTPUT/'graphics-presets.csv').open() as source:
+        rows = list(csv.DictReader(source))
+    keys = {(r['district'], r['profile']) for r in rows}
+    if len(rows) != len(keys) or keys != {(d, p) for d in districts for p in presets}:
+        raise ValueError('Expected one measurement per district and preset')
+    for district in districts:
+        routes = {(r['gpu'], r['journey'], r['runs'], r['frames']) for r in rows
+                  if r['district'] == district}
+        if len(routes) != 1:
+            raise ValueError('Mismatched handheld replays for '+district)
+    manifest = json.loads((ROOT/'docs/play/manifest.json').read_text())
+    return dict(rows=rows, download=sum(f['bytes'] for f in manifest))
+
+
 def build(folder, *, check_retirement=False):
     raw = json.loads((folder/'inventory.json').read_text())
     if check_retirement:
@@ -282,7 +300,8 @@ def build(folder, *, check_retirement=False):
         'data/entries.js': 'window.DCEntries='+compact(rows)+'\n',
         'data/geometry.js': 'window.DCGeometry='+compact(bank)+'\n',
         'data/plates.js': 'window.DCPlates='+compact(proofs)+'\n',
-        'data/timings.js': 'window.DCTimings='+compact(measurements())+'\n',
+        'data/timings.js': ('window.DCTimings='+compact(measurements())+'\n'
+                            'window.DCHandheld='+compact(handheld())+'\n'),
     }
     for district in maps:
         files['data/'+district['id']+'.js'] = PREFIX+compact(encode(compact(district).encode()))+')\n'

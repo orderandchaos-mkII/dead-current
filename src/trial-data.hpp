@@ -131,6 +131,7 @@ struct Interior {
     }
 };
 struct Source {Vec pos;float height;uint8_t kind,seed;};
+struct PoleBeam {Vec direction; bool yard;};
 inline constexpr uint8_t trafficSignal=17;  // seed selects the Z direction of the lens
 struct Fixture {Vec pos,facing;float height;};
 struct Link {Vec at,to; const char *name; float reach;};
@@ -186,7 +187,8 @@ struct Layout {
     vector<Edge> watches; // station and street sightline in district coordinates
     vector<Exit> exits;
     vector<Light> lamps;
-    vector<uint32_t> streetlights; // indices of swan-neck road fixtures in lamps
+    vector<uint32_t> streetlights; // indices of pole-mounted fittings in lamps
+    vector<PoleBeam> beams; // same order as streetlights, empty in older plans
     vector<Site> sites;
     vector<RouteSegment> pathSegments;
     array<Vec,6> crossings{};

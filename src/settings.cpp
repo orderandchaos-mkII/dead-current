@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include <cctype>
 #include <cerrno>
 #include <charconv>
 #include <cstdio>
@@ -9,9 +10,16 @@ namespace {
 using std::to_string;
 using WindowSize = std::pair<int, int>;
 using P = Preferences;
-constexpr int renderLevels[] = {View::Eco, View::Low, View::High, View::Ultra};
-constexpr const char *renderNames[] = {"ECO   /   768", "LOW   /   960", "HIGH   /   1600", "ULTRA   /   1920"};
-static_assert(std::size(renderLevels) == std::size(renderNames));
+constexpr auto &renderLevels = View::presets;
+constexpr const char *qualityHints[] = {
+    "Lowest power use. Simple rain and lighting, with a smaller scene buffer.",
+    "Lightweight effects and rain. Designed for integrated graphics.",
+    "Dynamic shadows, ground mist and smooth ink edges. A good starting point for handhelds.",
+    "Adds detailed surfaces, street fittings and equipment, with sharper textures at an angle.",
+    "Finer shadows, richer light in fog, wet reflections and up to 1.11x resolution per axis.",
+    "Maximum detail, the finest shadows and up to 1.5x resolution per axis. High GPU cost."
+};
+static_assert(std::size(renderLevels) == std::size(qualityHints));
 enum Row {
     Mode,
     Resolution,
@@ -45,8 +53,7 @@ constexpr Option options[] = {
     {"width", "Resolution",
      "Choose a window size. Display changes revert after 15 seconds unless you confirm.", &P::width, 960,
      16384},
-    {"quality", "Render quality",
-     "Eco saves power. High renders up to 1600 pixels wide. Ultra adds sharper textures and detailed floors.",
+    {"quality", "Render quality", "",
      &P::quality, 0, int(std::size(renderLevels)) - 1},
     {"vsync", "Vertical sync", "Sync frames to your display to reduce tearing. This can add input latency.",
      &P::vsync},
@@ -79,7 +86,7 @@ constexpr Option options[] = {
      &P::armSway, 0, 100},
     {"height", "", "", &P::height, 540, 10922}};
 static_assert(std::size(options) == Rows + 1);
-constexpr int limits[] = {0, 30, 45, 60, 75, 90, 120};
+constexpr int limits[] = {0, 30, 40, 45, 60, 75, 90, 120};
 constexpr float timeout = 15;
 
 bool validSize(int w, int h) {
@@ -200,7 +207,8 @@ void Settings::snapshot(App &app) {
     syncAvailable = app.window && SDL_GL_GetCurrentContext() && SDL_GL_GetSwapInterval(&interval);
     if (syncAvailable)
         applied.vsync = interval != 0;
-    const auto level = std::find(std::begin(renderLevels), std::end(renderLevels), app.v.quality);
+    const auto level = std::find_if(std::begin(renderLevels), std::end(renderLevels),
+                                    [&](auto &p) { return p.id == app.v.quality; });
     if (level != std::end(renderLevels))
         applied.quality = int(level - std::begin(renderLevels));
     applied.film = app.v.film;
@@ -257,7 +265,7 @@ bool Settings::load(App &app, const string &file) {
 #ifdef DC_WEB
     // A first launch has no preferences file. Seed the view before taking
     // its snapshot so first launch and Reset agree. Saved choices win below.
-    app.v.quality = renderLevels[P::defaultQuality];
+    app.v.quality = renderLevels[P::defaultQuality].id;
 #endif
     path = file;
     if (path.empty()) {
@@ -401,7 +409,7 @@ void Settings::commit(App &app) {
     }
     applied = draft;
     mix(app, applied);
-    app.v.quality = renderLevels[applied.quality];
+    app.v.quality = renderLevels[applied.quality].id;
     app.v.film = applied.film;
     app.v.ink = applied.ink;
     app.v.lightning = applied.lightning;
@@ -643,9 +651,10 @@ void Settings::draw(App &app) {
             else if (i == Resolution)
                 text =
                     draft.fullscreen ? sizeName(desktopW, desktopH) : sizeName(draft.width, draft.height);
-            else if (i == Quality)
-                text = renderNames[v];
-            else if (i == Cap)
+            else if (i == Quality) {
+                text = renderLevels[v].name;
+                for (auto &c : text) c = char(std::toupper((unsigned char)c));
+            } else if (i == Cap)
                 text = v ? to_string(v) + " FPS" : "UNCAPPED";
             else if (i == Outlines)
                 text = v == 2 ? "BOLD" : v ? "FINE" : "OFF";
@@ -659,7 +668,11 @@ void Settings::draw(App &app) {
     ui.rect(52, 583, width - 104, 48, ground, .78f);
     ui.rect(52, 583, 3, 48, mint);
     ui.text(68, 587, options[focus].name, 14, mint);
-    string hint = options[focus].description;
+    if (focus == Quality) {
+        const int limit = std::min(app.scene.textureLimit, renderLevels[draft.quality].maxWidth);
+        ui.text(right - 16, 587, "MAX SCENE WIDTH    " + to_string(limit) + " PX", 14, gray, 1);
+    }
+    string hint = focus == Quality ? qualityHints[draft.quality] : options[focus].description;
     if (focus == Resolution && draft.fullscreen)
         hint = "Fullscreen follows your desktop. Select Windowed to choose a different size.";
     else if (!enabled(app, focus))

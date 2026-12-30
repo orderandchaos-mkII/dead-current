@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{
   fs.createReadStream(path.join(root,name)).pipe(res)
 })
 
-async function run([area,layers,surfaces]) {
+async function run([area,layers,surfaces,presets,compact]) {
   const gl=document.querySelector('canvas').getContext('webgl2',{antialias:false,alpha:false,depth:true})
   if(!gl)throw Error('WebGL 2 unavailable')
   const info=gl.getExtension('WEBGL_debug_renderer_info')
@@ -51,6 +51,28 @@ async function run([area,layers,surfaces]) {
     upload(target,offset,data)
   }
   const storage={getItem:()=>null,setItem:()=>{}}
+  let width=0,shadow=0,poles=0,floors=0
+  const sheets=[]
+  if(compact){
+    const query=gl.getParameter.bind(gl)
+    gl.getParameter=id=>id===gl.MAX_TEXTURE_SIZE?2048:query(id)
+  }
+  if(presets){
+    const allocate=gl.texImage2D.bind(gl),array=gl.texImage3D.bind(gl)
+    gl.texImage2D=(...args)=>{
+      if(compact && Math.max(args[3],args[4])>2048)throw Error('Oversize texture')
+      if(args[2]===gl.DEPTH_COMPONENT24)width=args[3]
+      if(args[2]===gl.DEPTH_COMPONENT16){
+        if(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE12)poles=args[3]
+        else shadow=args[3]
+      }
+      allocate(...args)
+    }
+    gl.texImage3D=(...args)=>{
+      if(args[3]===768 && args[4]===768 && args[5]===2)floors++
+      array(...args)
+    }
+  }
   const api=await window.DeadCurrent.create(data.get('dead-current.wasm'),data,storage,gl)
   data.delete('dead-current.wasm')
   if(layers!==null){
@@ -61,9 +83,58 @@ async function run([area,layers,surfaces]) {
   if(!api.dcChooseMap(area))throw Error('Cannot select map')
   const tick=()=>{api.dcStep(1/60);api.dcMix(800)}
   tick()
+  const key=code=>{api.dcKey(code,1,0,0);api.dcKey(code,0,0,0)}
+  if(presets && area===3){
+    // Check a full and split UI atlas at identical camera times. Compare
+    // tile colours so small differences in mip filtering are harmless.
+    const pixels=new Uint8Array(1600*900*4)
+    const inspect=page=>{
+      tick()
+      if(api.dcPage()!==page)throw Error('Expected page '+page)
+      gl.readPixels(0,0,1600,900,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+      const boxes=new Uint32Array(32*18*3)
+      for(let y=0;y<900;y++)for(let x=0;x<1600;x++){
+        const tile=(Math.floor(y/50)*32+Math.floor(x/50))*3
+        const offset=(y*1600+x)*4
+        for(let c=0;c<3;c++)boxes[tile+c]+=pixels[offset+c]
+      }
+      sheets.push(Array.from(boxes,v=>v/2500))
+    }
+    key(43);inspect(7);key(41);tick()
+    for(const down of [1,0])api.dcPointer(422/1280,666/720,0,0,1,down,0)
+    inspect(10);key(41);tick()
+    key(16);inspect(16);key(41);tick()
+  }
   for(let i=0;i<2;i++){api.dcKey(40,1,0,0);api.dcKey(40,0,0,0);tick()}
   if(api.dcPage()!==1)throw Error('Deployment failed')
   const frame=()=>new Promise(requestAnimationFrame)
+  if(presets){
+    // Switch with the same keys as a player, keeping the same raid and
+    // context. Test both directions, including a return from Cinematic.
+    const sequence=[]
+    for(const [name,arrow,w,s,expected] of [
+      ['Medium',0,1600,1536,0],['High',79,1600,1920,1],['Ultra',79,1777,2304,1],
+      ['Cinematic',79,2400,3072,1],['Eco',79,768,2,1],['Low',79,960,2,1],
+      ['Medium',79,1600,1536,1],['Low',80,960,2,1],['Eco',80,768,2,1],
+      ['Cinematic',80,2400,3072,2],['Medium',21,1600,1536,2]
+    ]){
+      await frame()
+      if(arrow)for(const code of [11,18,arrow,40,11])key(code)
+      if(api.dcPage()!==1)throw Error('Failed to resume '+name)
+      // Draw two frames on the same tile, including film off and on.
+      for(let pass=0;pass<2;pass++){
+        key(65);calls=copies=triangles=0
+        tick()
+        const error=gl.getError()
+        const roadSide=({High:512,Ultra:768,Cinematic:1024})[name]||1
+        if(error || gl.isContextLost() || !copies || Math.min(w,compact?2048:w)!==width ||
+           Math.min(s,compact?2016:s)!==shadow || expected!==floors || poles!==roadSide)
+          throw Error(JSON.stringify({name,pass,error,width,shadow,poles,floors,copies}))
+      }
+      sequence.push({name,width,shadow,poles,calls,triangles})
+    }
+    return {area,gpu,floors,sequence,sheets,compact}
+  }
   if(surfaces){
     // Track the same pale patch used in the Blackpine panel take. Light
     // changes during the sweep, so compare a small neighbourhood rather
@@ -179,13 +250,24 @@ async function main(){
     args:['--enable-gpu',...(process.platform==='darwin'?['--use-angle=metal']:[])]})
   try{
     const surfaces=process.argv[3]==='surfaces'
-    const layers=surfaces?31:process.argv[3]===undefined?null:Number(process.argv[3])
+    const presets=process.argv[3]==='presets'
+    const layers=surfaces?31:presets||process.argv[3]===undefined?null:Number(process.argv[3])
     if(layers!==null && (!Number.isInteger(layers)||layers<0||layers>31))throw Error('Unknown layers')
-    for(const area of surfaces?[4]:[3,4]){
+    let fullSheets
+    for(const [area,compact] of surfaces?[[4,false]]:presets?[[3,false],[3,true],[4,false]]:[[3,false],[4,false]]){
       const page=await browser.newPage({viewport:{width:1600,height:900}})
       page.on('pageerror',err=>console.error(err.message))
       await page.goto('http://127.0.0.1:'+server.address().port)
-      const {sleeves,...result}=await page.evaluate(run,[area,layers,surfaces])
+      const {sleeves,sheets,...result}=await page.evaluate(run,[area,layers,surfaces,presets,compact])
+      if(presets && area===3){
+        if(!compact)fullSheets=sheets
+        else result.uiDelta=sheets.map((tiles,i)=>{
+          const delta=tiles.map((v,j)=>Math.abs(v-fullSheets[i][j]))
+          const peak=Math.max(...delta),mean=delta.reduce((a,b)=>a+b,0)/tiles.length
+          if(peak>8 || mean>.5)throw Error('UI atlas mismatch '+JSON.stringify({i,peak,mean}))
+          return {peak,mean}
+        })
+      }
       if(sleeves && process.env.DC_STUDY_SHOTS)for(const {w,h,url} of sleeves){
         fs.writeFileSync(path.join(process.env.DC_STUDY_SHOTS,'sleeves-'+w+'x'+h+'.png'),Buffer.from(url.split(',')[1],'base64'))
       }

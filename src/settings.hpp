@@ -11,7 +11,7 @@ struct App;
 // retains the last window size for the trip back.
 struct Preferences {
 #ifdef DC_WEB
-    static constexpr int defaultQuality = 2; // High, capped at 1600
+    static constexpr int defaultQuality = 2; // Medium, capped at 1600
 #else
     static constexpr int defaultQuality = 1; // Low, capped at 960
 #endif

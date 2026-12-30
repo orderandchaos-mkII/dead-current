@@ -708,17 +708,18 @@ pub(super) fn install(
             l.sources.push(Source{x,y,z,kind:17,seed});
         }
     }
-    // Link only actual streetlight bowls to the light bank. Neon, floodlights,
-    // windows and the fluorescent strips in the shops don't attract a Moth.
+    // Each pole gets the azimuth of its physical arm. Neon, windows and
+    // the fluorescent strips in the shops don't attract a Moth.
     for lamp in &solved.urban.street_lamps {
         let reach = crate::urban_wfc::StreetLamp::OUTREACH;
         let x = lamp.x + reach * lamp.angle.sin();
         let z = lamp.z + reach * lamp.angle.cos();
-        let y = solved.terrain.road_height(lamp.x, lamp.z) + 0.14 + 5.24;
+        let y = solved.terrain.road_height(lamp.x, lamp.z) + 0.14 + lamp.lens_height();
         if let Some(i) = l.lamps.iter().position(|p|
             (p.x-x).abs()<0.01 && (p.z-z).abs()<0.01 && (p.y-y).abs()<0.15)
         {
             l.streetlights.push(i as u32);
+            l.beams.push(([lamp.angle.sin(), lamp.angle.cos()], lamp.yard));
         }
     }
 }

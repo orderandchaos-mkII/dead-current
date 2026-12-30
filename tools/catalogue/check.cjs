@@ -163,6 +163,18 @@ async function check(browser) {
   await go('budget')
   assert.match(await page.locator('.budget').textContent(),/Highcross/)
   const budgetText=await page.locator('.budget').textContent()
+  const {rows,download:bytes}=await page.evaluate(()=>DCHandheld)
+  assert.equal(rows.length,12)
+  assert.equal(await page.locator('.handheld tbody tr').count(),rows.length)
+  assert(budgetText.includes((bytes/1e6).toFixed(1)+' MB'))
+  for (const entry of rows) {
+    const group=page.locator('.handheld section').filter({hasText:entry.district})
+    const row=group.locator('tbody tr').filter({hasText:entry.profile})
+    assert((await row.textContent()).includes(Number(entry.p95_ms).toFixed(2)+' ms'))
+  }
+  const summary=(await download('.budget [href="graphics-presets.csv"]')).trim().split('\n')
+  assert(summary[0].startsWith('district,profile,scene,gpu,journey,'))
+  assert.equal(summary.length,rows.length+1)
   for (const r of await page.evaluate(()=>DCTimings)) {
     assert(budgetText.includes(r.p95_ms+' ms'))
     if (r.web) {
@@ -183,6 +195,11 @@ async function check(browser) {
       await go(route)
       if (route==='brushes') await page.locator('#systems').evaluate(el=>el.open=true)
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' overflows at '+width)
+      if (route==='budget') {
+        const fits=await page.locator('.handheld .table-wrap,.handheld td').evaluateAll(nodes=>
+          nodes.every(n=>n.clientWidth>=n.scrollWidth-1 && n.getBoundingClientRect().right<=innerWidth+1))
+        assert(fits,'Handheld results clipped at '+width)
+      }
     }
     if (width===390) {
       await page.selectOption('#sectionPick','models')

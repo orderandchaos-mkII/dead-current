@@ -56,7 +56,7 @@ if(DC_HIGHCROSS)
       "${DISTRICT_DIR}/highcross.layout.bin" "${DISTRICT_DIR}/highcross-footing.inc" "${DISTRICT_DIR}/highcross.checks" "${HIGHCROSS_MESH}")
   add_custom_command(OUTPUT ${HIGHCROSS_CONTENT}
     COMMAND "${DC_NODE}" tools/districts/raids.cjs "${DISTRICT_DIR}" --highcross
-    DEPENDS ${HIGHCROSS_INPUTS} design/maps/highcross/surface.json.gz tools/districts/raids.cjs tools/districts/footing.cjs tools/studio-rs/Cargo.toml
+    DEPENDS ${HIGHCROSS_INPUTS} design/maps/highcross/surface.json.gz design/maps/highcross/lighting.json tools/districts/raids.cjs tools/districts/footing.cjs tools/studio-rs/Cargo.toml
             tools/studio-rs/Cargo.lock tools/studio-rs/assets/asset-pack.bin
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" VERBATIM)
   list(APPEND DISTRICT_CONTENT ${HIGHCROSS_CONTENT})
@@ -314,7 +314,15 @@ if(BUILD_TESTING)
  target_link_libraries(storm-audio-tests PRIVATE sim)
  add_dependencies(storm-audio-tests district sound-bank)
  add_test(NAME storm-audio COMMAND storm-audio-tests "${CMAKE_BINARY_DIR}/assets/")
+ add_executable(pitch-tests tests/pitch.cpp)
+ target_link_libraries(pitch-tests PRIVATE sim)
+ add_dependencies(pitch-tests district sound-bank)
+ add_test(NAME pitch COMMAND pitch-tests "${CMAKE_BINARY_DIR}/assets/")
  if(DC_BLACKPINE AND NOT DC_DISTRICT_TRIAL)
+  add_executable(streets-detail-check tests/streets-detail.cpp)
+  target_link_libraries(streets-detail-check PRIVATE frontend)
+  add_dependencies(streets-detail-check district-layout)
+  add_test(NAME streets-detail COMMAND streets-detail-check "${DISTRICT_DIR}/")
   add_executable(visibility-survey EXCLUDE_FROM_ALL tools/visibility/survey.cpp)
   target_include_directories(visibility-survey PRIVATE tests tools/reel/field-notes)
   target_link_libraries(visibility-survey PRIVATE frontend)

@@ -4,6 +4,7 @@
 #include "impacts_audio.hpp"
 #include "drips.hpp"
 #include "brass.hpp"
+#include "pitch.hpp"
 namespace dc {
 Paths acoustics(Vec l, float yaw, Vec s, WorldState bits,float listenerDeck,float sourceDeck) {
     const auto &doors = world(bits).doors;
@@ -557,6 +558,13 @@ void Mixer::spent(const Event &e,const Actor &ear,WorldState bits,int time) {
         play(clip,path,level,isShotgun(h.frame)?.79f:1.f,-1,-1,h.contact,false,true);
     }
 }
+void Mixer::chime(bool confirm) {
+    // Menu navigation has its own sequence. The complete confirmation
+    // chord stays identical, including the click under the note.
+    const float rate=confirm ? 1.f : pitch::rate(pitch::draw(++clicks),pitch::click);
+    play(bank[int(Sound::Clink)],{0,1,3000,0},.105f,1.6f*rate);
+    if(confirm)play(bank[int(Sound::Note)],{.15f,1,1900,.032f},.077f,1.5f);
+}
 void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     if (e.kind > Sound::LastSound || e.floor > Timber || !std::isfinite(e.pos.x+e.pos.z+e.volume) || e.volume<=0)
         return;
@@ -624,6 +632,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     reverb.select(ear.pos,bits);
     int k=int(e.kind);
     const auto &sample=sampleFor(e);
+    const auto stops=ShotStops::forEvent(e,*originals);
     if(sample.empty())return;
     // Never pitch-shift an attack warning. Its envelope ends on the release tick.
     float speed = retching || warning || plate || presence || e.kind == Sound::Door || e.kind == Sound::LurePing || e.kind == Sound::Alarm
@@ -631,7 +640,13 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
     if (e.kind==Sound::Door && e.mass==44) speed=31.f/44; // lift shutter vs street rail
     if (special && e.take==int(Call::Wind) && e.mass) speed=profile(Visitor(e.tone%visitorCount)).wind/float(e.mass);
     if (e.kind==Sound::Step)
-        speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*(1.f+.013f*(int(e.take%4)-1.5f));
+        speed=(1.f-.051f*clamp((e.mass-8)/26.f,0.f,1.f))*pitch::rate(e.pitchDraw,pitch::boot);
+    else if(gearCue) {
+        const unsigned index=e.kind==Sound::Mag ? e.tone : e.tone/int(Handle::Count);
+        const auto frame=index<frameCount ? frames[index] : None;
+        const int cents=isSidearm(frame) ? pitch::pistol : (frame==Vesper || frame==Shrike) ? pitch::automatic : 0;
+        speed=pitch::rate(e.pitchDraw,cents);
+    }
     else if(retching)speed=retch::rate(e);
     else if(melee || e.kind>=Sound::BagBreak || e.kind==Sound::Pulse || e.kind==Sound::Scrape || e.kind==Sound::Thunder || e.kind==Sound::Undertide) speed=1.f;
     if (e.kind==Sound::Choir) {
@@ -675,7 +690,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
         const float rise=remoteStep ? elevation(path.apparent,bits)+(i==0?sourceDeck:0)-ear.floor(bits) : 0;
         if(voice && remoteStep)voice->plant(path,rise,ear);
         if (voice && e.kind==Sound::Pulse) {
-            voice->shot.set(e,path.delay*343,i==0);
+            voice->shot.set(e,path.delay*343,i==0,stops);
             // Three guards can fire over one order. Track the strongest
             // nearby report without adding up their levels or muting a gun
             // when a player holds push-to-talk.
@@ -736,7 +751,7 @@ void Mixer::sound(Event e, const Actor &ear, int id, WorldState bits,int time) {
             Path reflected{r.pan,gain,r.cutoff,r.delay,r.point,r.unshaded};
             auto *returning=play(sample,reflected,volume,speed,-1,-1,r.point,false,true);
             if(returning && remoteStep)returning->plant(reflected,0,ear);
-            if(returning && e.kind==Sound::Pulse)returning->shot.set(e,r.delay*343);
+            if(returning && e.kind==Sound::Pulse)returning->shot.set(e,r.delay*343,false,stops);
         }
     }
 }
@@ -997,7 +1012,7 @@ void Mixer::mix(float *dst, int frames) {
             float x=(*v.data)[n];
             if(n+1<int(v.data->size())) x+=((*v.data)[n+1]-x)*(v.cursor-base);
             else if(v.looping)x+=((*v.data)[0]-x)*(v.cursor-base);
-            if (v.shot.field)x=v.shot.sample(x,n);
+            if (v.shot.field)x=v.shot.sample(x,n,v.cursor-base);
             if (v.rail>0 && base<192) x*=base/192.f;
             if(v.performer!=-1) {
                 x=v.vocal.performance(x);

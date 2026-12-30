@@ -29,7 +29,7 @@ void render(const string &path,const string &reel) {
               reel=="threshold"?1600 : reel=="contact"?1440 : reel=="compare"?1200 : reel=="gates"?1050 : reel=="swings"?1250 : 0;
     if (!total) throw std::runtime_error("Unknown listening reel "+reel);
     m.environment=reel=="threshold"?.94f:.49f;
-    array<uint8_t,4> matched{};
+    array<Event,4> matched{};
     if(reel=="spatial") {
         if(!g.selectDistrict(mapSize::highcross))throw std::runtime_error("Missing Highcross");
         g.bits={0x3fff,mapSize::highcross};
@@ -78,7 +78,11 @@ void render(const string &path,const string &reel) {
                 Event e=g.events.back();
                 if(i>=820) {
                     const int k=(i-820)/53;
-                    if(k<4)matched[k]=e.take;else e.take=matched[k-4];
+                    if(k<4)matched[k]=e;
+                    else {
+                        e.take=matched[k-4].take;
+                        e.pitchDraw=matched[k-4].pitchDraw;
+                    }
                 }
                 m.sound(e,ear,0,g.bits,g.time);
             }

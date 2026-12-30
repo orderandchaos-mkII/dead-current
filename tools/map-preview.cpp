@@ -49,6 +49,8 @@ constexpr int kMaxBatches = 4096;
 constexpr int kFogHorizon = 82;
 constexpr int kFogShoulder = 56;
 constexpr int kFogDraw = 87;
+constexpr int kTreeFade = kFogDraw + 64, kTreeEnd = kTreeFade + 36; // district-fog.hpp
+constexpr int kShadowUnit = 11;
 
 struct Vec2 {
     float x = 0, z = 0;
@@ -433,6 +435,11 @@ bool loadDclyLayout(const vector<uint8_t> &buf, PreviewMap &out) {
             if (count > tmp.lamps.size()) return false;
             rd.skip(size_t(count)*4);
         }
+        if (tag("BEAM")) {
+            const uint32_t count=rd.u32();
+            if (count > tmp.lamps.size()) return false;
+            rd.skip(size_t(count)*9);
+        }
         if (tag("FLRS")) {
             if (rd.u32()!=stairs) return false;
             rd.skip(stairs);
@@ -530,7 +537,7 @@ GLuint compileProgram(const string &vert, const string &frag) {
 struct MapRenderer {
     string assetDir;
     GLuint program = 0, film = 0, vao = 0, mesh = 0, stream = 0;
-    GLuint fbo = 0, frame = 0, depth = 0;
+    GLuint fbo = 0, frame = 0, depth = 0, dummyShadow = 0;
     GLuint noiseTex = 0, shadeTex = 0, brushTex = 0, printTex = 0, wallTex = 0, basinTex = 0, dummyArray = 0, dummy2D = 0;
     int width = 0, height = 0;
     vector<Batch> batches;
@@ -559,16 +566,30 @@ struct MapRenderer {
         u.filmNight = glGetUniformLocation(film, "blackout");
         u.filmWound = glGetUniformLocation(film, "wound");
         u.printStyle = glGetUniformLocation(film, "printStyle");
+        glUniform1i(glGetUniformLocation(film, "scene"), 0);
         glUniform1i(glGetUniformLocation(film, "dust"), 1);
+        // This preview keeps depth in a renderbuffer. Leave the sampled
+        // depth, local mist and visor paths off and bind neutral 2D inputs.
+        glUniform1f(glGetUniformLocation(film, "focalLength"), 0.f);
+        glUniform1i(glGetUniformLocation(film, "detailTier"), 0);
+        glUniform1i(glGetUniformLocation(film, "sceneDepth"), 9);
+        glUniform1i(glGetUniformLocation(film, "bank"), 9);
+        glUniform1i(glGetUniformLocation(film, "wetFilm"), 9);
+        glUniform1i(glGetUniformLocation(film, "shaftDepth"), kShadowUnit);
 
         string defs = "#define GROUND_SPAN " + std::to_string(2 * kHalf) + ".0\n"
                       "#define DISTRICT_TRIAL\n"
                       "#define FOG_REACH " + std::to_string(kFogHorizon) + ".0\n"
-                      "#define FOG_SHOULDER " + std::to_string(kFogShoulder) + ".0\n";
+                      "#define FOG_SHOULDER " + std::to_string(kFogShoulder) + ".0\n"
+                      "#define TREE_FADE " + std::to_string(kTreeFade) + ".0\n"
+                      "#define TREE_END " + std::to_string(kTreeEnd) + ".0\n";
         program = compileProgram(readTextFile(dir + "scene.vert"),
                                  defs + readTextFile(dir + "paint.glsl") + "\n" + readTextFile(dir + "scene.frag"));
         glUseProgram(program);
         auto loc = [&](const char *k) { return glGetUniformLocation(program, k); };
+        glUniform1i(loc("detailTier"), 0);
+        glUniform4f(loc("castLamp"), 0, 0, 0, -1);
+        glUniform4f(loc("windFront"), 0, 0, 0, 1); // nonzero width for the stationary sky
         u.eye = loc("eye"); u.rot = loc("rot"); u.cant = loc("cant"); u.res = loc("res");
         u.lens = loc("lens"); u.time = loc("time"); u.mode = loc("mode"); u.flash = loc("flash");
         u.torch = loc("torch"); u.flare = loc("flare"); u.lights = loc("lights");
@@ -639,7 +660,7 @@ struct MapRenderer {
             glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         }
 
-        // Valid tiny placeholders for lodgeSignal (4), lootPaint (5), spatter (6), mist (9)
+        // Valid tiny placeholders for unused scene and film inputs.
         glGenTextures(1, &dummy2D);
         glActiveTexture(GL_TEXTURE4);
         glBindTexture(GL_TEXTURE_2D, dummy2D);
@@ -652,6 +673,7 @@ struct MapRenderer {
         glBindTexture(GL_TEXTURE_2D_ARRAY, dummyArray);
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, zero4);
         glUniform1i(loc("lootPaint"), 5);
+        glUniform1i(loc("scraps"), 5);
         glActiveTexture(GL_TEXTURE6);
         glBindTexture(GL_TEXTURE_2D_ARRAY, dummyArray);
         glUniform1i(loc("spatter"), 6);
@@ -697,11 +719,20 @@ struct MapRenderer {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         }
 
-        // Mist placeholder (unit 9)
         glActiveTexture(GL_TEXTURE9);
         glBindTexture(GL_TEXTURE_2D, dummy2D);
-        GLint mistLoc = loc("mist");
-        if (mistLoc >= 0) glUniform1i(mistLoc, 9);
+        // A shadow sampler cannot alias a regular sampler even if no
+        // shadows are drawn. Both programs share this fully lit texel.
+        glGenTextures(1, &dummyShadow);
+        glActiveTexture(GL_TEXTURE0 + kShadowUnit);
+        glBindTexture(GL_TEXTURE_2D, dummyShadow);
+        const uint16_t farDepth = 65535;
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT16, 1, 1, 0,
+                     GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, &farDepth);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+        glUniform1i(loc("casterDepth"), kShadowUnit);
 
         // Set healthy tube levels (1.0) once
         array<float, 128> healthy{};
@@ -976,7 +1007,8 @@ struct MapRenderer {
         glUniform4f(u.filmSettings, float(width), float(height), timeSec, 2.f);
         glUniform1f(u.filmNight, night ? 1.f : 0.f);
         glUniform3f(u.filmWound, 0.f, 0.f, 0.f);
-        glUniform4f(u.printStyle, 1.f, 0.f, float(winW) / width, float(winH) / height);
+        // The scene fills its texture even when the window exceeds the 1600 px cap.
+        glUniform4f(u.printStyle, 1.f, 0.f, 1.f, 1.f);
         glDrawArrays(GL_TRIANGLES, 0, 3);
     }
 };

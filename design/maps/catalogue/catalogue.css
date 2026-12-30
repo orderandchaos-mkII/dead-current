@@ -157,6 +157,8 @@ details p{margin-top:7px}
 .budget h2{font:32px/1.1 Deck,sans-serif;letter-spacing:.03em;text-transform:uppercase;margin:4px 0 13px}
 .budget p{font-size:15px;margin:10px 0;max-width:84ch}
 .budget b{color:var(--paper)}
+.handheld .budget-pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,445px),1fr))}
+.handheld section{min-width:0}
 .gauge{height:7px;margin:9px 0;background:#43525b;border-radius:2px;overflow:hidden}
 .gauge i{height:100%;display:block;background:var(--acid)}
 .gauge.hot i{background:var(--hot)}
@@ -166,6 +168,20 @@ th,td{text-align:right;padding:9px 7px;border-bottom:var(--rule)}
 td:first-child,th:first-child{text-align:left;padding-left:0}
 th{color:var(--fade);font-size:10px}
 table a{color:var(--sky)}
+@media(max-width:560px){
+  .handheld table,.handheld tbody{display:block}
+  .handheld thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .handheld tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 0;padding:12px 0;border-top:var(--rule)}
+  .handheld td{border:0;padding:0;font-size:12px;font-variant-numeric:tabular-nums}
+  .handheld td:first-child{font-weight:bold;font-size:14px}
+  .handheld td:nth-child(2){grid-column:span 2;color:var(--fade)}
+  .handheld td:nth-child(3){text-align:left}
+  .handheld td:nth-child(4){text-align:center}
+  .handheld td::before{display:block;font-size:10px;color:var(--fade);margin-bottom:2px}
+  .handheld td:nth-child(3)::before{content:'P95'}
+  .handheld td:nth-child(4)::before{content:'Over 25 ms'}
+  .handheld td:nth-child(5)::before{content:'Tracked'}
+}
 @media(min-width:1650px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.grid.wide{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1260px){#tools{flex-wrap:wrap}#tools select{max-width:172px;flex:1}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.grid.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.label{padding:12px}.label strong{font-size:15px}}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.search{flex-basis:100%}#tools select{max-width:none}.drawer{grid-template-columns:minmax(0,1fr) 390px}.studio{display:none}.wrap{width:94%}.heading{padding:28px 0 18px}.budget article{padding:16px}.budget article img{margin:-16px -16px 15px;width:calc(100% + 32px)}}

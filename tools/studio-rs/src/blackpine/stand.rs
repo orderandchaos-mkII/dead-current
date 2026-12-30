@@ -20,143 +20,293 @@ pub(super) fn size(k: &str, v: usize) -> (f32, f32) {
     ((0.117 + 0.0124 * h) * (0.874 + grain(v, 1) * 0.32), h)
 }
 
+// One continuous, tapered stem. Keep the lower part on the collision post,
+// then allow the leader to bend above the first branches.
+struct Leader {
+    h: f32,
+    r: f32,
+    lean: [f32; 2],
+}
+
+impl Leader {
+    fn at(&self, y: f32) -> [f32; 3] {
+        // Interpolate the same spans as the bark. A curved approximation
+        // can leave the small branches clear of a very thin leaning tip.
+        let h = self.h;
+        let t = if y < 0.44 * h {
+            0.075 * ((y - 0.79) / (0.44 * h - 0.79)).max(0.)
+        } else if y < 0.77 * h {
+            0.075 + 0.417 * (y / h - 0.44) / 0.33
+        } else {
+            0.492 + 0.508 * (y / h - 0.77) / 0.23
+        };
+        [self.lean[0] * t, y, self.lean[1] * t]
+    }
+
+    fn trunk(&self, s: &mut MeshStream, f: Frame, bark: Colour, snag: bool, v: usize) {
+        let radius = self.r;
+        let ring = |y, w: f32, flare: f32| {
+            let [x, y, z] = self.at(y);
+            std::array::from_fn::<_, 6, _>(|i| {
+                let (sn, cs) = (TAU * (i as f32 / 6. + grain(v, 22))).sin_cos();
+                let a = radius * w * (1. + flare * grain(v, i + 14));
+                f.pt(x + cs * a, y, z + sn * a)
+            })
+        };
+        let mut low = ring(-0.636, 1.31, 0.67);
+        for top in [
+            ring(0.79, 0.984, 0.083),
+            ring(self.h * 0.44, 0.73, 0.098),
+            ring(self.h * 0.77, 0.457, 0.121),
+            ring(self.h, if snag { 0.31 } else { 0.064 }, 0.135),
+        ] {
+            for i in 0..6 {
+                let j = (i + 1) % 6;
+                let stain = tint(bark, 0.86 + grain(v, 232 + i) * 0.28);
+                s.quad(low[i], top[i], top[j], low[j], stain, BARK, 1., None);
+            }
+            low = top;
+        }
+        if snag {
+            let [x, y, z] = self.at(self.h);
+            let splinter = f.pt(x + radius * 0.17, y + 0.21 + grain(v, 23) * 0.62, z);
+            for i in 0..6 {
+                let cut = if i < 2 {
+                    tint(SAND, 0.71)
+                } else {
+                    tint(bark, 1.37)
+                };
+                s.tri(low[i], splinter, low[(i + 1) % 6], cut, PINE, 1., None);
+            }
+        }
+    }
+}
+
+// Broken wood tapers to a point with a bend at the old fork. Use the
+// triangular cross section on short stubs as well as the longer snags.
+fn stub(
+    s: &mut MeshStream,
+    f: Frame,
+    base: [f32; 3],
+    a: f32,
+    reach: f32,
+    rise: f32,
+    r: f32,
+    bark: Colour,
+) {
+    let (sn, cs) = a.sin_cos();
+    let pt = |u: f32, h: f32, w: f32| {
+        f.pt(
+            base[0] + u * cs - w * sn,
+            base[1] + h,
+            base[2] + u * sn + w * cs,
+        )
+    };
+    let ring = |u, h, w, r| {
+        [
+            pt(u, h + r, w),
+            pt(u, h - r * 0.61, w + r),
+            pt(u, h - r * 0.61, w - r),
+        ]
+    };
+    let p = ring(0., 0., 0., r);
+    let q = ring(reach * 0.62, rise * 0.74 - 0.092, 0., r * 0.54);
+    let tip = pt(reach, rise, reach * 0.133);
+    for i in 0..3 {
+        let j = (i + 1) % 3;
+        s.quad(p[j], q[j], q[i], p[i], bark, BARK, 1., None);
+        s.tri(q[j], tip, q[i], tint(bark, 1.23), BARK, 1., None);
+    }
+}
+
+// Texture coordinates and wind weights come from the corner index. The
+// roots of both the big masses and the boughs stay pinned to the leader.
+fn fold(s: &mut MeshStream, p: [[f32; 3]; 3], ink: Colour, uv: [usize; 3]) {
+    let start = s.verts.len();
+    s.tri(p[0], p[1], p[2], ink, 148., 1., None);
+    for (vertex, corner) in s.verts[start..].iter_mut().zip(uv) {
+        vertex.mat += corner as f32 / 128.;
+    }
+}
+
 pub(super) fn tree(s: &mut MeshStream, f: Frame, k: &str, v: usize) {
     if s.recording() {
         return;
-    } // Trunks use the dedicated trunk grid.
+    } // The trunk grid is the collision authority.
     let (r, h) = size(k, v);
-    let bark = tint([0.254, 0.185, 0.143], 0.71 + grain(v, 12) * 0.511);
+    let bark = tint([0.254, 0.185, 0.143], 0.77 + grain(v, 12) * 0.431);
     let snag = k == "Snag";
     let pine = k == "Pine";
-    let skirt = if pine {
-        0.377 + grain(v, 8) * 0.253
-    } else if k == "Fir" {
-        0.178 + grain(v, 8) * 0.145
-    } else {
-        0.183 + grain(v, 8) * 0.213
+    let fir = k == "Fir";
+    let angle = TAU * grain(v, 41);
+    let lean = h * (0.015 + 0.05 * grain(v, 39));
+    let trunk = Leader {
+        h,
+        r,
+        lean: [lean * angle.cos(), lean * angle.sin()],
     };
-    f.cyl(
-        s,
-        0.,
-        -0.636,
-        0.,
-        r * 1.062,
-        0.637 + h,
-        bark,
-        BARK,
-        7,
-        r * if snag { 0.48 } else { 0.337 },
-        1.,
-    );
-    f.cyl(
-        s,
-        0.,
-        -0.464,
-        0.,
-        r * 1.597,
-        1.663,
-        bark,
-        BARK,
-        6,
-        r * 0.888,
-        1.,
-    );
-    for i in 0..if snag { 6 } else { 3 } {
-        let a = i as f32 * 2.576 + TAU * grain(v, 9);
-        let y = (h * (if snag { 0.31 } else { skirt }) + i as f32 * 1.11).min(h - 0.51);
-        let u = 0.606 + grain(v, i) * 1.13;
-        if y > 2.81 {
-            let tip = [
-                u * a.sin(),
-                y - 0.727 + grain(v, i + 2) * 1.453,
-                u * a.cos(),
+    trunk.trunk(s, f, bark, snag, v);
+    let skirt = if pine {
+        0.353 + grain(v, 8) * 0.224
+    } else if fir {
+        0.164 + grain(v, 8) * 0.148
+    } else {
+        0.197 + grain(v, 8) * 0.161
+    };
+    let lowest = (h * skirt).max(2.22);
+    for j in 0..if snag { 6 } else { 2 } {
+        let y = if snag {
+            h * (0.34 + j as f32 * 0.102)
+        } else {
+            lowest - 0.144 + j as f32 * 0.82
+        };
+        if y < 2.29 {
+            continue;
+        }
+        let a = angle + 2.437 * j as f32;
+        let length = (0.52 + grain(v, j + 350) * 1.27) * if snag { 1. } else { 0.812 };
+        let rise = (grain(v, j + 124) - 0.213) * length * 0.85;
+        let base = trunk.at(y);
+        stub(s, f, base, a, length, rise, 0.047 + r * 0.124, bark);
+        if snag && j % 2 == 0 {
+            let mid = [
+                base[0] + a.cos() * length * 0.62,
+                y + rise * 0.74 - 0.092,
+                base[2] + a.sin() * length * 0.62,
             ];
-            rod(s, f, [0., y, 0.], tip, 0.061 + r * 0.159, 4, bark, BARK);
+            stub(
+                s,
+                f,
+                mid,
+                a - 0.75,
+                length * 0.29,
+                0.34 + length * 0.31,
+                0.028,
+                bark,
+            );
         }
     }
     if snag {
-        f.cyl(
-            s,
-            0.,
-            h - 0.031,
-            0.,
-            r * 0.481,
-            0.336 + grain(v, 34),
-            SAND,
-            PINE,
-            5,
-            0.,
-            1.,
-        );
         return;
     }
+
     let radius =
         h * (if pine {
-            0.132
-        } else if k == "Fir" {
-            0.18
+            0.151
+        } else if fir {
+            0.196
         } else {
-            0.163
-        }) * (0.798 + 0.313 * grain(v, 21));
+            0.171
+        }) * (0.805 + grain(v, 21) * 0.329);
     let c = if pine {
-        [0.122, 0.289, 0.203]
-    } else if k == "Fir" {
-        [0.175, 0.294, 0.152]
+        [0.146, 0.303, 0.228]
+    } else if fir {
+        [0.165, 0.314, 0.218]
     } else {
-        [0.078, 0.229, 0.197]
+        [0.104, 0.258, 0.237]
     };
-    let c = tint(c, 0.894 + 0.449 * grain(v, 112));
-    // Individual shoulders spiral around a leader. The folded surfaces
-    // carry a common local print so the direction of growth turns with them.
-    let n = if pine { 22 + v % 8 } else { 25 + v % 7 };
-    let lean = (grain(v, 39) - 0.5) * 0.95;
+    let c = tint(c, 0.782 + grain(v, 112) * 0.446);
+    // Overlapping masses of shade behind the big boughs. Keep a clear
+    // stem at the foot and let the last whorl close over the narrow tip.
+    let depth = h - lowest;
+    let spread = if pine { 1.14 } else { 1. };
+    for (j, (base, top, extent)) in [
+        (0.174, 0.69, 0.578),
+        (0.398, 0.877, 0.476),
+        (0.677, 1.008, 0.304),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let [lx, ly, lz] = trunk.at(lowest + depth * (base - 0.09));
+        let [hx, hy, hz] = trunk.at(lowest + depth * top);
+        let low = f.pt(lx, ly, lz);
+        let high = f.pt(hx, hy, hz);
+        // Centre the rim between its two roots. Even for the narrowest
+        // spruce, keep both roots inside every wedge in plan view.
+        let width = 0.724 * (hx - lx).hypot(hz - lz);
+        let rim = std::array::from_fn::<_, 8, _>(|i| {
+            let seed = 407 + 8 * j + i;
+            let a = angle + j as f32 * 1.82 + TAU * i as f32 / 8. + 0.42 * grain(v, seed);
+            let (sn, cs) = a.sin_cos();
+            let w = (radius * spread * extent * (0.69 + 0.524 * grain(v, seed + 64))).max(width);
+            let t = base + 0.092 * grain(v, seed + 32) - if i % 2 == 0 { 0.067 } else { 0. };
+            f.pt(
+                (hx + lx) * 0.5 + w * cs,
+                lowest + depth * t,
+                (hz + lz) * 0.5 + w * sn,
+            )
+        });
+        for i in 0..8 {
+            let (a, b) = (rim[i], rim[(i + 1) % 8]);
+            let (u, w) = if i % 2 == 0 { (1, 3) } else { (3, 1) };
+            let ink = tint(c, 0.69 + 0.12 * j as f32 + 0.17 * grain(v, i + 514));
+            fold(s, [high, b, a], ink, [0, w, u]);
+            fold(s, [low, a, b], tint(ink, 0.67), [0, u, w]);
+        }
+    }
+    let n = if pine { 16 + v % 4 } else { 17 + v % 4 };
     for j in 0..n {
-        let t = j as f32 / (n - 1) as f32;
-        let a = 2.39996 * j as f32 + grain(v, j + 31) * 0.616;
+        let t = (j as f32 + 0.67 * grain(v, j + 227)) / n as f32;
+        let a = angle + j as f32 * 2.39996 + grain(v, j + 31) * 0.628;
         let (sn, cs) = a.sin_cos();
-        let leaf = grain(v, j + 54);
-        let far = (1. - t * 0.822) * radius;
-        let len = far * (0.797 + 0.467 * grain(v, j + 84));
-        let w = far * (0.314 + grain(v, j + 281) * 0.267);
-        let y = h * (skirt + (1. - skirt) * t);
-        let dip = if pine { 0.261 } else { 0.519 };
-        let drop = (dip + 0.369 * leaf + 0.622 * t) * far;
-        let collar = 1.672 * far * (0.22 + 0.35 * t);
-        let pt = |u: f32, v: f32, e: f32| {
-            let px = (u * len * cs - v * w * sn) + t * t * lean;
-            let pz = -(u * len * sn + v * w * cs);
-            f.pt(px, (y + e).max(2.182), pz)
+        let shape = if pine {
+            1. - 0.78 * t * t
+        } else {
+            1. - 0.865 * t
         };
-        let base = f.pt(0., (y + collar).min(h), 0.);
-        let tip = pt(1., leaf * 0.47 - 0.216, -drop);
-        // The two dark underside faces share the base-to-tip diagonal.
-        // Build the light ridge above that actual seam, including the
-        // height clamps. An independent height can put an entire fold in
-        // the same depth samples as its underside when viewed from below.
-        let mut ridge = std::array::from_fn(|i| (base[i] + tip[i]) * 0.5);
-        ridge[1] += 0.11 + 0.14 * far;
+        let side = 1. + 0.138 * (angle + a).cos();
+        let far = radius * shape * side;
+        let reach = far * (0.773 + 0.413 * grain(v, j + 84));
+        let width = far * (0.46 + grain(v, j + 281) * 0.264);
+        let bottom = lowest + depth * t;
+        let dip = if pine {
+            0.338
+        } else if fir {
+            0.618
+        } else {
+            0.693
+        };
+        let collar = (bottom + far * (dip + 0.232 * t)).min(h);
+        let fall = (dip - 0.052 + 0.345 * grain(v, j + 58) + 0.616 * t) * far;
+        let [x, y, z] = trunk.at(collar);
+        let bend = (grain(v, j + 93) - 0.5) * 0.44;
+        // Keep each underside on a single plane even on the lowest
+        // branch. A separate clamp per corner can reverse a tiny fold.
+        let fall = fall.min(y - 2.182);
+        let sag = (far * 0.39).min((y - 2.182) * 0.244);
+        let twist = 0.736 * (grain(v, j + 298) - 0.5);
+        let point = |u: f32, w: f32, offset: f32| {
+            let across = (w + u * bend) * width;
+            f.pt(
+                x + cs * reach * u - sn * across,
+                y - u * fall - (w.abs() + w * twist) * sag + offset,
+                z - sn * reach * u - cs * across,
+            )
+        };
         let p = [
-            base,
-            pt(0.523, -1., -drop * 0.813),
-            tip,
-            pt(0.613, 1., -drop * 1.061),
-            ridge,
+            point(0., 0., 0.),
+            point(0.436 + grain(v, j + 101) * 0.221, -1., 0.),
+            point(1., 0., 0.),
+            point(0.421 + grain(v, j + 125) * 0.235, 1., 0.),
+            point(0.5, 0., 0.123 + far * 0.238),
+            point(0.583, -0.392, 0.),
+            point(0.595, 0.421, 0.),
         ];
-        let col = tint(c, 0.748 + 0.345 * t + 0.23 * grain(v, j + 137));
-        for (tri, k) in [
-            ([0, 1, 4], 0.868),
-            ([4, 1, 2], 1.),
-            ([0, 4, 3], 0.823),
-            ([4, 2, 3], 1.179),
-            ([0, 2, 1], 0.607),
-            ([0, 3, 2], 0.641),
+        let dye = tint(c, 0.763 + 0.226 * t + 0.243 * grain(v, j + 137));
+        for (tri, light) in [
+            ([0, 1, 4], 0.902),
+            ([4, 1, 5], 1.06),
+            ([4, 5, 2], 1.14),
+            ([0, 4, 3], 0.868),
+            ([4, 2, 6], 1.04),
+            ([4, 6, 3], 0.964),
+            ([0, 5, 1], 0.683),
+            ([0, 2, 5], 0.672),
+            ([0, 6, 2], 0.717),
+            ([0, 3, 6], 0.731),
         ] {
-            let [a, b, c] = tri.map(|i| p[i]);
-            let start = s.verts.len();
-            s.tri(a, b, c, tint(col, k), 148., 1., None);
-            for (v, q) in s.verts[start..].iter_mut().zip(tri) {
-                v.mat += q as f32 / 128.;
-            }
+            fold(s, tri.map(|i| p[i]), tint(dye, light), tri);
         }
     }
 }

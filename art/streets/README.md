@@ -33,6 +33,10 @@ Blender validates and triangulates each evaluated mesh. [library.js](library.js)
 
 ## Editing the street trees
 
-[green.py](../../tools/streets/green.py) builds the salt pine in five tiers, the wayside ash around its forks and the pollard willow in hanging folds. Keep the silhouette in `leaf` and the smaller tips in `shoot`. `Crown.fit` sizes the foliage to the existing clearance around each trunk. Run `node tests/street-library.cjs` after export to check the dimensions, trunk collision and triangle budgets.
+[green.py](../../tools/streets/green.py) builds the salt pine in five tiers. The ash, apple and pollard willow use tapered forks with two offset rings for each mass of foliage. The willow has separate hanging folds. Keep the main silhouette in `leaf` and the smaller masses in `shoot`. Both are part of the same opaque model at all graphics settings. `Crown.fit` preserves the plot dimensions and walking clearance. Run `node tests/street-library.cjs` after export to check those dimensions, trunk collision and triangle budgets.
 
-The [district exporter](../../tools/studio-rs/src/mesh_builder/finishes.rs) assigns the canopy finish to foliage on these trees and the orchard apple. The [scene shader](../../assets/scene.frag) gives them the deeper shadows of the distant woods. Reeds and hedges use some of the same inks and keep their own lighting.
+Blackpine's standing conifers and snags come from [stand.rs](../../tools/studio-rs/src/blackpine/stand.rs). The survey fixes the trunk location. Three overlapping whorls fill the space around the central stem. The outer boughs give each species its outline. The exporter uses the same wind weight on both faces of each folded bough so the edges stay together in a gust.
+
+Run `cargo test --manifest-path tools/studio-rs/Cargo.toml fir_folds_clear` to check 128 variations each of fir, spruce and pine. Keep the lowest foliage at least 2.18 m above the foot of the tree and the complete mesh within 316 triangles. The native `streets-detail` test checks that the nearby detail pass only adds building fittings. A second layer of leaves at the camera makes the silhouette change as you walk.
+
+The [district exporter](../../tools/studio-rs/src/mesh_builder/finishes.rs) assigns the canopy finish to the street trees. The [scene shader](../../assets/scene.frag) paints cool shadow and warm edges on the crown. Reeds and hedges use some of the same inks and keep their own lighting.

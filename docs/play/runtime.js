@@ -82,6 +82,7 @@
       if (limit) { m.u8().set(data,out); m.u8()[out+data.length]=0; }
     }
     const abi={
+      webTextureLimit() { return gl.getParameter(gl.MAX_TEXTURE_SIZE); },
       webAnisotropy() {
         const ext=gl.getExtension('EXT_texture_filter_anisotropic');
         return ext ? gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;

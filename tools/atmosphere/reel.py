@@ -37,7 +37,7 @@ def clip_filter(start, end, width):
 
 
 def shoot(build, ff, scene, layers, end, outputs, audio=None):
-    args = [build/'atmosphere-probe', str(build/'assets')+'/', scene, layers, 1920, 5,
+    args = [build/'atmosphere-probe', str(build/'assets')+'/', scene, layers, 1920, 6,
             end, 384, 'pipe']
     if audio:
         args.append(audio)

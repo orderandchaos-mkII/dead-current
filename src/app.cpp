@@ -315,9 +315,7 @@ Command App::nearby() const {
 void App::chime(bool confirm) {
     if (!audio.out) return;
     audio.lock();
-    auto &m = audio.mixer;
-    m.play(m.bank[int(Sound::Clink)], {0,1,3000,0},.105f,1.6f);
-    if (confirm) m.play(m.bank[int(Sound::Note)], {.15f,1,1900,.032f},.077f,1.5f);
+    audio.mixer.chime(confirm);
     audio.unlock();
 }
 void App::event(const SDL_Event &e) {

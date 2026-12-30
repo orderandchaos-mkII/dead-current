@@ -8,7 +8,26 @@ namespace dc::foley {
 constexpr int rate = 48000, takes = 4;
 using Layers = std::array<std::vector<float>, 3>;
 Layers footstep(Floor surface, int gait, int variation);
-Layers pulse(int voice, int variation);
+// Keep only short, isolated movements underneath the mastered report.
+// A stop starts on the same sample at every pitch. The Watch relay is
+// timed to the take, the others to the physical mechanism.
+struct Stop {
+    int tone, ms;
+    static constexpr int length=48*(rate/1000);
+    static constexpr float stretch[takes]={1.f,.93f,1.059f,.972f};
+    int start(int take) const {
+        return int(std::ceil(ms*(rate/1000)*(tone==3 ? stretch[take] : 1.f)));
+    }
+};
+constexpr Stop stops[]={
+    {1,38},{1,142},              // Vesper
+    {2,38},{2,142},              // Kite
+    {3,142},                     // Watch
+    {5,28},{5,101},{5,213},      // Shrike
+    {6,38},{6,142},{6,283}       // Morrow
+};
+constexpr size_t stopSamples=std::size(stops)*takes*Stop::length;
+Layers pulse(int voice, int variation, vector<float> *movement=nullptr);
 Layers hollow(int species, bool warning, int variation);
 Layers creature(int program,int variation);
 Layers grunt(bool broken,int take);
@@ -39,6 +58,7 @@ vector<float> combine(const Layers &parts);
 string filename(int program,int take);
 struct Bank {
     array<array<vector<float>,takes>,programs> clips;
+    vector<int16_t> movements; // [stop][take][sample], kept packed on both platforms
     array<bool,takes> thunderOverride{};
     size_t bytes() const;
     bool load(const string &path);

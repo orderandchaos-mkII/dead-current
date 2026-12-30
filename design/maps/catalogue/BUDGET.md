@@ -4,14 +4,50 @@
 
 ## Current district geometry
 
-The 27 December street pass added the coach service and ash yard to Highcross and extended the timber haul and scrap roads in Blackpine. The [catalogue](README.md) reads the two published meshes. The remaining counts below use the 5,592,405 triangle export limit. They describe storage capacity. Frame time depends on the camera, visible instances, shadows and overdraw.
+The [catalogue](README.md) reads the two packed district meshes. The remaining counts use the 5,592,405 triangle export limit. They describe storage capacity. Frame time depends on the camera, visible instances, shadows and overdraw.
 
 | District | Packed V16 triangles | Remaining | Batches | Shared meshes | Placements |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Highcross | 4,229,494 | 1,362,911 | 1,438 | 101 | 2,912 |
-| Blackpine Works | 3,924,583 | 1,667,822 | 1,371 | 118 | 2,466 |
+| Highcross | 4,414,786 | 1,177,619 | 1,438 | 101 | 2,894 |
+| Blackpine Works | 4,221,305 | 1,371,100 | 1,360 | 117 | 2,457 |
 
-For current militia timing, crowd sizes and route samples, use [the district trials](../RAID-FLOW.md#first-contact). The benchmarks below predate the new geometry and the 8–15 second arrival window.
+The [tree revision](../../../art/streets/README.md#editing-the-street-trees) removed the separate near-camera leaves, needles and bark from High, Ultra and Cinematic. The new street trees saved 1,448 packed triangles in Highcross. The tapered trunks and fuller crowns added 153,855 in Blackpine and increased its compressed download by 2.76 MiB. Both districts kept their existing placements. The packed counts exclude geometry generated per frame, including the old foliage layer.
+
+The [street lighting revision](../LIGHTING.md) added 8,648 packed triangles in Highcross and 4,821 in Blackpine. The totals above include both revisions. For current militia timing, crowd sizes and route samples, use [the district trials](../RAID-FLOW.md#first-contact). The historical baseline below predates the current geometry and 8–15 second arrival window.
+
+## Handheld resolution
+
+The [six presets](../../../README.md#rendering) were measured on 30 December 2026 at 1280 × 800 using the native OpenGL release build on a 32 GB Apple M2 Max. The 40 FPS target gives each frame 25 ms. A Steam Deck still needs a hardware run. These figures cover the current two districts.
+
+Each range shows the two observed p95 times, one from each pass. The second pass reversed the preset order within each district. Compare the [frame and allocation results](graphics-presets.csv) with the [repeatable survey](../../../tools/visibility/README.md#check-handheld-dimensions-and-browser-switching).
+
+| Preset | Internal scene | Highcross p95, ms | Blackpine p95, ms | Highcross MiB | Blackpine MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Eco | 768 × 480 | 8.99–9.07 | 8.90–9.66 | 324.7 | 326.6 |
+| Low | 960 × 600 | 8.87–8.98 | 9.06–9.71 | 327.0 | 328.9 |
+| Medium | 1280 × 800 | 9.68–9.83 | 9.92–10.57 | 335.5 | 337.4 |
+| High | 1280 × 800 | 10.00–10.14 | 10.05–10.71 | 343.0 | 345.0 |
+| Ultra | 1422 × 888 | 11.75–11.86 | 11.35–11.75 | 348.9 | 350.8 |
+| Cinematic | 1920 × 1200 | 16.66–18.07 | 16.95–17.96 | 366.9 | 368.9 |
+
+The paths matched frame for frame across presets. Highcross covered 191 m, one search and nine shots. Blackpine covered 214 m, two searches and six shots. The 74,220 timed gameplay frames include simulation, rendering through GPU completion, HUD and audio mixing. The first 40 frames and inventory visits are excluded. Timing varied between passes, so a difference of a fraction of a millisecond is inconclusive.
+
+At 1280 × 800, High keeps the Medium scene resolution. It spends about 7.5 MiB more on detailed floors, larger shadows and the street light depth atlas. Ultra and Cinematic also increase the colour and depth buffers. The MiB columns describe tracked GL data after loading the district map. They exclude driver padding, swapchain, CPU geometry and transient weather buffers.
+
+High had 0 of 12,370 gameplay frames over 25 ms. Cinematic had 189 of 12,370 gameplay frames over 25 ms. The 95th percentile can hide short stalls, especially at the larger internal resolution.
+
+The Cinematic visibility check matched all 195 static frames against each of the unculled, fully resident and 32-slot cache runs. Both moving passes also matched all 182 sampled frames with occlusion disabled. These checks compare the same camera within one preset. Added detail intentionally changes the image between presets.
+
+### Earlier comparison of Medium shaders
+
+Before the street lighting revision, a separate check used a single build at Medium, exchanging only `scene.frag` and `tape.frag` with the pair from `e1fb9391`. Each pair ran twice for 1,800 ticks per district, alternating which pair went first. That yielded 3,142 timed gameplay frames per pair in each district.
+
+| District | Previous median, ms | Revised median, ms | Previous p95, ms | Revised p95, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Highcross | 6.92 | 6.95 | 9.68 | 9.44 |
+| Blackpine Works | 7.49 | 7.58 | 9.42 | 9.51 |
+
+The median shifted by less than 0.1 ms in each district. These shorter runs cover only the opening routes and isolate the two shader files. They cannot establish a whole-game speed change or predict another GPU’s performance.
 
 ## Rendering baseline
 

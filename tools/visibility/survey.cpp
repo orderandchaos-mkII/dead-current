@@ -10,9 +10,11 @@ using namespace dc;
 using Clock=std::chrono::steady_clock;
 
 int main(int argc,char **argv) try {
-    if(argc!=9)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode");
-    const int area=std::stoi(argv[2]),w=std::stoi(argv[3]),h=w*9/16,steps=std::stoi(argv[5]),stride=std::stoi(argv[6]);
-    if(area<0||area>=5||stride<=0||w<64||w>4096)throw std::runtime_error("Invalid camera");
+    if(argc!=9 && argc!=10)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode [height]");
+    const int area=std::stoi(argv[2]),w=std::stoi(argv[3]),quality=std::stoi(argv[4]);
+    if(w<64||w>4096||quality<View::Eco||quality>View::Cinematic)throw std::runtime_error("Invalid camera");
+    const int h=argc==10?std::stoi(argv[9]):w*9/16,steps=std::stoi(argv[5]),stride=std::stoi(argv[6]);
+    if(!mapSize::playable(area)||stride<=0||h<36||h>4096||w*2<3*h||w*5>12*h)throw std::runtime_error("Invalid camera");
     if(!SDL_Init(SDL_INIT_VIDEO))throw std::runtime_error(SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
@@ -43,7 +45,10 @@ int main(int argc,char **argv) try {
         auto renderer=full?nullptr:std::make_unique<Renderer>();
         auto &r=full?app->scene:*renderer;
         const string mode=argv[8];
-        if(mode=="reference" || mode=="unculled")r.sight.portals=r.sight.hierarchical=false;
+        if(mode=="reference" || mode=="unculled"){
+            r.sight.portals=r.sight.hierarchical=false;
+            r.shadows.poles.clip=false;
+        }
         else if(mode=="hiz")r.sight.portals=false;
         else if(mode=="portals")r.sight.hierarchical=false;
         else if(mode=="coarse")r.rangeTriangles=1024;
@@ -57,7 +62,7 @@ int main(int argc,char **argv) try {
         View still;
         auto &v=full?app->v:still;
         v.menu=false;
-        v.quality=std::stoi(argv[4]);
+        v.quality=quality;
         v.cleanPlate=steps==0;
         auto &me=g.a[0];
         if(full) {
@@ -125,7 +130,8 @@ int main(int argc,char **argv) try {
                 }
                 shot(app->page==Raid?"play":"menu",start);
             }
-            std::cerr<<int(path.journey)<<" m, "<<path.stops<<" searches, "<<path.shots<<" shots\n";
+            std::cerr<<int(path.journey)<<" m, "<<path.stops<<(path.stops==1?" search, ":" searches, ")
+                     <<path.shots<<(path.shots==1?" shot\n":" shots\n");
         } else if(steps) {
             for(int i=0;!path.done && i<steps;i++) {
                 path.step();

@@ -73,7 +73,7 @@ def main():
                 row = json.loads(line)
                 if stage == 'after' and row['copies'] == 0:
                     raise ValueError('No instanced WebGL draws')
-                browser.append(dict(district=MAPS[row.pop('area')], profile='High',
+                browser.append(dict(district=MAPS[row.pop('area')], profile='Medium',
                                     resolution='1600x900', visibility=stage, **row))
     write(args.output/'visibility.csv', native)
     write(args.output/'graphics-allocations.csv', allocations)

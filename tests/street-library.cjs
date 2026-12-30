@@ -10,8 +10,9 @@ const palette=Object.values(inks)
 // cover. Crown edits must preserve both in the existing districts.
 const trees={
   'wind-pine':{bounds:[[-1532,2794],[-161,10181],[-2146,2212]],trunk:[.43,8.7],budget:378},
-  ash:{bounds:[[-3107,5294],[-198,7217],[-3585,3580]],trunk:[.624,3.56],budget:621},
-  pollard:{bounds:[[-3690,4079],[-176,5688],[-3749,3712]],trunk:[.91,3.81],budget:642}
+  apple:{bounds:[[-2924,3758],[-177,5001],[-2613,2583]],trunk:[.564,1.91],budget:1257,clearance:2127},
+  ash:{bounds:[[-3107,5294],[-198,7217],[-3585,3580]],trunk:[.624,3.56],budget:621,clearance:4007},
+  pollard:{bounds:[[-3690,4079],[-176,5688],[-3749,3712]],trunk:[.91,3.81],budget:642,clearance:2462}
 }
 for(const tone of palette)assert.match(tone,/^[a-f0-9]{6}$/i)
 let total=0
@@ -37,10 +38,15 @@ for(const [id,m] of Object.entries(models)){
   }
   assert.ok(triangles>0&&triangles<=2100,id+' mesh budget')
   if(Object.hasOwn(trees,id)){
-    const {bounds,trunk,budget}=trees[id]
+    const {bounds,trunk,budget,clearance}=trees[id]
     assert.deepEqual(m.trunk,trunk,id+' trunk collision')
     assert.ok(m.parts.body?.length&&m.parts.leaf?.length&&m.parts.shoot?.length,id+' crown detail')
     assert.ok(triangles<=budget,id+' tree budget')
+    if(clearance)for(const section of ['leaf','shoot']){
+      const points=m.parts[section]
+      for(let k=0;k<points.length;k++)if(k%4!==3)
+        assert.ok(m.verts[points[k]*3+1]>=clearance,id+' foliage over the footpath')
+    }
     for(const [axis,span] of bounds.entries()){
       const values=m.verts.filter((_,i)=>i%3===axis)
       assert.deepEqual([Math.min(...values),Math.max(...values)],span,id+' clearance on '+'xyz'[axis])

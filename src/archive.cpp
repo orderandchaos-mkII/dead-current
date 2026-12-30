@@ -84,15 +84,16 @@ bool Ui::plate(int id, int view, float x, float y, float width, float height) {
         }
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, atlas);
+        const int uploadRow = splitAtlas ? iconTop : folioTop;
 #ifdef DC_OFFSCREEN
         // The GLES test renderer requires an exact match to the RGBA atlas.
         vector<uint8_t> rgba(sourceW * sourceH * 4, 255);
         for (int p = 0; p < sourceW * sourceH; ++p)
             std::memcpy(rgba.data() + 4 * p, rgb.data() + 3 * p, 3);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, folioTop, sourceW, sourceH, GL_RGBA, GL_UNSIGNED_BYTE,
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, uploadRow, sourceW, sourceH, GL_RGBA, GL_UNSIGNED_BYTE,
                         rgba.data());
 #else
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, folioTop, sourceW, sourceH, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, uploadRow, sourceW, sourceH, GL_RGB, GL_UNSIGNED_BYTE, rgb.data());
 #endif
         glGenerateMipmap(GL_TEXTURE_2D);
         plateIndex = index;

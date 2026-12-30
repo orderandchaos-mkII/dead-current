@@ -415,6 +415,18 @@ bool loadLiveLayout(int area, const vector<uint8_t> &buf) {
             if(i>=tmp.lamps.size())return false;
         }
     }
+    if (version>=4 && rd.ok && rd.size-rd.pos>=4 && !std::memcmp(rd.data+rd.pos,"BEAM",4)) {
+        rd.skip(4);
+        const auto count=rd.u32();
+        if(!rd.ok || count!=tmp.streetlights.size() || !rd.need(count*9))return false;
+        tmp.beams.resize(count);
+        for(auto &b:tmp.beams) {
+            b.direction=rd.vec2();
+            const auto kind=rd.u8();
+            if(!(std::abs(b.direction.len()-1.f)<.002f) || kind>1)return false;
+            b.yard=kind==1;
+        }
+    }
     // Floor finishes are optional in v4. Validate the entire extension
     // before swapping a running Studio preview to its new layout.
     if (version>=4 && rd.ok && rd.size-rd.pos>=4 && !std::memcmp(rd.data+rd.pos,"FLRS",4)) {

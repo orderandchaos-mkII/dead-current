@@ -30,7 +30,7 @@ build/raids/atmosphere-tests "build/raids/Dead Current.app/Contents/Resources/as
 build/raids/atmosphere-probe build/raids/assets/ sidearm 31 1600 2 450 384 -
 ```
 
-After the trailing slash on the asset path, supply a camera name, layer mask, width at 16:9, quality (2 High, 5 Ultra), tick count, scatter budget and output mode. A dash prints CSV. The `pipe` mode sends bottom-up RGBA frames to stdout. The capture tool holds the weather and camera route repeatable and schedules a single discharge and a burst in the firing views. A normal raid uses its own weather and actors.
+After the trailing slash on the asset path, supply a camera name, layer mask, width at 16:9, quality (2 Medium, 5 High, 6 Ultra, 7 Cinematic), tick count, scatter budget and output mode. A dash prints CSV. The `pipe` mode sends bottom-up RGBA frames to stdout. The capture tool holds the weather and camera route repeatable and schedules a single discharge and a burst in the firing views. A normal raid uses its own weather and actors.
 
 | Mask bit | Layer | Test cameras |
 | --- | --- | --- |
@@ -85,6 +85,8 @@ node tools/visibility/browser.cjs build/atmosphere-web/play surfaces
 Set `DC_STUDY_SHOTS` to an existing directory to save the browser crops or page screenshots. The browser harness listens on loopback and uses a fresh in-memory profile. For the normal site build use `python3 -B tools/wasm/build.py` and verify with `node tests/wasm.cjs`.
 
 ## Measure the frame cost
+
+The archived High and Ultra measurements below predate the six presets. They used the previous 1600 and 1920 width limits. Rerun the profile for current costs on your hardware.
 
 Run the browser and native checks separately with no other graphics work. The measurements below come from an Apple M2 Max. They cover two repeatable routes on one machine and cannot predict a full raid on a different GPU.
 

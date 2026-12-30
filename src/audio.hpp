@@ -126,6 +126,7 @@ struct Mixer {
     int lastDistrict = -1, lastDistrictTick = -1;
     int lastWarningTick = -1;
     uint32_t seed = 413;
+    uint32_t clicks=0;
     float shelter = 1, master = .76f, gust = .5f, targetGust = .5f, hum = 0, targetHum = 0;
     float rain=0,targetRain=0,crosswind=0,targetCrosswind=0,aurora=0,targetAurora=0;
     float effects = 1, environment = 1, chat = 1;
@@ -134,6 +135,7 @@ struct Mixer {
     array<int,actors> lastPass{};
     bool muted = false, insideRoom = false, underCover = false;
     explicit Mixer(const string &assets={},bool extended=true);
+    void chime(bool confirm);
     const vector<float> &sampleFor(const Event &e) const;
     float random() {
         seed = 1664525 * seed + 1013904223;

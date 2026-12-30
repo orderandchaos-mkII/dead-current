@@ -259,15 +259,19 @@ int main(int argc, char **argv) {
                 quality = dc::View::Eco;
             else if (arg == "--low")
                 quality = dc::View::Low;
+            else if (arg == "--medium")
+                quality = dc::View::Medium;
             else if (arg == "--high")
                 quality = dc::View::High;
             else if (arg == "--ultra")
                 quality = dc::View::Ultra;
+            else if (arg == "--cinematic")
+                quality = dc::View::Cinematic;
             else if (arg == "--no-flash")
                 noFlash = true;
             else {
                 std::cout << "dead-current [--server | --connect HOST | --benchmark] [--port 29786] [--eco "
-                             "| --low | --high | --ultra] [--map highcross|blackpine] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
+                             "| --low | --medium | --high | --ultra | --cinematic] [--map highcross|blackpine] [--night] [--no-flash] [--voice-log] [--voice-check]\n";
                 return arg == "--help" ? 0 : 1;
             }
         }

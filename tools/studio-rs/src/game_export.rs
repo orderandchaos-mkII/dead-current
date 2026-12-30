@@ -215,6 +215,7 @@ struct ExportedLayout {
     exits: Vec<ExportExit>,
     lamps: Vec<ExportLamp>,
     streetlights: Vec<u32>,
+    beams: Vec<([f32; 2], bool)>,
     sources: Vec<practicals::Source>,
     sites: Vec<ExportSite>,
     path_segments: Vec<ExportPathSeg>,
@@ -709,6 +710,14 @@ fn serialize_layout_bin(l: &ExportedLayout) -> Vec<u8> {
     out.extend_from_slice(b"SLMP");
     push_u32(&mut out, l.streetlights.len() as u32);
     for &i in &l.streetlights { push_u32(&mut out, i); }
+    // Keep the original lamp indices for encounters. Old bundles without
+    // optics still load and use the omnidirectional light path.
+    out.extend_from_slice(b"BEAM");
+    push_u32(&mut out, l.beams.len() as u32);
+    for &(direction, yard) in &l.beams {
+        push_vec2(&mut out, direction);
+        out.push(yard as u8);
+    }
     // Optional, after SLMP so pre-existing Studio bundles remain readable.
     out.extend_from_slice(b"FLRS");
     push_u32(&mut out, l.stairs.len() as u32);
@@ -859,6 +868,11 @@ fn format_layout_inc(l: &ExportedLayout) -> String {
     writeln!(src, "    }};").unwrap();
     writeln!(src, "    m.streetlights = {{").unwrap();
     for i in &l.streetlights { writeln!(src, "        {i},").unwrap(); }
+    writeln!(src, "    }};").unwrap();
+    writeln!(src, "    m.beams = {{").unwrap();
+    for &([x,z], yard) in &l.beams {
+        writeln!(src, "        {{{{{x:.8}f,{z:.8}f}},{yard}}},").unwrap();
+    }
     writeln!(src, "    }};").unwrap();
 
     writeln!(src, "    m.sources = {{").unwrap();
@@ -1695,9 +1709,9 @@ fn write_native_bin_mesh(
                 // casting. Preserve its shared U at the arris through packing.
                 t.v.map(crate::highcross::enamel::stencil_uv)
             } else if mat==148{
-                // Folded fir boughs. Longitudinal pigment and wind both
-                // start at the branch collar and end at its hanging tip.
-                let uv=[[127,0,0],[0,135,0],[127,255,0],[255,141,0],[127,127,0]];
+                // The two notches move with the branch between the collar
+                // and tip. Both faces of each lobe share a wind weight.
+                let uv=[[127,0,0],[0,142,0],[127,255,0],[255,142,0],[127,127,0],[77,149,0],[181,152,0]];
                 t.v.map(|v|uv[((v.mat-148.)*128.).round() as usize])
             } else if matches!(mat,129|149) {
                 // Four address plates share a square. The GPU
@@ -4007,6 +4021,7 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
         exits,
         lamps: vec![],
         streetlights: vec![],
+        beams: vec![],
         sources: vec![],
         sites: all_sites,
         path_segments,

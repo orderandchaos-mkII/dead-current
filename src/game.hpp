@@ -826,6 +826,7 @@ struct Event {
     // above terrain at contact. Patrol dialogue uses a one-based line index.
     uint8_t bearing=0;
     Item muzzle=None; // report-time fitting, including chokes and brakes
+    int8_t pitchDraw=0; // Signed fraction of the pitch range. Uses the spare byte before recording.
     float stepDeck() const {return bearing*.25f;}
     uint32_t recording = 0; // Zero selects pilot audio, or terminal breath without a mouth take.
 };

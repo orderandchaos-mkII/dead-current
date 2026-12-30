@@ -1,4 +1,5 @@
 #include "puddles.hpp"
+#include "pitch.hpp"
 
 namespace dc {
 void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit, bool landing) {
@@ -20,6 +21,10 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
             // Permute each group of four. Alternate left and right contacts,
             // avoid back-to-back identical takes even at the bag boundary.
             event.take=uint8_t(((n+id+family)&1) | (((n>>1)^(word>>(27+(n&1))))&1)<<1);
+            // Pitch is independent of the four-take permutation and the
+            // alternating foot. One draw follows every route and reflection.
+            if(kind==Sound::Step || kind==Sound::Pulse)
+                event.pitchDraw=pitch::contact(raidSeed,id,family,n);
         }
         if (kind==Sound::Scrape) event.tone=hollow(actor);
         if (kind==Sound::Step) {
@@ -48,6 +53,8 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
     if (kind==Sound::Door || kind==Sound::Clink || kind==Sound::Breath ||
         kind==Sound::Mag || kind==Sound::Handling || kind==Sound::Zip)
         event.take=uint8_t((time/7+id+1)%4);
+    if(kind==Sound::Mag || kind==Sound::Handling)
+        event.pitchDraw=pitch::contact(raidSeed,id,unsigned(kind),unsigned(time));
     if (kind==Sound::Step && !landing && id>=clients && id<actors && a[id].hp>0 && a[id].faction!=2) {
         const float reach=volume*(surface==Timber ? 14.2f : surface==Waterway ? 16.f : 12.f);
         hear(pos,reach,id,false,Noise::Step);

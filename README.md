@@ -177,9 +177,24 @@ ctest --test-dir build --output-on-failure
 ./build/dead-current --eco
 ```
 
-New browser profiles start on **High** (up to 1600 pixels wide). Native desktop profiles start on **Low**. Press **O** at base, select **Render quality** and press **Enter** to apply. Eco, Low and High cap scene width at 768, 960 and 1600 pixels. **Ultra** renders at up to 1920 pixels wide, sampling slightly above the output resolution on smaller displays. It adds workshop and arcade floor detail, up to 8× anisotropic texture filtering and lighter film grain. Press **P** to see the actual scene size and frame timing. Existing saves keep their selected preset.
+### Rendering
 
-Native launch options include `--eco`, `--low`, `--high`, `--ultra` and `--no-flash` to disable lightning flashes. The in-game **Settings** view includes window size, render quality, frame limits, film grain, outlines, mouse and separate audio levels. Display changes roll back if unconfirmed. For hardware profiling run `./build/dead-current --benchmark --eco` on the target machine.
+Press **O** at base, choose **Render quality** and press **Enter** to apply. **P** shows the actual scene size and frame timing. The HUD stays at the display resolution. New browser profiles use Medium and new native profiles use Low. Existing High and Ultra preferences map to Medium and High respectively, keeping the old width caps.
+
+| Preset | Scene width cap | Render scale per axis | What changes |
+| --- | ---: | ---: | --- |
+| Eco | 768 | 1× | Smallest buffer, reduced effects and no bloom |
+| Low | 960 | 1× | More litter and bloom with film enabled |
+| Medium | 1600 | 1× | Dynamic shadows, ground mist, wet reflections and edge smoothing |
+| High | 1920 | 1× | Directional street and yard lights in mist, window depth and rain, worn floors and utilities, detailed gear, surface debris and up to 4× anisotropic filtering |
+| Ultra | 2560 | 1.11× | Extra light shafts, finer contact shading, refined reflections, larger shadow maps and up to 8× filtering |
+| Cinematic | 3840 | 1.5× | Longest reflection traces, densest atmospheric sampling, finest near detail, up to 12 directional lamps and 16× filtering |
+
+The [street lighting guide](design/maps/LIGHTING.md) covers pole spacing, floodlight aim and how the renderer keeps pools of light in view as you turn past the lamps.
+
+Scale applies before the width and hardware limits. For a handheld, try **1280 × 800**, **Medium** and the **40 FPS** frame limit. That gives a 25 ms frame budget. The [measured preset costs](design/maps/catalogue/BUDGET.md#handheld-resolution) compare both maps on a Mac. Check sustained performance on the target hardware. Presets do not change AI, collision, loot or the game’s fog visibility rules.
+
+Native launch options include `--eco`, `--low`, `--medium`, `--high`, `--ultra`, `--cinematic` and `--no-flash` to disable lightning flashes. The **Settings** view also controls window size, frame limits, film grain, outlines, mouse and separate audio levels. Display changes roll back if unconfirmed. For hardware profiling run `./build/dead-current --benchmark --medium` or use the [repeatable district surveys](tools/visibility/README.md).
 
 ## Stash artwork
 

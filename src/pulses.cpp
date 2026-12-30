@@ -93,7 +93,7 @@ float drag(const Grain &g,float start,float end,float time) {
     const float rail=.53f*g.skin+.26f*g.mid+.14f*g.grit+.17f*g.metal;
     return travel*rail*std::max(.18f,1+.51f*g.bass);
 }
-float release(int voice,const Grain &g,float t,float clock) {
+float release(int voice,const Grain &g,float t,float clock,float &move) {
     float rattle=.68f*g.mid+.8f*g.grit+.37f*g.air;
     float dirt=.91f*g.low+.76f*g.mid+.42f*g.grit;
     float arcs=(.56f*g.air+.44f*g.grit)*std::max(0.f,1+.89f*g.low);
@@ -111,22 +111,26 @@ float release(int voice,const Grain &g,float t,float clock) {
                     +.65f*fall(t-.094f,.005f)+.49f*fall(t-.107f,.004f)+.3f*fall(t-.117f,.004f);
         float fizz=.47f*fall(t-.133f,.017f)+.39f*fall(t-.163f,.021f)+.24f*fall(t-.219f,.02f);
         float relay=.52f*fall(clock-.142f,.013f)+.31f*fall(t-.282f,.009f);
+        const float clack=knock(g,clock-.038f,.006f,.48f);
+        const float pawl=.52f*g.low+.19f*rattle;
+        move=.59f*clack+pawl*relay;
         return (arcs+.83f*rattle)*fritz+.33f*dirt*fall(t,.105f)
-              +.59f*knock(g,clock-.038f,.006f,.48f)
-              +(.5f*arcs+.51f*g.low+.36f*g.mid)*fizz+(.52f*g.low+.19f*rattle)*relay;
+              +.59f*clack+(.5f*arcs+.51f*g.low+.36f*g.mid)*fizz+pawl*relay;
     }
     case 2: { // A slack plastic carriage clacks back against a second stop.
         float stop=fall(clock-.038f,.007f)+.82f*fall(t-.091f,.008f)+.39f*fall(clock-.142f,.008f);
         float latch=.57f*fall(t-.205f,.011f)+.24f*fall(t-.228f,.011f)+.13f*fall(t-.308f,.007f);
-        return .24f*dirt*fall(t,.106f)+(rattle+.16f*arcs+1.28f*g.low)*stop
-               +(dirt+.36f*rattle)*latch;
+        move=(rattle+.16f*arcs+1.28f*g.low)*stop;
+        return .24f*dirt*fall(t,.106f)+move+(dirt+.36f*rattle)*latch;
     }
     case 3: { // A worn motor shudders unevenly under a dry relay hammer.
         float judder=fall(t-.067f,.027f)+.76f*fall(t-.099f,.023f)+.5f*fall(t-.144f,.018f);
         float rotor=fall(t-.193f,.048f)+.51f*fall(t-.249f,.035f)+.47f*fall(t-.321f,.031f);
+        const float hammer=fall(t-.142f,.009f);
+        move=1.95f*rattle*hammer;
         return (1.35f*g.bass+dirt+.34f*arcs)*(fall(t,.078f)+judder)
               +(.49f*g.bass+.42f*g.low+.32f*g.mid+.12f*arcs)*rotor
-              +1.95f*rattle*fall(t-.142f,.009f);
+              +1.95f*rattle*hammer;
     }
     case 4: { // Keel. Lift, drag the long bolt back, then drive it home.
         const float vent=(.53f*g.low+.42f*g.bass+.28f*g.air)*fall(t,.111f);
@@ -140,19 +144,23 @@ float release(int voice,const Grain &g,float t,float clock) {
     }
     case 5: { // Shrike. A short, fast ribbon shuttle with a sprung pawl.
         const float zip=fall(t-.026f,.011f)+.63f*fall(t-.052f,.008f)+.51f*fall(t-.066f,.005f);
+        const float pawl=.84f*knock(g,clock-.028f,.006f,.61f);
+        const float seat=.76f*knock(g,clock-.101f,.005f,1.19f);
+        const float spring=.32f*knock(g,clock-.213f,.009f,.72f);
+        move=pawl+seat+spring;
         return (.57f*rattle+.81f*g.mid+.27f*arcs)*zip
-               +.84f*knock(g,clock-.028f,.006f,.61f)
-               +.76f*knock(g,clock-.101f,.005f,1.19f)
+               +pawl+seat
                +(.34f*g.low+.21f*g.skin)*fall(t,.099f)
-               +.32f*knock(g,clock-.213f,.009f,.72f);
+               +spring;
     }
     case 6: { // Morrow. A heavy stop and a softer rebound under spring load.
+        const float stop=1.37f*knock(g,clock-.038f,.009f,.83f);
+        const float seat=knock(g,clock-.142f,.013f,1.26f);
+        const float rebound=.43f*knock(g,clock-.158f,.008f,.33f);
+        const float spring=.29f*knock(g,clock-.283f,.014f,.71f);
+        move=stop+seat+rebound+spring;
         return (.41f*g.bass+.33f*dirt+.17f*rattle)*fall(t,.121f)
-               +1.37f*knock(g,clock-.038f,.009f,.83f)
-               +.35f*drag(g,.056f,.141f,clock)
-               +knock(g,clock-.142f,.013f,1.26f)
-               +.43f*knock(g,clock-.158f,.008f,.33f)
-               +.29f*knock(g,clock-.283f,.014f,.71f);
+               +stop+.35f*drag(g,.056f,.141f,clock)+seat+rebound+spring;
     }
     case 7: { // Breaker. Two strokes with a distinct clack at each end.
         const float vent=(g.bass+.69f*g.mid+.31f*g.grit)*fall(t,.083f);
@@ -186,7 +194,7 @@ float thump(float t,float length) {
 // A fast crack can reconstruct above unity between two safe PCM values.
 // Check the three intermediate phases at bank construction and dip just
 // those peaks. Linking all three layers preserves a unity-gain remix.
-void headroom(Layers &layers) {
+void headroom(Layers &layers,vector<float> *movement) {
     constexpr int radius=12;
     static const auto phases=[] {
         std::array<std::array<float,2*radius>,3> kernel{};
@@ -219,17 +227,20 @@ void headroom(Layers &layers) {
         }
     }
     for(auto &stem:layers)for(int i=0;i<count;i++)stem[i]*=scale[i];
+    if(movement)for(int i=0;i<count;++i)(*movement)[i]*=scale[i];
 }
 } // namespace
 
-Layers pulse(int voice,int variation) {
+Layers pulse(int voice,int variation,vector<float> *movement) {
     if (voice<0 || voice>=int(std::size(profiles)) || variation<0 || variation>=takes) return {};
     auto p=profiles[voice];
     int n=p.ms*(rate/1000);
     Layers out;
     for (auto &layer:out) layer.resize(n);
     Noise noise{0x72b48df9u+58119u*voice+737u*variation};
-    const float stretch=std::array{1.f,.93f,1.059f,.972f}[variation];
+    const float stretch=Stop::stretch[variation];
+    float moveDC=0;
+    if(movement)movement->resize(n);
     const float tune=std::array{.98f,1.062f,1.016f,.943f}[variation];
     Band chest(p.weight*tune,.89f),roll(167*tune,.71f),plate(p.shell*tune,1.8f);
     Band crack(p.bite*tune,1.15f),shred(4410/tune,.81f),sizzle(8360*tune,1.06f);
@@ -305,8 +316,13 @@ Layers pulse(int voice,int variation) {
         Grain g{motor(y),relay(z),rub(x),spark(z),edge(y),steel(z),skin(x)};
         // Contact and pressure vary slightly in duration between takes. The
         // mechanical stops stay locked to the on-screen mechanism in seconds.
-        float samples[]={attack,body,release(voice,g,t,float(i)/rate)};
+        float move=0;
+        float samples[]={attack,body,release(voice,g,t,float(i)/rate,move)};
         float fade=std::min({1.f,i/8.f,(n-1-i)/(rate*.021f)});
+        if(movement) {
+            moveDC+=.0031f*(move-moveDC);
+            (*movement)[i]=(move-moveDC)*fade;
+        }
         for (int j=0;j<3;++j) {
             dc[j]+=.0031f*(samples[j]-dc[j]);
             float v=(samples[j]-dc[j])*fade;
@@ -320,11 +336,15 @@ Layers pulse(int voice,int variation) {
     for (int j=0;j<3;++j) gain[j]*=std::sqrt(float(n/std::max(1.e-8,energy[j])));
     for (int i=0;i<n;++i) {
         float sum=0;
+        const float fixed=movement ? out[2][i]-(*movement)[i] : 0;
         for (int j=0;j<3;++j) sum+=(out[j][i]=.87f*std::tanh(out[j][i]*gain[j]/.87f));
         float level=1/std::sqrt(1+1.2f*sum*sum);
         for (auto &layer:out) layer[i]*=level;
+        // Compare with and without the stop through the same limiter.
+        // Subtracting this contribution later leaves the field and air intact.
+        if(movement)(*movement)[i]=out[2][i]-.87f*std::tanh(fixed*gain[2]/.87f)*level;
     }
-    headroom(out);
+    headroom(out,movement);
     return out;
 }
 } // namespace dc::foley
