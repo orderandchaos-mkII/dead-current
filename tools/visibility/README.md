@@ -23,6 +23,17 @@ python3 -B tools/visibility/compare.py --quality 7 --modes unculled reference st
 python3 -B tools/visibility/compare.py --ticks 1800 --stride 20 --quality 7 --modes unculled --width 512 --tolerance 0
 ```
 
+### Check the solid scene shader
+
+Native raids can use a program without fragment discard when all visible plot surfaces are solid and Echo is inactive. The `complete` control forces the general program with the same geometry and draw order. The cameras include painted markings, a turn back to the street and Echo through a closed gate.
+
+```sh
+python3 -B tools/visibility/compare.py --quality 7 --width 512 --modes complete --coverage
+python3 -B tools/visibility/compare.py --quality 7 --width 512 --modes unculled reference stress
+```
+
+`--coverage` reads the internal depth and surface mask before the final filter. It checks every supersampled depth value for exact equality, even when a colour tolerance is set. The mask carries ink, water and smoke. Its 8-bit values use the RGB tolerance and the report counts every unequal sample. Use `--tolerance 0` to catch even one step of mask rounding. Omit `--coverage` to compare final RGB instead. A small RGB difference can survive the final filter when two programs compute a slightly different surface highlight. Check the camera and depth before attributing that difference to visibility.
+
 ## Inspect a run
 
 ```sh
@@ -34,6 +45,7 @@ Arguments are the asset directory with trailing slash, district index, width, pr
 | Mode | Difference from default |
 | --- | --- |
 | default | 512-triangle ranges, current-frame depth and facade openings, 256 cache slots |
+| complete | Force the full scene shader, including the fragment discard instructions for worn markings and Echo |
 | unculled | Disable facade and hierarchical depth tests and the separate view tests for lamp pools and mist. Geometry frustum and range tests remain active |
 | reference | As unculled, with fully resident geometry and individual prop draws |
 | plants | Photograph individual cameras or time repeatable pans with and without plant instances |
@@ -43,6 +55,51 @@ Arguments are the asset directory with trailing slash, district index, width, pr
 | hiz, portals | Keep only the named occlusion method |
 | always | Skip the coverage threshold for depth |
 | coarse, fine | Set the range target to 1,024 or 256 triangles |
+
+## Profile a raid
+
+See the [native timing results](../../design/maps/FRAME-PACING.md) for the measured frame times, effect costs and visual comparisons.
+
+Build both probes in Release. The ordinary visibility probe uses the client renderer. Only `frame-survey` compiles the timing hooks. Both simulate a local raid, draw the menu when searching and mix audio without accessing a profile.
+
+```sh
+cmake --build build/raids --target visibility-survey frame-survey
+mkdir -p build/traces
+for area in 3 4
+do
+    DC_TRACE_MODE=cpu DC_TRACE_PATH=build/traces/cpu-$area.csv \
+        build/raids/frame-survey build/raids/assets/ "$area" 1280 7 -3600 1 - default 800 --no-supersampling \
+        >build/traces/cameras-$area.csv
+done
+python3 -B tools/visibility/frame_report.py build/traces/cpu-*.csv
+```
+
+The camera CSV on stdout contains the positions, draw counts, page misses and ordinary elapsed times. Use the separate **DC_TRACE_PATH** file for the report. The default report skips the load and frames 1–40, then counts frames strictly over 25 ms. Change those with `--warmup` and `--budget`. Set `--worst 5` to list the five slowest frames per view. The shot subset counts only frames where the runner fired. At stride 1 it can be matched to the camera CSV by frame number. A positive tick count samples views without timing the simulation or HUD.
+
+| DC_TRACE_MODE | What the timings mean |
+| --- | --- |
+| cpu | Wall time spent submitting each pass, including any waits inside the driver. The final wait is measured separately. Use this mode to locate spikes. |
+| gpu | OpenGL elapsed queries read after the frame completes. The driver can shift work between passes or report zero for operations such as blits. This mode requires timer queries. |
+| sync | Each pass ends with its own GPU fence. This includes CPU work and the cost of forcing completion. Use it to check a suspect pass in isolation. |
+| film | Replay the final image pass with individual effects omitted. The camera CSV includes the extra draws and readbacks, so its elapsed time is unsuitable for frame-rate comparisons. |
+
+CPU and GPU work can overlap. Keep their columns separate. Queries and fences change scheduling. For end-to-end comparisons use the ordinary `visibility-survey` executable without timing hooks or pixel capture. Its normal elapsed time includes a final GPU wait and excludes the display swap. To exercise the native 40 FPS limiter as well, run a negative-tick replay with `DC_SURVEY_CAP=40`. This adds a hidden-window swap and the same wait as a focused raid. It cannot measure monitor presentation times.
+
+### Separate mist, wet reflections and sunlight
+
+```sh
+for front in rain sun
+do
+    DC_TRACE_MODE=film DC_TRACE_PATH=build/traces/film-$front.csv DC_TRACE_STRIDE=20 DC_TRACE_WEATHER=$front \
+        build/raids/frame-survey build/raids/assets/ 4 1280 7 -1200 1 - default 800 --no-supersampling \
+        >build/traces/views-$front.csv
+done
+python3 -B tools/visibility/frame_report.py --warmup 0 build/traces/film-*.csv
+```
+
+The optional weather selector finds a settled daytime front with ground mist for the first 1,200 steps. Omit it for the original raid. **DC_TRACE_STRIDE** selects how frequently to probe without skipping simulation or rendering. Leave the positional stride at 1 for a full replay.
+
+Each sample reuses the same scene colour, depth, camera and mipmaps. The probe alternates two full and two omitted draws in ABBA or BAAB order, rotates the order of the effects, counts changed RGB pixels outside the timed section, and verifies the restored RGBA frame. The delta covers the work saved inside that pass. It excludes generating the mist field, updating the lights, drawing weather particles and building mipmaps. The report separates visible samples, retains negative deltas and gives the median change when there was no visible difference. Small differences around that value are timing noise.
 
 ## Check handheld dimensions and browser switching
 

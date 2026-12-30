@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "render-trace.hpp"
 #include "muzzle-cover.hpp"
 #include "horror-contact.hpp"
 #include "map-sheet.hpp"
@@ -74,26 +75,106 @@ GLuint shaders(string vert, string frag) {
     return prog;
 }
 void Renderer::bind(GLuint id) {
+    glBindVertexArray(id==mesh ? vao : streamVao);
     glBindBuffer(GL_ARRAY_BUFFER, id);
     glUniform1f(u.coordScale, id == mesh ? 1.f / mapSize::units : 1.f);
     glUniform3f(u.coordOrigin, 0.f, 0.f, 0.f);
-    for (int i = 0; i < 4; i++)
-        glEnableVertexAttribArray(i);
-    if (id == mesh) {
-        glEnableVertexAttribArray(4);
+}
+void Renderer::initGeometry() {
+    // Replacing the buffer contents never changes the attribute layout.
+    // Keep camera, shadow and portrait passes on the same two layouts.
+    glGenVertexArrays(1,&vao);
+    glGenVertexArrays(1,&streamVao);
+    glGenBuffers(1,&mesh);
+    glGenBuffers(1,&stream);
+    {
+        bind(mesh);
+        for(int i=0;i<5;++i)glEnableVertexAttribArray(i);
         glVertexAttribPointer(4, 3, GL_UNSIGNED_BYTE, GL_FALSE, 16, reinterpret_cast<void *>(13));
         glVertexAttribPointer(0, 3, GL_SHORT, GL_FALSE, 16, nullptr);
         glVertexAttribPointer(1, 3, GL_UNSIGNED_BYTE, GL_TRUE, 16, reinterpret_cast<void *>(6));
         glVertexAttribPointer(2, 3, GL_BYTE, GL_TRUE, 16, reinterpret_cast<void *>(9));
         glVertexAttribPointer(3, 1, GL_UNSIGNED_BYTE, GL_FALSE, 16, reinterpret_cast<void *>(12));
-    } else {
-        glEnableVertexAttribArray(4);
+    }
+    {
+        bind(stream);
+        for(int i=0;i<5;++i)glEnableVertexAttribArray(i);
         glVertexAttribPointer(4,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),
                               reinterpret_cast<void *>(offsetof(Vertex,paint)));
         for (int i = 0; i < 4; i++)
             glVertexAttribPointer(i, i == 3 ? 1 : 3, GL_FLOAT, GL_FALSE, sizeof(Vertex),
                                   reinterpret_cast<void *>(12L * i));
     }
+    bind(mesh);
+}
+void Renderer::SceneInputs::init(GLuint shader) {
+    glUseProgram(shader);
+    auto uniform = [&](const char *key) {  return glGetUniformLocation(shader,key); };
+    *this = {uniform("eye"),   uniform("rot"),    uniform("cant"), uniform("res"),       uniform("lens"),
+         uniform("time"),  uniform("mode"),   uniform("flash"),     uniform("torch"),
+         uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("coordOrigin"), uniform("night"),
+         uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
+         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom"), uniform("thermal")};
+    id=shader;
+    muzzleLight=uniform("muzzleLight");
+    muzzleAxis=uniform("muzzleAxis");
+    muzzleDye=uniform("muzzleDye");
+    muzzleCount=uniform("muzzleCount");
+    muzzleBounds=uniform("muzzleBounds[0]");
+    blackoutField = uniform("blackoutField");
+    tubeLevels = uniform("tubeLevels[0]");
+    cableArc = uniform("cableArc");
+    mirrorLights=uniform("mirrorLights[0]");
+    garden=uniform("garden[0]");
+    industrialLight = uniform("industrial");
+    fogClock = uniform("fogClock");
+    if constexpr(mapSize::full) {
+        fogProfile=uniform("fogProfile");
+    }
+    fogCount = uniform("fogCount");
+    fogVolumes = uniform("fogVolumes");
+    glUniform1i(uniform("shade"), 1);
+    glUniform1i(uniform("basins"),8);
+    rainfallState=uniform("rainfall");
+    windFront=uniform("windFront");
+    squall=uniform("squall");
+    strikeGlow=uniform("strikeGlow");
+    floorScar=uniform("floorScar");
+    ruptureRoots=uniform("ruptureRoots");riftRoots=uniform("riftRoots");
+    glUniform1i(uniform("bristles"),2);
+    glUniform1i(uniform("prints"),3);
+    glUniform1i(uniform("scraps"),13);
+    glUniform1i(uniform("lootPaint"),5);
+    glUniform1i(uniform("spatter"),6);
+    glUniform1i(uniform("wallInk"),7);
+    floorSampler=uniform("floorFinish");
+    floorDetail=uniform("floorDetail");
+    sceneDetail=uniform("detailTier");
+    glUniform1i(uniform("lodgeSignal"),4);
+    // Use an existing complete array until a detailed preset needs its own texture.
+    glUniform1i(floorSampler,7);
+    sky=uniform("skyTile");
+    live=uniform("liveTile");
+    direction=uniform("castSlope");
+    lamp=uniform("castLamp");
+    lampMix=uniform("castMix");
+    glUniform4f(lamp,0,0,0,-1);
+    glUniform1i(uniform("casterDepth"),Shadows::unit);
+    poleCount=uniform("poleCount");
+    poleBulbs=uniform("poleBulbs");
+    poleAim=uniform("poleAim");
+    poleOverlap=uniform("poleOverlap");
+    glUniform1i(uniform("poleDepth"),Shadows::poleUnit);
+}
+void Renderer::bindScene(bool cutouts) {
+    const auto &target=solid.id && !cutouts ? solid : complete;
+    if(target.id==program)return;
+    u=target;
+    program=u.id;
+    glUseProgram(program);
+    glUniform1i(u.sceneDetail,detailTier);
+    glUniform1i(u.floorSampler,detailTier ? 10 : 7);
+    glUniform1i(u.floorDetail,detailTier>0);
 }
 void Renderer::init(const string &dir) {
     auto read = [&](string name) {
@@ -102,12 +183,16 @@ void Renderer::init(const string &dir) {
             assetError("Missing " + dir + name);
         return string(std::istreambuf_iterator<char>(f), {});
     };
+    auto filmSource=read("tape.frag");
+#ifdef DC_FRAME_SURVEY
+    if(trace::studyFilm())filmSource="#define DC_FILM_TRACE\n"+filmSource;
+#endif
     film = shaders(R"(
         out vec2 coord;
         void main(){
             coord=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);
             gl_Position=vec4(coord*2.-1.,0.,1.);
-        })", read("tape.frag"));
+        })", filmSource);
     glUseProgram(film);
     filmSettings = glGetUniformLocation(film, "settings");
     filmEdges = glGetUniformLocation(film, "smoothEdges");
@@ -139,38 +224,20 @@ void Renderer::init(const string &dir) {
 #ifdef DC_BLACKPINE
     constants+="#define BLACKPINE 1\n";
 #endif
-    program=shaders(read("scene.vert"),constants+read("paint.glsl")+"\n"+read("scene.frag"));
+    auto paint=read("paint.glsl");
+    const auto vertex=read("scene.vert");
+    const auto fragment=constants+paint+"\n"+read("scene.frag");
+    complete.init(shaders(vertex,fragment));
+#if defined(DC_FULL_DISTRICTS) && !defined(DC_OFFSCREEN)
+    solid.init(shaders(vertex,"#define DC_SOLID\n"+fragment));
+#endif
+    program=complete.id;
+    u=complete;
     glUseProgram(program);
-    auto uniform = [&](const char *key) {  return glGetUniformLocation(program,  key); };
-    u = {uniform("eye"),   uniform("rot"),    uniform("cant"), uniform("res"),       uniform("lens"),
-         uniform("time"),  uniform("mode"),   uniform("flash"),     uniform("torch"),
-         uniform("flare"), uniform("lights"), uniform("coordScale"), uniform("coordOrigin"), uniform("night"),
-         uniform("vision"), uniform("portable"), uniform("cones"), uniform("interior"),
-         uniform("aperture"), uniform("fall"), uniform("shaftHue"), uniform("lodgeLive"), uniform("showroom"), uniform("thermal")};
-    muzzleLight=uniform("muzzleLight");
-    muzzleAxis=uniform("muzzleAxis");
-    muzzleDye=uniform("muzzleDye");
-    muzzleCount=uniform("muzzleCount");
-    muzzleBounds=uniform("muzzleBounds[0]");
-    blackoutField = uniform("blackoutField");
-    tubeLevels = uniform("tubeLevels[0]");
-    cableArc = uniform("cableArc");
-    mirrorLights=uniform("mirrorLights[0]");
-    garden=uniform("garden[0]");
-    industrialLight = uniform("industrial");
-    fogClock = uniform("fogClock");
-    if constexpr(mapSize::full) {
-        fogProfile=uniform("fogProfile");
-    }
-    fogCount = uniform("fogCount");
-    fogVolumes = uniform("fogVolumes");
     assetDir = dir;
     motions.load(dir+"motions.bin.gz");
     anatomy.read(dir+"horrors.bin.gz");
-    glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-    glGenBuffers(1, &mesh);
-    glGenBuffers(1, &stream);
+    initGeometry();
     if constexpr(mapSize::full) {
         glGenVertexArrays(1,&propVao);
         glGenBuffers(1,&propMesh);
@@ -187,16 +254,7 @@ void Renderer::init(const string &dir) {
     glTexImage2D(GL_TEXTURE_2D,0,GL_R8,128,128,0,GL_RED,GL_UNSIGNED_BYTE,noise.data());
     glGenerateMipmap(GL_TEXTURE_2D);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glUniform1i(uniform("shade"), 1);
-    glUniform1i(uniform("basins"),8);
-    rainfallState=uniform("rainfall");
-    windFront=uniform("windFront");
-    squall=uniform("squall");
-    strikeGlow=uniform("strikeGlow");
-    floorScar=uniform("floorScar");
-    ruptureRoots=uniform("ruptureRoots");riftRoots=uniform("riftRoots");
     glGenTextures(1,&basinMap);
-    glUniform1i(uniform("bristles"),2);
     glGenTextures(1,&brushMap);
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_2D,brushMap);
@@ -216,7 +274,6 @@ void Renderer::init(const string &dir) {
     glActiveTexture(GL_TEXTURE3);
     glGenTextures(1, &printMap);
     glBindTexture(GL_TEXTURE_2D_ARRAY,printMap);
-    glUniform1i(uniform("prints"),3);
     {
         auto f=gzopen((dir+"prints.bin.gz").c_str(),"rb");
         if(!f)assetError("Missing print atlas");
@@ -234,7 +291,6 @@ void Renderer::init(const string &dir) {
     glActiveTexture(GL_TEXTURE0+13);
     glGenTextures(1,&litterMap);
     glBindTexture(GL_TEXTURE_2D_ARRAY,litterMap);
-    glUniform1i(uniform("scraps"),13);
     {
         auto f=gzopen((dir+"litter.bin.gz").c_str(),"rb");
         if(!f)assetError("Missing litter atlas");
@@ -248,7 +304,6 @@ void Renderer::init(const string &dir) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-    glUniform1i(uniform("lootPaint"),5);
     glActiveTexture(GL_TEXTURE0+5);
     glGenTextures(1,&findMap);
     glBindTexture(GL_TEXTURE_2D_ARRAY,findMap);
@@ -270,18 +325,11 @@ void Renderer::init(const string &dir) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-    glUniform1i(uniform("spatter"),6);
     // Six repeatable, inked relief maps. Independent mips keep fine seams
     // stable in distant views. RGB stores value, lost paint and dampness.
     glActiveTexture(GL_TEXTURE0+7);
     glGenTextures(1,&wallMap);
     glBindTexture(GL_TEXTURE_2D_ARRAY,wallMap);
-    glUniform1i(uniform("wallInk"),7);
-    floorSampler=uniform("floorFinish");
-    floorDetail=uniform("floorDetail");
-    sceneDetail=uniform("detailTier");
-    // Use an existing complete array until a detailed preset needs its own texture.
-    glUniform1i(floorSampler,7);
     textureLimit=textureSizeLimit();
 #if defined(DC_WEB)
     anisotropy=webAnisotropy();
@@ -327,13 +375,14 @@ void Renderer::init(const string &dir) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
     glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-    glUniform1i(uniform("lodgeSignal"),4);
     glActiveTexture(GL_TEXTURE4);
     glBindTexture(GL_TEXTURE_2D,textures[0]); // Valid placeholder until first arrival at the lodge.
     glActiveTexture(GL_TEXTURE0);
     glGenFramebuffers(1, &fbo);
     glGenTextures(1, &frame);
     glGenTextures(1, &depth);
+    portrait.init(paint);
+    glUseProgram(program);
     initShadows();
     data.reserve(32768);
 }
@@ -362,9 +411,9 @@ void Renderer::setDetail(const View::Profile &profile) {
         floorMap = 0;
     }
     detailTier = profile.detail;
-    glUniform1i(sceneDetail, detailTier);
-    glUniform1i(floorSampler, enabled ? unit : 7);
-    glUniform1i(floorDetail, enabled);
+    glUniform1i(u.sceneDetail, detailTier);
+    glUniform1i(u.floorSampler, enabled ? unit : 7);
+    glUniform1i(u.floorDetail, enabled);
     if (anisotropy > 1) {
         constexpr GLenum filter = 0x84fe; // GL_TEXTURE_MAX_ANISOTROPY_EXT
         const int taps = std::min(profile.filter, anisotropy);
@@ -426,6 +475,7 @@ void Renderer::loadDistrict(int area,Vec start) {
     streetIndex.reset(area);
     sight.reset(batches.size());
     props={};
+    propCutouts=false;
     pages=DistrictPages{};
     bool shared=false,paged=false;
     glBindBuffer(GL_ARRAY_BUFFER,mesh);
@@ -475,7 +525,10 @@ void Renderer::loadDistrict(int area,Vec start) {
     }
     vector<uint8_t> shadow(mapSize::surface * mapSize::surface * 4);
     bytes(shadow.data(), int(shadow.size()));
-    if(shared)uploadProps(props.read(bytes,[&](const auto &points,const auto &v,const auto &){ collectProp(points,v.material); }));
+    if(shared)uploadProps(props.read(bytes,[&](const auto &points,const auto &v,const auto &){
+        propCutouts|=DistrictRanges::cutout(v.material);
+        collectProp(points,v.material);
+    }));
     sight.buildRooms(props);
     if(paged)pages.read(bytes,int(count));
     indexCover(area);
@@ -495,6 +548,51 @@ void Renderer::loadDistrict(int area,Vec start) {
     glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
     glActiveTexture(GL_TEXTURE0);
     loaded = area;
+}
+void Renderer::Portrait::init(const string &paint) {
+    // The fitting pose already carries local paint coordinates. No world,
+    // light-list, weather or alpha-cutout evaluation on the thumbnail.
+    shader=shaders(R"(
+        layout(location=0)in vec3 pos;
+        layout(location=1)in vec3 rgb;
+        layout(location=2)in vec3 normal;
+        layout(location=3)in float mat;
+        layout(location=4)in vec3 rest;
+        uniform vec2 lens;
+        out vec3 N,inkRGB,Fibre;
+        flat out int M;
+        void main(){
+            N=normal;inkRGB=rgb;Fibre=rest;M=int(mat+.1);
+            gl_Position=vec4(pos.x*lens.x,(pos.y-1.04)*lens.y-.072,-pos.z*.49,1.);
+        })",paint+R"(
+        in vec3 N,inkRGB;
+        flat in int M;
+        out vec4 color;
+        void main(){
+            vec3 n=N*inversesqrt(max(.00001,dot(N,N)));
+            color=lightbox(inkRGB,n,Fibre,M,false,M==1);
+        })");
+    glUseProgram(shader);
+    glUniform1i(glGetUniformLocation(shader,"bristles"),2);
+    lens=glGetUniformLocation(shader,"lens");
+    glGenFramebuffers(1,&target);
+    glBindFramebuffer(GL_FRAMEBUFFER,target);
+    glGenTextures(1,&colour);
+    glBindTexture(GL_TEXTURE_2D,colour);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,side,side,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,colour,0);
+    // No post-process samples portrait depth.
+    glGenRenderbuffers(1,&depth);
+    glBindRenderbuffer(GL_RENDERBUFFER,depth);
+    glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,side,side);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
+        assetError("Incomplete portrait target");
+    glBindRenderbuffer(GL_RENDERBUFFER,0);
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
 }
 void Renderer::resize(int w, int h) {
     if (width == w && height == h)
@@ -646,7 +744,6 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const int sceneDistrict=g.bits.district;
     const bool industrial=!v.menu && !p.vision &&
         (sceneDistrict==mapSize::highcross || sceneDistrict==mapSize::blackpine);
-    glUniform1i(industrialLight,industrial);
     const auto &player = g.a[id];
     Vec q = v.menu ? menuCamera : player.view();
     const bool tideHeld=consumed || v.liveBite(g,id);
@@ -755,42 +852,99 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if (player.swing.frame || player.vault.active() || p.holstered || g.switchboard.carried(id,g.time))v.ads=0;
     const float zoom=v.magnification(p);
     float focal = 1.47f * (1 + (zoom - 1) * v.ads);
+    const float lensX=focal/aspect;
+    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,lensX,focal);
+    trace::next(trace::Visibility);
+    // An echo dithers its silhouette. Plot cutouts are the only other
+    // fragments that can punch a hole in the scene.
+    bool cutouts=propCutouts || p.diet.has(Benefit::Echo);
+    // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
+    array<std::pair<float, const Batch *>, mapSize::batches> visible{};
+    array<int,mapSize::batches> treeline;
+    int count = 0, distant = 0;
+    for (const auto &b : batches) {
+        if (mapSize::full && b.level==4) continue; // articulated boot surfaces
+        float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
+        const float slope = aspect/focal;
+        if (d > b.r + (b.skyline()?300.f:fog::draw)) {
+            if constexpr(mapSize::full) {
+                const int index=int(&b-batches.data());
+                if(b.level==0 && d<=b.r+fog::treeEnd+1 && !ranges.trees[index].empty())
+                    treeline[distant++]=index;
+            }
+            continue;
+        }
+        // The packed district has 3D bounds below. A horizontal cone can
+        // cut through tall crowns when the camera is tilted or leaning.
+        if (!mapSize::full && !b.skyline() && std::abs(sp) < .65f &&
+             (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
+                                                                b.r * std::sqrt(1 + slope * slope) +
+                                                                std::abs(sp) * 25))
+            continue;
+        if ((b.level == 1 || b.level == 2) && (d > (mapSize::full?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
+            continue;
+        if (b.count)
+            visible[count++] = {b.r > 100 ? 1000.f : d, &b};
+    }
+    std::sort(visible.begin(), visible.begin() + count);
+    size_t nearRuns=0;
+    if constexpr(mapSize::full) {
+        sight.begin(frustum);
+        if(sight.hierarchical || sight.portals)for(int i=0;i<count;i++) {
+            auto b=visible[i].second;
+            if(b->level==0)sight.visit(b-batches.data(),visible[i].first-b->r);
+        }
+        sight.end();
+        // Resolve the camera once. Both passes keep the same spatial
+        // ordering and the shadow tiles retain their own light frusta.
+        runs.clear();
+        const auto inside=[&](const auto &box){return frustum(box) && !sight.hidden(box);};
+        for(int i=0;i<count;i++) {
+            auto b=visible[i].second;
+            const int index=int(b-batches.data());
+            cutouts|=ranges.submit(index,inside,[&](int start,int n){runs.push_back({index,start,n});});
+            if(visible[i].first<=40)nearRuns=runs.size();
+        }
+    }
+    trace::next(trace::Setup);
+    bindScene(cutouts);
+    glUniform1i(u.industrialLight,industrial);
     const auto weather=storm::cell(g.bits,g.time);
     const auto air=storm::sample(weather,g.time,q);
 #ifdef DC_FULL_DISTRICTS
     {
         const auto front=fog::forecast(weather,g.time);
-        glUniform2f(fogProfile,front.ground,front.dense);
+        glUniform2f(u.fogProfile,front.ground,front.dense);
     }
 #endif
     Vec bearing=strike.origin-q;
     bearing=bearing*(1.f/std::max(1.f,bearing.len()));
-    glUniform4f(windFront,air.wind.x,air.wind.z,air.leading,air.width);
-    glUniform4f(squall,air.fromCover,air.toCover,air.glass,air.aurora);
-    glUniform4f(strikeGlow,bearing.x,bearing.z,pulse,air.gust);
-    glUniform2f(rainfallState,rainfall::threshold(air.level),v.quality>0 ? air.rain : 0.f);
+    glUniform4f(u.windFront,air.wind.x,air.wind.z,air.leading,air.width);
+    glUniform4f(u.squall,air.fromCover,air.toCover,air.glass,air.aurora);
+    glUniform4f(u.strikeGlow,bearing.x,bearing.z,pulse,air.gust);
+    glUniform2f(u.rainfallState,rainfall::threshold(air.level),v.quality>0 ? air.rain : 0.f);
     if (!v.menu && g.bags.active()) {
         const auto &site=world(g.bits).sites[g.bags.site];
         const auto &cut=breachSurface(g.bags.center(site),g.bits,g.bags.site);
         const Vec c=cut.centre;
         const float size=std::min(.323f,cut.nearest*.86f)*std::min(1.f,g.bags.seal(g.time)*1.26f);
-        glUniform4f(floorScar,c.x,cut.height(c),c.z,size);
+        glUniform4f(u.floorScar,c.x,cut.height(c),c.z,size);
         float spread=Haunting::curve((g.time-g.bags.began-8)/11.f)*(1-g.bags.seal(g.time));
-        glUniform4f(ruptureRoots,c.x,cut.height(c),c.z,1.22f*spread+size);
+        glUniform4f(u.ruptureRoots,c.x,cut.height(c),c.z,1.22f*spread+size);
     } else {
-        glUniform4f(floorScar,0,0,0,0);
-        glUniform4f(ruptureRoots,0,0,0,0);
+        glUniform4f(u.floorScar,0,0,0,0);
+        glUniform4f(u.ruptureRoots,0,0,0,0);
     }
     const int tideAge=g.time-g.haunt.breachAt;
     const float riftAge=g.haunt.riftTime(tideAge);
     const float opening=Haunting::curve((riftAge-.13f)/2.38f)*(1-Haunting::curve((riftAge-3.71f)/1.58f));
     if(!v.menu && g.haunt.present(tideAge) && opening>.01f && dist(q,g.haunt.breach)<42) {
         const auto &cut=breachSurface(g.haunt.breach,g.bits);
-        glUniform4f(riftRoots,cut.centre.x,cut.height(cut.centre),cut.centre.z,
+        glUniform4f(u.riftRoots,cut.centre.x,cut.height(cut.centre),cut.centre.z,
                     std::min(2.7f,cut.nearest+.4f)*opening);
-    } else glUniform4f(riftRoots,0,0,0,0);
+    } else glUniform4f(u.riftRoots,0,0,0,0);
     glUniform1f(u.time, t);
-    glUniform1f(fogClock,g.time*tick);
+    glUniform1f(u.fogClock,g.time*tick);
     glUniform1f(u.interior, here<0 && underCanopy(q,g.bits) ? 1.f : float(here+1));
 #ifdef DC_FULL_DISTRICTS
     const auto &banks=trial::layout(g.bits.district).receivers;
@@ -864,8 +1018,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
             mirrors[reflecting++]=float(s.seed);
         }
     }
-    glUniform4fv(mirrorLights,16,mirrors.data());
-    glUniform4fv(garden,4,planting.data());
+    glUniform4fv(u.mirrorLights,16,mirrors.data());
+    glUniform4fv(u.garden,4,planting.data());
 #endif
     for (auto &l : lamps) {
         if(std::abs(l.x-q.x)>order[3] || std::abs(l.z-q.z)>order[3])continue;
@@ -898,8 +1052,8 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     const utility::Supply supply(g,v,q);
     if(mapSize::full){
-        glUniform4fv(tubeLevels,32,supply.starters.data());
-        glUniform4fv(cableArc,1,supply.arc.data());
+        glUniform4fv(u.tubeLevels,32,supply.starters.data());
+        glUniform4fv(u.cableArc,1,supply.arc.data());
     }
     float ls[16]{};
     for (int i = 0; i < 4; i++)
@@ -1039,7 +1193,6 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     glUniform4f(u.rot, sy, cy, sp, cp);
     glUniform2f(u.cant,std::cos(cant)-1,std::sin(cant));
     glUniform2f(u.res, width, height);
-    const float lensX=focal/aspect;
     glUniform2f(u.lens, lensX, focal);
     glUniform1f(u.torch, !v.menu && p.torch && !g.outage(q) ? (p.gear.helmetMod == Torch ? 1.25f : 1.f) : 0);
     glUniform1f(u.night, g.night && !v.menu ? 1 : 0);
@@ -1052,20 +1205,21 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if(firing.source>=0) {
         const auto &f=firing.flashes[firing.source];
         const V3 c=f.style.print().dye;
-        glUniform4f(muzzleLight,f.at.x,f.at.y,f.at.z,f.light);
-        glUniform3f(muzzleAxis,f.axis.x,f.axis.y,f.axis.z);
-        glUniform3f(muzzleDye,c.x,c.y,c.z);
+        glUniform4f(u.muzzleLight,f.at.x,f.at.y,f.at.z,f.light);
+        glUniform3f(u.muzzleAxis,f.axis.x,f.axis.y,f.axis.z);
+        glUniform3f(u.muzzleDye,c.x,c.y,c.z);
         static_assert(MuzzleCover::limit==16 && MuzzleCover::radius==8,"scene.frag light bounds");
         const MuzzleCover cover(g.bits,f.at);
-        glUniform1i(muzzleCount,cover.count);
-        if(cover.count)glUniform3fv(muzzleBounds,2*cover.count,cover.bounds.data());
+        glUniform1i(u.muzzleCount,cover.count);
+        if(cover.count)glUniform3fv(u.muzzleBounds,2*cover.count,cover.bounds.data());
         glUniform1f(u.flare,f.local?f.light*(1-.49f*f.aim):0);
     } else {
-        glUniform4f(muzzleLight,0,0,0,0);
+        glUniform4f(u.muzzleLight,0,0,0,0);
         glUniform1f(u.flare,0);
     }
     glUniform4fv(u.portable, 2, positions);
     glUniform4fv(u.cones, 2, cones);
+    trace::next(trace::Models);
     // Build opaque objects and actors once. Both the light and the eye
     // use these same posed vertices, including animated gates and loot.
     if (g.bits.district == 1) ferryDrips(*this,q,g.time*tick,v.quality);
@@ -1208,59 +1362,11 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         data.clear();
     }
     glEnable(GL_DEPTH_TEST);
-    const DistrictRanges::Frustum frustum({q.x,eye,q.z},sy,cy,sp,cp,cant,lensX,focal);
+    trace::next(trace::FixedShadows);
     castShadows(g,v,frustum,bearing,pulse,ls,opaque);
     glClear(GL_DEPTH_BUFFER_BIT);
     glUniform1i(u.mode, 0);
-    // Cull cells on the CPU, then submit nearer opaque geometry first for early Z.
-    array<std::pair<float, const Batch *>, mapSize::batches> visible{};
-    array<int,mapSize::batches> treeline;
-    int count = 0, distant = 0;
-    for (const auto &b : batches) {
-        if (mapSize::full && b.level==4) continue; // articulated boot surfaces
-        float dx = b.x - q.x, dz = b.z - q.z, d = std::hypot(dx, dz), f = sy * dx - cy * dz;
-        const float slope = aspect/focal;
-        if (d > b.r + (b.skyline()?300.f:fog::draw)) {
-            if constexpr(mapSize::full) {
-                const int index=int(&b-batches.data());
-                if(b.level==0 && d<=b.r+fog::treeEnd+1 && !ranges.trees[index].empty())
-                    treeline[distant++]=index;
-            }
-            continue;
-        }
-        // The packed district has 3D bounds below. A horizontal cone can
-        // cut through tall crowns when the camera is tilted or leaning.
-        if (!mapSize::full && !b.skyline() && std::abs(sp) < .65f &&
-             (f < -b.r - 6 || std::abs(cy * dx + sy * dz) > std::max(0.f, f) * slope +
-                                                                b.r * std::sqrt(1 + slope * slope) +
-                                                                std::abs(sp) * 25))
-            continue;
-        if ((b.level == 1 || b.level == 2) && (d > (mapSize::full?fog::horizon+b.r:79.f) || b.level != (d < 39 ? 1 : 2)))
-            continue;
-        if (b.count)
-            visible[count++] = {b.r > 100 ? 1000.f : d, &b};
-    }
-    std::sort(visible.begin(), visible.begin() + count);
     if constexpr (mapSize::full) glUniform1f(u.coordScale, 1.f / mapSize::localUnits);
-    size_t nearRuns=0;
-    if constexpr(mapSize::full) {
-        sight.begin(frustum);
-        if(sight.hierarchical || sight.portals)for(int i=0;i<count;i++) {
-            auto b=visible[i].second;
-            if(b->level==0)sight.visit(b-batches.data(),visible[i].first-b->r);
-        }
-        sight.end();
-        // Resolve the camera once. Both passes keep the same spatial
-        // ordering and the shadow tiles retain their own light frusta.
-        runs.clear();
-        const auto inside=[&](const auto &box){return frustum(box) && !sight.hidden(box);};
-        for(int i=0;i<count;i++) {
-            auto b=visible[i].second;
-            const int index=int(b-batches.data());
-            ranges.submit(index,inside,[&](int start,int n){runs.push_back({index,start,n});});
-            if(visible[i].first<=40)nearRuns=runs.size();
-        }
-    }
     auto district=[&](bool depthOnly) {
         if constexpr(mapSize::full) {
             int last=-1;
@@ -1283,6 +1389,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         const float dz=std::max(0.f,std::abs(b.centre.z-q.z)-b.half.z);
         return dx*dx+dz*dz<=limit*limit && frustum(b) && !sight.hidden(copy);
     };
+    trace::next(trace::Prepass);
     if constexpr(mapSize::full) {
         // The nearest walls can hide a whole street of expensive lighting.
         // Bias this depth away so the colour pass keeps its normal LESS
@@ -1303,12 +1410,14 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
         glUniform1i(u.mode,0);
     }
+    trace::next(trace::District);
     district(false);
     if constexpr(mapSize::full) {
         glUniform1f(u.coordScale,0);
         drawProps([&](const auto &copy){return visibleProp(copy,fog::draw);});
         glUniform1f(u.coordScale,1.f/mapSize::localUnits);
     }
+    trace::next(trace::Sky);
     // The procedural sky is expensive. Shade only pixels left uncovered
     // by the opaque district, keeping the clear depth for the film pass.
     glUniform1i(u.mode, 1);
@@ -1338,6 +1447,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glDepthMask(GL_TRUE);
         glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
     }
+    trace::next(trace::Actors);
     bind(stream);
     glUniform1i(u.mode,0);
     if(objects)draw(0,objects);
@@ -1349,6 +1459,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     if(!v.menu && !v.cleanPlate && !held && p.diet.has(Benefit::Echo))
         drawEcho(g,id,camera);
     else if(!echoImage.mesh.empty())echoImage.mesh.clear();
+    trace::next(trace::Effects);
     airFx.expose(*this,g,id,v,camera,focal,cant,firing,air);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
     glDepthMask(GL_FALSE);
@@ -1622,6 +1733,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     }
     flush(GL_LINES);
     airFx.composite(*this,v,camera,focal,cant);
+    trace::next(trace::Weapon);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glDepthMask(GL_TRUE);
     glDisable(GL_BLEND);
@@ -1653,14 +1765,15 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         wound.z=float((p.hitTick+17*int(p.lastZone))%193);
     }
     // The archive and equipment inspections share the scene program.
-    glUniform4f(shadows.sky,0,0,0,0);
-    glUniform4f(shadows.lamp,0,0,0,-1);
-    glUniform1i(shadows.poleCount,0);
-    glUniform4f(shadows.poleOverlap,0,0,0,0);
+    glUniform4f(u.sky,0,0,0,0);
+    glUniform4f(u.lamp,0,0,0,-1);
+    glUniform1i(u.poleCount,0);
+    glUniform4f(u.poleOverlap,0,0,0,0);
     finish(width,height,t,v.quality,g.night&&!v.menu&&(!p.vision || g.outage(q))?1.f:0.f,false,wound,focal,
            {-cp*std::sin(cant),cp*std::cos(cant),sp},v.film,industrial);
 }
 void Renderer::finish(int w,int h,float time,int quality,float blackout,bool preview,V3 injury,float focal,V3 up,bool useFilm,bool industrial) {
+    trace::next(preview ? trace::Ink : trace::Mips);
     glBindFramebuffer(GL_FRAMEBUFFER,0);
     glUseProgram(film);
     glUniform1i(industrialFilm,industrial);
@@ -1672,17 +1785,20 @@ void Renderer::finish(int w,int h,float time,int quality,float blackout,bool pre
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D,textures[0]);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D,frame);
+    const bool small=preview && Portrait::fits(w,h);
+    glBindTexture(GL_TEXTURE_2D,small ? portrait.colour : frame);
     bool bloom=useFilm && quality>0;
-    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,bloom?GL_LINEAR_MIPMAP_LINEAR:GL_LINEAR);
+    if(!small)glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,bloom?GL_LINEAR_MIPMAP_LINEAR:GL_LINEAR);
     if(bloom)glGenerateMipmap(GL_TEXTURE_2D);
+    if(!preview)trace::next(trace::Film);
     glUniform4f(filmSettings,float(width),float(height),time,useFilm?float(quality):-1.f);
     glUniform1i(filmEdges,!preview && quality>=View::Medium);
     glUniform1i(filmDetail,preview || focal<=0 ? 0 : detailTier);
     glUniform1f(filmScale,preview ? 1.f : float(width)/std::max(1,displayWidth));
     glUniform1f(filmNight,blackout);
     glUniform3f(filmWound,injury.x,injury.y,injury.z);
-    glUniform4f(printStyle,float(outline),preview?1.f:0.f,float(w)/width,float(h)/height);
+    glUniform4f(printStyle,float(outline),preview?1.f:0.f,
+                float(w)/(small ? Portrait::side : width),float(h)/(small ? Portrait::side : height));
     draw(0,3);
 }
 void Ui::init(const string &dir) {

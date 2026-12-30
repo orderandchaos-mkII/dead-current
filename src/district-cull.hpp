@@ -11,7 +11,7 @@ namespace dc {
 // hidden beyond a side of the view or the shadow projection.
 struct DistrictRanges {
     struct Box { V3 centre,half; };
-    struct Range { int start,count; Box box; };
+    struct Range { int start,count; Box box; bool cutouts=false; };
     std::vector<std::vector<Range>> cells;
 
     // Trees can still cover the sky after the street has disappeared into
@@ -31,6 +31,13 @@ struct DistrictRanges {
     static bool crown(int material,int finish) {
         return material==148 || (material==13 && (finish&15)==10);
     }
+    // Keep this list in step with the plot courses excluded from the
+    // opaque prepass in scene.vert. A mixed range needs the complete shader.
+    static constexpr bool cutout(int material) {
+        const int course=material&31;
+        return material>=161 && material<=215 &&
+               (course==8 || (course>=12 && course<=15) || course==18 || course==19);
+    }
     void reset(size_t n) {
         cells.clear();
         cells.resize(n);
@@ -44,7 +51,7 @@ struct DistrictRanges {
         for(int offset=0;offset<count;offset+=step) {
             const int n=std::min(step,count-offset);
             int16_t lo[3]={32767,32767,32767},hi[3]={-32768,-32768,-32768};
-            bool grass=false;
+            bool grass=false,cutouts=false;
             for(int j=0;j<n;j++,bytes+=16) {
                 int16_t p[3];
                 std::memcpy(p,bytes,sizeof(p));
@@ -53,6 +60,7 @@ struct DistrictRanges {
                     hi[k]=std::max(hi[k],p[k]);
                 }
                 const int material=bytes[12];
+                cutouts|=cutout(material);
                 grass|=material==4 || material==148;
                 const bool leaves=crown(material,bytes[15]);
                 if(leaves || material==135) {
@@ -76,7 +84,7 @@ struct DistrictRanges {
             // camera-facing width of distant wires.
             if(grass)a.y-=1.6f;
             const float pad=grass?.7f:.32f;
-            cells[cell].push_back({start+offset,n,{origin+(b+a)*.5f,(b-a)*.5f+V3{pad,pad,pad}}});
+            cells[cell].push_back({start+offset,n,{origin+(b+a)*.5f,(b-a)*.5f+V3{pad,pad,pad}},cutouts});
         }
     }
     struct Frustum {
@@ -114,10 +122,12 @@ struct DistrictRanges {
         silhouettes(index,view,reach,draw,[](const Box &){return false;});
     }
     template<class Inside,class Draw>
-    void submit(size_t index,const Inside &inside,const Draw &draw) const {
+    bool submit(size_t index,const Inside &inside,const Draw &draw) const {
         int start=0,count=0;
+        bool cutouts=false;
         for(const Range &r:cells[index]) {
             if(inside(r.box)) {
+                cutouts|=r.cutouts;
                 if(!count)start=r.start;
                 count+=r.count;
             } else if(count) {
@@ -126,6 +136,7 @@ struct DistrictRanges {
             }
         }
         if(count)draw(start,count);
+        return cutouts;
     }
 };
 } // namespace dc

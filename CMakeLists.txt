@@ -333,6 +333,15 @@ if(BUILD_TESTING)
   target_include_directories(visibility-survey PRIVATE tests tools/reel/field-notes)
   target_link_libraries(visibility-survey PRIVATE frontend)
   add_dependencies(visibility-survey district sound-bank)
+  # Only this offline replay compiles the GL timing hooks. Its three
+  # instrumented objects replace the matching objects in the static library.
+  add_executable(frame-survey EXCLUDE_FROM_ALL tools/visibility/survey.cpp tools/visibility/timings.cpp
+                 src/render.cpp src/motion.cpp src/cast-shadows.cpp)
+  target_compile_definitions(frame-survey PRIVATE DC_FRAME_SURVEY)
+  target_compile_options(frame-survey PRIVATE -Wall -Wextra -Wno-missing-braces)
+  target_include_directories(frame-survey PRIVATE tests tools/reel/field-notes)
+  target_link_libraries(frame-survey PRIVATE frontend)
+  add_dependencies(frame-survey district sound-bank)
   # Directed shots exercise the same renderer and mixer as a live raid.
   add_executable(atmosphere-probe EXCLUDE_FROM_ALL tools/atmosphere/probe.cpp)
   target_include_directories(atmosphere-probe PRIVATE tests tools/reel/field-notes tools/atmosphere)
@@ -401,6 +410,7 @@ if(BUILD_TESTING AND NOT DC_DISTRICT_TRIAL)
  find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
  if(Python3_Interpreter_FOUND)
   add_test(NAME tin-foley COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/atmosphere/foley.py" --check)
+  add_test(NAME frame-report COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tests/frame_report_test.py")
  endif()
  if(Python3_Interpreter_FOUND AND EXISTS "${PROJECT_SOURCE_DIR}/art/models/native/courier-lod0.glb")
   add_test(NAME model-authoring COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/models.py")

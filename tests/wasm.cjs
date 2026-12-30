@@ -24,6 +24,7 @@ for (const asset of require(root+'/manifest.json')) {
 let draws=0,bytes=0,floorUploads=0,deleted=0,filterLimit=12,textureLimit=4096;
 let detailTier=0, activeDetail=0;
 let sceneDepth;
+let portraitColours=0,portraitDepths=0;
 const filters=[];
 const weatherUniforms={};
 const shadowMaps=[];
@@ -35,7 +36,11 @@ const gl=new Proxy({
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
   getParameter:id=>{if(id===0x0d33)return textureLimit;assert.equal(id,0x84ff);return filterLimit;},
   texParameteri:(target,id,value)=>{if(id===0x84fe)filters.push(value);},
+  renderbufferStorage:(target,format,w,h)=>{
+    if(format===0x81a6 && w===144 && h===144)portraitDepths++;
+  },
   texImage2D:(target,level,format,w,h,border,layout,type,data)=>{
+    if(format===0x8058 && w===144 && h===144)portraitColours++;
     assert.ok(w<=textureLimit && h<=textureLimit,`Oversize ${w}x${h} texture`);
     if(format===0x81a6)sceneDepth=[w,h]; // DEPTH_COMPONENT24, not the HUD viewport.
     if(w===1600 && h===1664){
@@ -99,6 +104,7 @@ const gl=new Proxy({
 },{get:(o,key)=>o[key]||(()=>({}))});
 
 async function boot() {
+  portraitColours=portraitDepths=0;
   const api=await runtime.create(data.get('dead-current.wasm'),data,storage,gl);
   api.dcInit(1986,1280,720,1);
   return api;
@@ -205,6 +211,7 @@ async function run() {
   const preferences='dead-current:solo:preferences.ini';
   const scene=(w,h)=>{
     assert.deepEqual(sceneDepth,[w,h]);
+    assert.deepEqual([portraitColours,portraitDepths],[1,1],'the portrait target is reused across presets');
     assert.ok(frames.some(f=>f[2]===w && f[3]===h),'scene '+w+' x '+h);
   };
   const apply=(keys,w,h)=>{
@@ -473,6 +480,7 @@ async function run() {
     assert.deepEqual(frames.at(-1),[0,0,size.width,size.height]);
   }
   game.dcFocus(0); check(3);
+  assert.deepEqual([portraitColours,portraitDepths],[1,1],'resizing keeps the portrait target');
   game.dcFocus(1); key(41); check(1);
   game.dcSave();
   assert.ok(saves.has('dead-current:solo:preferences.ini'));

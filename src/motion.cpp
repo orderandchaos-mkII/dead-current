@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "render-trace.hpp"
 #include "device-inspection.hpp"
 #include "encounter-fx.hpp"
 #include "archive.hpp"
@@ -399,13 +400,17 @@ void Renderer::horrorPreview(int id,int clip,float elapsed,float yaw,float left,
 
 void Renderer::outfitPreview(const Actor &actor,float time,int focus,float left,float top,float w,float h) {
     if(!program || displayWidth<=0 || displayHeight<=0 || !data.empty() || w<=0 || h<=0)return;
+    trace::next(trace::Pose);
     // Draw the very same procedural pieces as a remote player. The
     // neutral fitting pose exposes the chest, cuffs and front pockets.
     const bool lower=focus==wear::Boots || focus==wear::Trousers;
-    human(actor,time,{},0,{},1,-1,nullptr,nullptr,lower,true);
     const bool full=focus<0;
     const bool head=!full && (focus<=wear::Mask || focus==wear::Face || focus==wear::Hair);
     const bool face=focus==wear::Face || focus==wear::Hair;
+    // A square face crop starts above 1.31 m in the standing fitting
+    // pose. Keep the torso, sleeves, straps and head fully animated.
+    const bool bust=face && w>=h && !actor.pose && !actor.jump && !actor.speed;
+    human(actor,time,{},0,{},1,-1,nullptr,nullptr,lower,true,nullptr,nullptr,bust);
     const float centre=full?.96f:face?1.613f:head?1.59f:focus==wear::Boots?.264f:
                        focus==wear::Trousers?.49f:focus==wear::Coat?.967f:focus==wear::BackTool?1.395f:1.238f;
     const float height=full?1.024f:face?.283f:head?.389f:focus==wear::Boots?.412f:
@@ -427,42 +432,57 @@ void Renderer::outfitPreview(const Actor &actor,float time,int focus,float left,
         }
         data.resize(kept);
     }
+    bool clothing=true;
     for(auto &v:data) {
+        const int m=int(v.material+.1f);
+        clothing&=m==0 || m==1 || m==3 || m==13 || m==14 || m==110;
         V3 p=v.p-V3{0,centre,0};
         v.p={p.x*scale,p.y*scale+1.04f+.072f/previewLens,p.z*std::min(2.5f,scale)};
     }
-    previewMesh(left,top,w,h);
+    previewMesh(left,top,w,h,clothing);
 }
 
-void Renderer::previewMesh(float left, float top, float w, float h) {
+void Renderer::previewMesh(float left,float top,float w,float h,bool clothing) {
     if (!program || displayWidth <= 0 || displayHeight <= 0 || w <= 0 || h <= 0 || data.empty())
         return;
+    trace::next(trace::Portrait);
     float scale = displayHeight / 720.f;
-    // The menu background is already on screen. Borrow its target for an
-    // isolated preview pass with the same lighting and ink as the raid.
+    // Keep the same sampling rate on every preset. Only large inspections
+    // borrow the resolved scene. A head never reopens the full raid target.
     float supersample = std::min({float(width) / w, float(height) / h, 2.f});
     int pw = std::max(1, int(w * supersample)), ph = std::max(1, int(h * supersample));
-    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    const bool small=Portrait::fits(pw,ph);
+    glBindFramebuffer(GL_FRAMEBUFFER,small ? portrait.target : fbo);
     glViewport(0, 0, pw, ph);
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(0, 0, pw, ph);
-    glUseProgram(program);
-    glBindVertexArray(vao);
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, textures[0]);
+    if(small)glDisable(GL_SCISSOR_TEST);
+    else {
+        glEnable(GL_SCISSOR_TEST);
+        glScissor(0, 0, pw, ph);
+    }
     glDisable(GL_BLEND);
     glEnable(GL_DEPTH_TEST);
     glDepthMask(GL_TRUE);
     glClearColor(0, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glDisable(GL_SCISSOR_TEST);
-    bind(stream);
-    glUniform1i(u.mode, 4);
-    glUniform2f(u.lens, previewLens * h / w, previewLens);
+    if(!small)glDisable(GL_SCISSOR_TEST);
+    if(clothing){
+        glUseProgram(portrait.shader);
+        glBindVertexArray(streamVao);
+        glBindBuffer(GL_ARRAY_BUFFER,stream);
+        glUniform2f(portrait.lens,previewLens*h/w,previewLens);
+    }else{
+        glUseProgram(program);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,textures[0]);
+        bind(stream);
+        glUniform1i(u.mode,4);
+        glUniform2f(u.lens,previewLens*h/w,previewLens);
+    }
     flush();
     glDisable(GL_DEPTH_TEST);
     glViewport(int(left * scale), int((720 - top - h) * scale), int(w * scale), int(h * scale));
     finish(pw, ph, 0, -1, 0, true);
     glViewport(0, 0, displayWidth, displayHeight);
+    trace::next(trace::Hud);
 }
 } // namespace dc

@@ -98,3 +98,35 @@ float crossStroke(vec2 st, vec2 grad, float shade) {
     float second=scratchBand(st.y,grad.y,min(.09,.018+grad.y));
     return sparse+dark*(.83*pairs+.32*second);
 }
+
+vec3 engraving(vec3 colour,vec3 position,vec3 normal,vec4 marks,bool district){
+  // Short groups of parallel nib strokes live in the paint, so they do
+  // not travel when a player walks past a cabinet or the light swings.
+  float s=position.x+.73*position.z-.628*position.y;
+  float nib=s*34.+.36*marks.x;
+  // Soften fine strokes on fixed furnishings before they reach a
+  // single pixel. Keep the stronger costume and inventory engraving.
+  float footprint=fwidth(nib);
+  float fade=district ? .49*(1.-smoothstep(.14,.37,footprint))
+                     : 1.-smoothstep(.23,.515,footprint);
+  float direction=1.-smoothstep(.19,.53,dot(normal,vec3(-.57,.74,.382)));
+  float bundle=smoothstep(.41,.69,marks.x+.151*marks.y);
+  float pen=1.-smoothstep(.09,.251+min(.12,footprint*.36),abs(fract(nib)-.5));
+  return colour*(1.-.643*fade*pen*bundle*direction);
+}
+
+// Share clothing, skin, lacquer and engraving between the full inspection
+// pass and the small portrait program.
+vec4 lightbox(vec3 C,vec3 n,vec3 pigmentPos,int M,bool printedCase,bool radiant){
+    vec4 mask=fibres(pigmentPos,1.04);
+    float enamel=smoothstep(1.39,1.64,pigmentPos.y)*.55+.159;
+    if(M==14 || M==68)enamel=.87;
+    if(M==110){mask=mix(vec4(.5,.5,0.,0.),mask,.19);enamel=.105;}
+    vec3 col=painted(C,n,vec3(0.,0.,1.),vec3(-.582,.689,.431),n.x,mask,enamel,1.);
+    if(M==13||printedCase){
+      col=engraving(col,pigmentPos,n,mask,false);
+      col-=.56*max(col-.84,vec3(0.));
+    }
+    if(radiant) col=C*1.22;
+    return vec4(col,pigmentID(C,n,radiant));
+}

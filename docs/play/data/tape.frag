@@ -3,12 +3,15 @@
 in vec2 coord;
 out vec4 color;
 uniform sampler2D scene, dust;
-uniform vec4 settings;   // source dimensions, time, -1 clean / 0 Eco / positive film
+uniform vec4 settings;   // world dimensions, time, -1 clean / 0 Eco / positive film
 uniform int detailTier;  // scene lighting remains independent of camera grain and bloom
 uniform float sceneScale;
 uniform vec4 printStyle; // line weight, lightbox, used fraction of colour buffer
 uniform float blackout;
 uniform bool smoothEdges;
+#ifdef DC_FILM_TRACE
+uniform int omitEffect;
+#endif
 uniform bool industrial;
 uniform vec3 wound; // initial hit, continuing loss, stable stain pattern
 float paper(vec2 px) { return textureLod(dust,px/128.,0.).r-.5; }
@@ -76,6 +79,9 @@ uniform vec3 worldUp;
 // visible scene only. Work in camera metres and account for both lean
 // and pitch. No sampling of previous frames, the held device or the HUD.
 vec3 roadReflection(vec3 colour,vec2 uv,float wet,vec4 neighbours,bool detailed){
+#ifdef DC_FILM_TRACE
+    if(omitEffect==2)return colour;
+#endif
     float z=textureLod(sceneDepth,uv,0.).r;
     float distanceZ=viewZ(z);
     float range=detailTier==3?43.:detailTier==2?35.:28.;
@@ -307,6 +313,9 @@ vec3 shaftLight(vec2 uv,vec2 radial,float fibre){
         }
     }
     if(shaftGain.y>.001){
+#ifdef DC_FILM_TRACE
+        if(omitEffect==3)return air;
+#endif
         // Spend daylight samples where airborne dust is backlit. Keep
         // shafts within the stable core of the cached district tile.
         vec3 sun=normalize(vec3(shaftSky.z,1.,shaftSky.w));
@@ -331,6 +340,9 @@ vec3 shaftLight(vec2 uv,vec2 radial,float fibre){
 }
 
 vec3 groundMist(vec3 base,vec2 uv,vec2 radial) {
+#ifdef DC_FILM_TRACE
+    if(omitEffect==1)return base;
+#endif
     if(bankAir.z<=0.)return base;
     float raw=textureLod(sceneDepth,uv,0.).r;
     if(raw<=.03125)return base;
@@ -453,11 +465,12 @@ vec3 faceShield(vec3 base,vec2 uv,vec2 radial) {
 }
 
 void main(){
-    vec2 texel=1./settings.xy;
+    // A small portrait has its own surface but retains the world's pen width.
+    bool preview=printStyle.y>.5;
+    vec2 texel=1./(preview ? vec2(textureSize(scene,0)) : settings.xy);
     vec2 uv=coord*printStyle.zw;
     vec2 px=gl_FragCoord.xy;
     vec4 original=textureLod(scene,uv,0.);
-    bool preview=printStyle.y>.5;
     if(preview&&original.a>.919)discard;
     bool camera=settings.w>=0.;
     bool detailed=detailTier>0;

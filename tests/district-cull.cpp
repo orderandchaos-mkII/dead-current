@@ -62,6 +62,39 @@ static void openings() {
     CHECK(!sight.hidden(side));
 }
 
+static void cutouts() {
+    // Both road and raised plot materials encode the same course in their
+    // low five bits. Other surfaces must not inherit those flags.
+    for(int m=0;m<256;++m) {
+        bool expected=false;
+        for(int course:{8,12,13,14,15,18,19})
+            expected|=m==160+course || m==192+course;
+        CHECK(DistrictRanges::cutout(m)==expected);
+    }
+    DistrictRanges ranges;
+    ranges.reset(1);
+    uint8_t packed[9*16]{};
+    for(int i=0;i<9;++i) {
+        const int16_t x=int16_t(i/3);
+        std::memcpy(packed+16*i,&x,sizeof(x));
+        packed[16*i+12]=i==4?206:163;
+    }
+    ranges.append(0,12,9,packed,{},1,1);
+    using Runs=std::vector<std::pair<int,int>>;
+    Runs runs;
+    auto submit=[&](bool middle) {
+        runs.clear();
+        return ranges.submit(0,[&](const auto &box){return middle || box.centre.x!=1;},
+                             [&](int first,int n){runs.emplace_back(first,n);});
+    };
+    CHECK(submit(true));
+    CHECK((runs==Runs{{12,9}}));
+    CHECK(!submit(false));
+    CHECK((runs==Runs{{12,3},{18,3}}));
+    ranges.reset(1);
+    CHECK(!submit(true) && runs.empty());
+}
+
 static void residency() {
     DistrictPages p;
     constexpr auto size=DistrictPages::vertices;
@@ -79,6 +112,7 @@ static void residency() {
 
 int main() try {
     openings();
+    cutouts();
     residency();
     using F=DistrictRanges::Frustum;
     using Box=DistrictRanges::Box;

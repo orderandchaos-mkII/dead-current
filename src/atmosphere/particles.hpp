@@ -124,7 +124,7 @@ struct Stream {
         glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
         glDrawArrays(GL_TRIANGLES,0,int(points.size()));
         ++r.draws;r.tris+=int(points.size())/3;
-        glBindVertexArray(r.vao);
+        glBindVertexArray(r.streamVao);
         // The next stock draw streams the foreground weapon.
         glBindBuffer(GL_ARRAY_BUFFER,r.stream);
         glUseProgram(r.program);

@@ -59,6 +59,22 @@ inline void allocations(dc::App &app,const char *path) {
         glBindTexture(target,previous);
     };
     texture(r.frame,"colour");texture(r.depth,"depth");texture(r.shadows.depth,"shadow");
+    texture(r.portrait.colour,"portrait");
+    if(r.portrait.depth) {
+        glGetIntegerv(GL_RENDERBUFFER_BINDING,&original);
+        glBindRenderbuffer(GL_RENDERBUFFER,r.portrait.depth);
+        const auto get=[](GLenum field) {
+            GLint value=0;
+            glGetRenderbufferParameteriv(GL_RENDERBUFFER,field,&value);
+            return value;
+        };
+        const int w=get(GL_RENDERBUFFER_WIDTH),h=get(GL_RENDERBUFFER_HEIGHT);
+        const int bits=get(GL_RENDERBUFFER_DEPTH_SIZE);
+        const uint64_t bytes=uint64_t(w)*h*bits/8,padded=uint64_t(w)*h*(bits==24?32:bits)/8;
+        out<<prefix<<"portrait depth,"<<w<<','<<h<<",1,"<<get(GL_RENDERBUFFER_INTERNAL_FORMAT)
+           <<','<<bits<<",1,"<<bytes<<','<<bytes/1048576.<<','<<padded/1048576.<<'\n';
+        glBindRenderbuffer(GL_RENDERBUFFER,original);
+    }
     texture(r.shadows.poleDepth,"pole shadows");
     texture(r.textures[0],"noise");texture(r.textures[1],"ground");texture(r.basinMap,"basin");
     texture(r.wallMap,"walls",true);texture(r.brushMap,"ink");texture(r.spatterMap,"spatter",true);

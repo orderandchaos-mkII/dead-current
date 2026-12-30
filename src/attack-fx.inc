@@ -77,7 +77,7 @@
                 request(at(p,b.impact?b.h:b.height(g.time)),level,b.kind==Halo?1:b.kind==Venin?2:3);
             }
         }
-        glUniform4f(r.blackoutField,x,z,threat::blackout*threat::blackout,field);
+        glUniform4f(r.u.blackoutField,x,z,threat::blackout*threat::blackout,field);
         if(!rank)return;
         // Borrow the last available lamp. Never replace the Choir or the
         // aperture and never raise the four practical light budget.

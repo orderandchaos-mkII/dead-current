@@ -62,7 +62,7 @@ template<class Shoot,class Match> void inspectFaults(App &app,const string &key,
                 float value[4]{};
                 const int id=s.seed&127;
                 string slot="tubeLevels["+std::to_string(id/4)+"]";
-                GLint location=room?glGetUniformLocation(app.scene.program,slot.c_str()):app.scene.cableArc;
+                GLint location=room?glGetUniformLocation(app.scene.program,slot.c_str()):app.scene.u.cableArc;
                 if(location<0)throw std::runtime_error("Missing utility uniform");
                 glGetUniformfv(app.scene.program,location,value);
                 float expected=on?utility::level(g.time,kind,s.seed):float(room);

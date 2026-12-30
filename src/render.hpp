@@ -331,20 +331,14 @@ struct Renderer {
     GLint filmSettings = -1, filmNight = -1, filmWound = -1, printStyle = -1, filmFocal = -1, filmUp = -1, filmEdges = -1;
     GLuint litterMap = 0, brushMap = 0, printMap = 0, wallMap = 0, spatterMap = 0;
     GLuint floorMap = 0;
-    GLint floorSampler = -1, floorDetail = -1, sceneDetail = -1, filmDetail = -1, filmScale = -1;
+    GLint filmDetail = -1, filmScale = -1;
     int anisotropy = 1, textureLimit = 4096, detailTier = 0;
     void setDetail(const View::Profile &profile);
     GLuint lodgeMap = 0, basinMap = 0;
-    GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
-    GLint windFront=-1, squall=-1, strikeGlow=-1;
     int lodgeTick = -1;
     array<int,actors> tellEnd{};
     int encounterFrame = -1, encounterRound = -1;
-    GLint industrialLight = -1, industrialFilm = -1;
-    GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
-    GLint fogProfile = -1;
-    GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1, muzzleCount=-1, muzzleBounds=-1;
-    GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
+    GLint industrialFilm = -1;
     struct SlickMask {
         Vec end;
         WorldState bits;
@@ -354,7 +348,16 @@ struct Renderer {
     array<SlickMask,boltCount> slick{};
     int outline=1;
     void finish(int w,int h,float time,int quality,float night,bool preview,V3 injury={},float focal=0,V3 up={},bool useFilm=true,bool industrial=false);
-    GLuint program = 0, vao = 0, mesh = 0, stream = 0, textures[2]{}, fbo = 0, frame = 0, depth = 0;
+    GLuint program = 0, vao = 0, streamVao = 0, mesh = 0, stream = 0, textures[2]{}, fbo = 0, frame = 0, depth = 0;
+    // The largest HUD head is 70 logical pixels at 2x. Keep a clear
+    // margin for bilinear filtering and the widest ink stroke.
+    struct Portrait {
+        static constexpr int side=144;
+        GLuint target=0, colour=0, depth=0, shader=0;
+        GLint lens=-1;
+        static bool fits(int w,int h) { return w<=side-4 && h<=side-4; }
+        void init(const string &paint);
+    } portrait;
     int width = 0, height = 0, draws = 0, tris = 0;
     string assetDir;
 #ifndef DC_WEB
@@ -366,17 +369,15 @@ struct Renderer {
         PoleLights poles;
         LampHandoff handoff;
         GLuint poleDepth=0;
-        GLint poleCount=-1, poleBulbs=-1, poleAim=-1, poleOverlap=-1;
         int poleSide=0;
         float poleShare=0;
         GLuint program=0, depth=0, target=0;
         GLint transform=-1, tile=-1, source=-1, districtFaces=-1;
-        GLint sky=-1, live=-1, direction=-1, lamp=-1, lampMix=-1;
         int size=0, district=-1;
         Vec centre{}, slope{};
-        V3 bulb{};
+        V3 bulb{}, fixedBulb{};
         float gel=0;
-        bool lit=false, moving=false;
+        bool lit=false, moving=false, bulbCached=false;
     } shadows;
     void initShadows();
     void castShadows(const Game &g,const View &v,const DistrictRanges::Frustum &view,Vec strike,float flash,const float *lights,int vertices);
@@ -394,6 +395,7 @@ struct Renderer {
     vector<Batch> batches;
     DistrictRanges ranges;
     DistrictInstances props;
+    bool propCutouts=false;
     DistrictVisibility sight;
     StreetIndex streetIndex;
     struct DistrictRun {int cell,first,count;};
@@ -448,14 +450,28 @@ struct Renderer {
     vector<Vertex> data;
     static constexpr int rainBudget[]{1560, 1728, 2016, 2352};
     array<V3, rainBudget[3]> rain;
-    struct {
+    // Both native scene programs use the same texture units. Cache locations
+    // per link so a turn across a marking never queries the driver.
+    struct SceneInputs {
         GLint eye, rot, cant, res, lens, time, mode, flash, torch, flare, lights, coordScale, coordOrigin, night, vision, portable, cones, interior, aperture, fall, shaftHue, lodgeLive, showroom, thermal;
-    } u{};
+        GLint floorSampler=-1, floorDetail=-1, sceneDetail=-1, industrialLight=-1;
+        GLint rainfallState = -1, floorScar = -1, ruptureRoots = -1, riftRoots = -1;
+        GLint windFront=-1, squall=-1, strikeGlow=-1;
+        GLint fogClock = -1, fogCount = -1, fogVolumes = -1, blackoutField = -1;
+        GLint fogProfile = -1;
+        GLint muzzleLight=-1, muzzleAxis=-1, muzzleDye=-1, muzzleCount=-1, muzzleBounds=-1;
+        GLint tubeLevels = -1, cableArc = -1, mirrorLights = -1, garden = -1;
+        GLint sky=-1, live=-1, direction=-1, lamp=-1, lampMix=-1;
+        GLint poleCount=-1, poleBulbs=-1, poleAim=-1, poleOverlap=-1;
+        GLuint id=0;
+        void init(GLuint shader);
+    } u{},complete{},solid{};
+    void bindScene(bool cutouts);
     void init(const string &dir);
     void devicePreview(const Kit &kit,const DeviceInspection &view,float left,float top,float w,float h,int selected=-1);
     static constexpr float previewLens = .849f;
     void outfitPreview(const Actor &actor,float time,int focus,float left,float top,float w,float h);
-    void previewMesh(float left, float top, float w, float h);
+    void previewMesh(float left,float top,float w,float h,bool clothing=false);
     void manifestation(int id,int clip,float elapsed);
     void horrorStudy(int id,int clip,float elapsed);
     void visitor(const Actor &a,float t,Vec camera,const VisitorFall *body=nullptr,WorldState bits={},
@@ -464,6 +480,7 @@ struct Renderer {
     void preview(int outfit, Motion clip, float seconds, float yaw, float left, float top, float w, float h);
     void hollowPreview(const Game &game, const View &view, Hollow form, float yaw, float warning,
                        float left, float top, float w, float h);
+    void initGeometry();
     void bind(GLuint id);
     void resize(int w, int h);
     void draw(int first, int count, GLenum type = GL_TRIANGLES);
@@ -475,7 +492,7 @@ struct Renderer {
     void horrors(const Game &g, Vec q,bool inside=false);
     void human(const Actor &a, float time, Vec camera, float struggle=0,Vec flinch={},float kicking=1,float phone=-1,
                const WeaponCue *weapon=nullptr,const ActorRig *rig=nullptr,bool legsOnly=false,bool fitting=false,vector<GarmentRange> *seams=nullptr,
-               const WorldState *scene=nullptr);
+               const WorldState *scene=nullptr,bool bustOnly=false);
     bool searchActor(const Actor &a,float phase,float base);
     void actor(const Actor &a, float time, Vec camera,const WorldState *bits=nullptr,const ActorRig *rig=nullptr);
     void receiveCall(const View &v,float raise,const struct Receiver &cradle,V3 eye,float focal,const wear::Sleeves &sleeves={});

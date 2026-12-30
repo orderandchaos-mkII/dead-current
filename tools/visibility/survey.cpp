@@ -3,7 +3,11 @@
 #include "runner.hpp"
 #include "allocations.hpp"
 #include "district-fog.hpp"
+#include "frame-limit.hpp"
 #include "crossing.hpp"
+#ifdef DC_FRAME_SURVEY
+#include "timings.hpp"
+#endif
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
@@ -37,9 +41,11 @@ static bool matchesPlant(const DistrictInstances &props,WorldState bits,Vec targ
 }
 
 int main(int argc,char **argv) try {
+    const bool coverage=argc>1 && string(argv[argc-1])=="--coverage";
+    if(coverage)--argc;
     const bool native=argc>1 && string(argv[argc-1])=="--no-supersampling";
     if(native)--argc;
-    if(argc!=9 && argc!=10)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode [height] [--no-supersampling]");
+    if(argc!=9 && argc!=10)throw std::runtime_error("survey assets/ area width quality ticks stride output.rgba|- mode [height] [--no-supersampling] [--coverage]");
     const int area=std::stoi(argv[2]),w=std::stoi(argv[3]),quality=std::stoi(argv[4]);
     if(w<64||w>4096||quality<View::Eco||quality>View::Cinematic)throw std::runtime_error("Invalid camera");
     const int h=argc==10?std::stoi(argv[9]):w*9/16,steps=std::stoi(argv[5]),stride=std::stoi(argv[6]);
@@ -68,10 +74,23 @@ int main(int argc,char **argv) try {
         const bool crossing=mode=="crossing";
         const bool full=steps<0 || crossing;
         if(full && stride!=1)throw std::runtime_error("Use stride 1 for a complete replay");
+        int cap=0;
+        if(const char *value=std::getenv("DC_SURVEY_CAP")) {
+#ifdef DC_FRAME_SURVEY
+            (void)value;
+            throw std::runtime_error("Use visibility-survey for paced runs");
+#else
+            cap=std::stoi(value);
+            if(cap<1 || cap>1000 || steps>=0 || crossing || string(argv[7])!="-")
+                throw std::runtime_error("Use a positive cap with a full replay and no capture");
+#endif
+        }
         auto app=full?std::make_unique<App>(seeds[area],argv[1]):nullptr;
         auto game=full?nullptr:std::make_unique<Game>(seeds[area]);
         Game &g=full?app->game:*game;
         const bool vegetation=mode=="plants" || mode=="concealment";
+        if(coverage && (full || vegetation || string(argv[7])=="-"))
+            throw std::runtime_error("Coverage needs a camera pass and a capture path");
         if(full && vegetation)throw std::runtime_error("Expected a nonnegative duration for a plant survey");
         fieldnotes::Runner path(g,area,vegetation||crossing?0:kits[area]);
         path.begin();
@@ -87,11 +106,18 @@ int main(int argc,char **argv) try {
         else if(mode=="fine")r.rangeTriangles=256;
         else if(mode=="always")r.sight.adaptive=false;
         else if(mode=="stress")r.geometrySlots=32;
-        else if(mode!="default" && mode!="resident" && !vegetation && !crossing)
+        else if(mode!="default" && mode!="resident" && mode!="complete" && !vegetation && !crossing)
             throw std::runtime_error("Unknown visibility mode");
         if(mode=="reference" || mode=="resident")r.geometrySlots=0;
         if(mode=="reference")r.groupProps=false;
+#ifdef DC_FRAME_SURVEY
+        survey::Timings timings(w,h);
+        timings.weather(g);
+#endif
         r.init(argv[1]);
+        // Compare against the complete discard-capable program without
+        // changing the camera, draw order or visibility configuration.
+        if(mode=="complete")r.solid.id=0;
         View still;
         auto &v=full?app->v:still;
         v.menu=false;
@@ -113,18 +139,54 @@ int main(int argc,char **argv) try {
             file.exceptions(std::ios::badbit|std::ios::failbit);
         }
         vector<uint8_t> pixels(w*h*4);
-        std::cout<<"frame,view,ms,draws,triangles,x,z,yaw,pitch,panels,hidden,portals,rooms,misses,prefetch,evictions,geometryBytes\n";
+        vector<uint32_t> depths;
+        std::cout<<"frame,view,ms,draws,triangles,x,z,yaw,pitch,panels,hidden,portals,rooms,misses,prefetch,evictions,geometryBytes";
+        if(coverage)std::cout<<",sceneWidth,sceneHeight";
+        std::cout<<'\n';
         int frame=0;
+        Uint64 frameStart=0;
         auto shot=[&](const char *kind,Clock::time_point start=Clock::now()){
+#ifdef DC_FRAME_SURVEY
+            timings.begin(frame,start);
+#endif
             r.render(g,0,v,w,h);
+#ifdef DC_FRAME_SURVEY
+            timings.screen(r);
+#endif
             if(full)app->draw();
+#ifdef DC_FRAME_SURVEY
+            timings.submitted();
+#endif
             glFinish();
+#ifdef DC_FRAME_SURVEY
+            timings.completed();
+#endif
             if(full) {
                 array<float,2*Mixer::hz/60> sound;
                 app->audio.mixer.mix(sound.data(),Mixer::hz/60);
             }
+            if(cap && frame) {
+                if(!SDL_GL_SwapWindow(window))throw std::runtime_error(SDL_GetError());
+                waitForFrame(frameStart,cap,true);
+            }
             const double ms=std::chrono::duration<double,std::milli>(Clock::now()-start).count();
-            if(file.is_open()) {
+#ifdef DC_FRAME_SURVEY
+            timings.write(kind,ms,path.shots);
+#endif
+            if(coverage) {
+                // Test every internal sample, including supersampled ones.
+                // The alpha channel stores ink, water and smoke information.
+                const size_t n=size_t(r.width)*r.height;
+                depths.resize(n);
+                pixels.resize(4*n);
+                glBindFramebuffer(GL_READ_FRAMEBUFFER,r.fbo);
+                glReadPixels(0,0,r.width,r.height,GL_DEPTH_COMPONENT,GL_UNSIGNED_INT,depths.data());
+                glReadPixels(0,0,r.width,r.height,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+                glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+                for(size_t i=0;i<n;++i)pixels[i]=pixels[4*i+3];
+                file.write(reinterpret_cast<const char*>(depths.data()),4*n);
+                file.write(reinterpret_cast<const char*>(pixels.data()),n);
+            } else if(file.is_open()) {
                 glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
                 file.write(reinterpret_cast<const char*>(pixels.data()),pixels.size());
             }
@@ -135,7 +197,9 @@ int main(int argc,char **argv) try {
                      <<me.pos.x<<','<<me.pos.z<<','<<v.yaw<<','<<v.pitch<<','
                      <<s.panels<<','<<s.hidden<<','<<s.portals<<','<<s.rooms<<','
                      <<p.misses<<','<<p.prefetched<<','<<p.evictions<<','
-                     <<p.capacity()*16+r.props.vertexCount*sizeof(DistrictInstances::Vertex)<<'\n';
+                     <<p.capacity()*16+r.props.vertexCount*sizeof(DistrictInstances::Vertex);
+            if(coverage)std::cout<<','<<r.width<<','<<r.height;
+            std::cout<<'\n';
         };
         v.yaw=me.yaw;
         shot("load");
@@ -235,6 +299,7 @@ int main(int argc,char **argv) try {
                 if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("Cannot survey graphics allocations");
             }
             for(int i=0;!path.done && i>steps;i--) {
+                if(cap)frameStart=SDL_GetTicksNS();
                 const auto start=Clock::now();
                 path.step();
                 const auto in=g.input[0];
@@ -268,6 +333,19 @@ int main(int argc,char **argv) try {
                 shot(name);
             };
             const auto &layout=trial::layout(area);
+            // Most raid cameras never see painted plot geometry. Turn
+            // towards two real road markings and back to the open street
+            // to exercise the shader switch in both directions.
+            const auto spawn=me.pos;
+            const auto heading=me.yaw;
+            if(area==mapSize::highcross) {
+                look("paint",{-142.54f,-328.49f},0,-.63f);
+                look("paint",{-157.54f,140.53f},0,-.63f);
+            } else {
+                look("paint",{-161.4f,-238},0,-.63f);
+                look("paint",{239.81f,110.72f},0,-.63f);
+            }
+            look("return",spawn,heading);
             for(int i=0;i<12;i++)look("turn",me.pos,i*pi/6,(i%3-1)*.22f);
             for(const auto &s:layout.views)look("view",s.point,s.yaw,s.pitch,s.deck);
             for(size_t i=0;i<layout.cameras.size();i+=stride) {
@@ -290,6 +368,29 @@ int main(int argc,char **argv) try {
                     look("gate",t.at+t.out*2.5f,fieldnotes::angle(t.out*-1.f));
                 }
             }
+            // The Echo pulse draws a dithered silhouette through a closed
+            // gate. Use the real movement and obstruction tests.
+            v.cleanPlate=false;
+            for(int i=1;i<actors;++i)g.a[i].hp=0;
+            auto &other=g.a[1];
+            other=me;
+            other.faction=1;
+            other.speed=2;
+            for(const auto &t:layout.thresholds)if(t.gate>=0 && t.gate<WorldState::gates) {
+                g.bits.doors&=~(1u<<t.gate);
+                g.bits.position(t.gate,0);
+                const float yaw=fieldnotes::angle(t.out*-1.f);
+                const Vec at=t.at+t.out*3;
+                other.pos=t.at-t.out*2;
+                g.p[0].diet.start({Benefit::Echo,8});
+                r.echoImage.tick=-1;
+                look("echo",at,yaw);
+                if(r.echoImage.mesh.empty())continue;
+                g.p[0].diet={};
+                look("quiet",at,yaw);
+                break;
+            }
+            if(g.p[0].diet.has(Benefit::Echo))throw std::runtime_error("No closed gate for Echo");
         }
     }
     SDL_GL_DestroyContext(context);

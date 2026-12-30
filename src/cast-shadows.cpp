@@ -1,4 +1,5 @@
 #include "render.hpp"
+#include "render-trace.hpp"
 #include "asset_error.hpp"
 
 namespace dc {
@@ -68,18 +69,6 @@ void initAtlas(int slot,GLuint &texture) {
 
 void Renderer::initShadows() {
     auto &s=shadows;
-    s.sky=glGetUniformLocation(program,"skyTile");
-    s.live=glGetUniformLocation(program,"liveTile");
-    s.direction=glGetUniformLocation(program,"castSlope");
-    s.lamp=glGetUniformLocation(program,"castLamp");
-    s.lampMix=glGetUniformLocation(program,"castMix");
-    glUniform4f(s.lamp,0,0,0,-1);
-    glUniform1i(glGetUniformLocation(program,"casterDepth"),unit);
-    s.poleCount=glGetUniformLocation(program,"poleCount");
-    s.poleBulbs=glGetUniformLocation(program,"poleBulbs");
-    s.poleAim=glGetUniformLocation(program,"poleAim");
-    s.poleOverlap=glGetUniformLocation(program,"poleOverlap");
-    glUniform1i(glGetUniformLocation(program,"poleDepth"),s.poleUnit);
     glGenFramebuffers(1,&s.target);
     // Even a dormant shadow sampler needs a complete depth texture in WebGL.
     initAtlas(s.poleUnit,s.poleDepth);
@@ -120,17 +109,17 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
 #endif
     poles.project(view);
     const auto &surface=poles.surface;
-    glUniform1i(s.poleCount,surface.count);
-    glUniform4fv(s.poleOverlap,1,poles.overlap.data());
+    glUniform1i(u.poleCount,surface.count);
+    glUniform4fv(u.poleOverlap,1,poles.overlap.data());
     if(surface.count){
-        glUniform4fv(s.poleBulbs,surface.count,surface.bulb.data());
-        glUniform4fv(s.poleAim,surface.count,surface.aim.data());
+        glUniform4fv(u.poleBulbs,surface.count,surface.bulb.data());
+        glUniform4fv(u.poleAim,surface.count,surface.aim.data());
     }
     if(side==1) {
         s.lit=s.moving=false;
         s.gel=0;
-        glUniform4f(s.sky,0,0,0,0);
-        glUniform4f(s.lamp,0,0,0,-1);
+        glUniform4f(u.sky,0,0,0,0);
+        glUniform4f(u.lamp,0,0,0,-1);
         return;
     }
     if(!s.program) {
@@ -181,18 +170,21 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
     }
     index=s.handoff.select(previous,index,eye,v.time,fresh);
     const V3 bulb=index<0 ? V3{} : V3{lights[4*index],lights[4*index+1],lights[4*index+2]};
-    const bool lampDirty=fresh || !s.lit || s.bulb.x!=bulb.x || s.bulb.y!=bulb.y || s.bulb.z!=bulb.z;
+    // A flicker or an outage deselects the light without changing the
+    // fixed depth tile. Live casters still update every illuminated frame.
+    if(fresh)s.bulbCached=false;
+    const bool lampDirty=!s.bulbCached || s.fixedBulb.x!=bulb.x || s.fixedBulb.y!=bulb.y || s.fixedBulb.z!=bulb.z;
     s.lit=index>=0;
     s.bulb=bulb;
     s.gel=s.lit ? lights[4*index+3] : 0;
     s.poleShare=s.lit ? poles.overlap[index] : 0;
     s.moving=vertices!=0;
     s.district=loaded;
-    glUniform4f(s.sky,centre.x,centre.z,1/extent,vertices?1.f:0.f);
-    glUniform3f(s.live,live.x,live.z,1/liveExtent);
-    glUniform2f(s.direction,s.slope.x,s.slope.z);
-    glUniform4f(s.lamp,bulb.x,bulb.y,bulb.z,float(index));
-    glUniform1f(s.lampMix,s.handoff.weight());
+    glUniform4f(u.sky,centre.x,centre.z,1/extent,vertices?1.f:0.f);
+    glUniform3f(u.live,live.x,live.z,1/liveExtent);
+    glUniform2f(u.direction,s.slope.x,s.slope.z);
+    glUniform4f(u.lamp,bulb.x,bulb.y,bulb.z,float(index));
+    glUniform1f(u.lampMix,s.handoff.weight());
 
     glBindFramebuffer(GL_FRAMEBUFFER,s.target);
     glEnable(GL_SCISSOR_TEST);
@@ -243,7 +235,11 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
     // The district VAO still describes the packed mesh. Only the upload
     // target has changed since bind(mesh).
     if(skyDirty){tile(0,0);district(0,{},1.f);}
-    if(s.lit && lampDirty){tile(0,1);district(1,bulb,.21875f);}
+    if(s.lit && lampDirty){
+        tile(0,1);district(1,bulb,.21875f);
+        s.fixedBulb=bulb;
+        s.bulbCached=true;
+    }
     // Cache the fixed district in a 4x4 depth atlas. No redraw when a
     // light changes rank, the player turns, or the grid trips and resets.
     bool switched=false;
@@ -264,10 +260,13 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
         district(1,{p[0],p[1],p[2]},.4375f);
     }
     if(switched)glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,s.depth,0);
+#ifdef DC_FRAME_SURVEY
+    trace::tiles(skyDirty,s.lit && lampDirty,
+                 std::count(poles.dirty.begin(),poles.dirty.begin()+poles.count,true),vertices ? 1+s.lit : 0);
+#endif
+    trace::next(trace::LiveShadows);
     if(vertices) {
-        glUseProgram(program);
-        bind(stream);
-        glUseProgram(s.program);
+        glBindVertexArray(streamVao);
         glUniform3f(s.transform,0,0,1);
         tile(1,0);
         draw(0,vertices);
@@ -275,9 +274,9 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
             tile(1,1);
             draw(0,vertices);
         }
-        glUseProgram(program);
-        bind(mesh);
-    } else glUseProgram(program);
+        glBindVertexArray(vao);
+    }
+    glUseProgram(program);
     glDisable(GL_POLYGON_OFFSET_FILL);
     glDisable(GL_SCISSOR_TEST);
     glBindFramebuffer(GL_FRAMEBUFFER,fbo);

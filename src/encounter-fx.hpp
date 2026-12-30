@@ -41,7 +41,7 @@ struct EncounterFx {
         r.encounterRound=g.round;
         r.encounterFrame=g.time;
         if (view.menu) {
-            glUniform1i(r.fogCount,0);
+            glUniform1i(r.u.fogCount,0);
             return;
         }
         // A remote client receives the visible pose flag, never an AI target.
@@ -71,8 +71,8 @@ struct EncounterFx {
             // A signed radius carries the ceiling flag without another uniform.
             fields[n++]=(s.confined(g.bits)?-4.5f:4.5f)*clamp(std::min(600-left,left)/30.f,.08f,1.f);
         }
-        glUniform1i(r.fogCount,n/4);
-        if (n) glUniform4fv(r.fogVolumes,n/4,fields.data());
+        glUniform1i(r.u.fogCount,n/4);
+        if (n) glUniform4fv(r.u.fogVolumes,n/4,fields.data());
     }
 
     // Local lightning and fluid trails have deterministic, tapered bends.

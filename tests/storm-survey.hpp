@@ -132,7 +132,7 @@ inline void weatherStudy(App &app,const string &folder) {
         weatherTest::opening(g.bits,sky);
         const double light=take(name,0);
         float water[2]{};
-        glGetUniformfv(app.scene.program,app.scene.rainfallState,water);
+        glGetUniformfv(app.scene.program,app.scene.u.rainfallState,water);
         const auto air=storm::sample(g.bits,0,g.a[0].pos);
         if(water[0]!=rainfall::threshold(air.level) || water[1]!=air.rain || (water[1]>0)!=wet)
             throw std::runtime_error("Incorrect water or rain at deployment");

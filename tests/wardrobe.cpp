@@ -948,6 +948,8 @@ void wire() {
 void clothingDetail() {
     auto renderer=std::make_unique<Renderer>();
     auto &r=*renderer;
+    CHECK(Renderer::Portrait::fits(140,140));
+    CHECK(!Renderer::Portrait::fits(140,141) && !Renderer::Portrait::fits(141,140));
     Actor a{};
     w::Outfit look;
     look.set(w::Coat,w::Dock);
@@ -960,6 +962,30 @@ void clothingDetail() {
         r.human(a,.37f,{range,0},0,{},1,-1,nullptr,nullptr,false,true);
         return fingerprint(r);
     };
+    // Match all triangles that can cross the face camera's lower edge,
+    // including the shoulders, collar and any visible equipment.
+    auto face=[&](bool bust) {
+        r.data.clear();
+        r.human(a,.37f,{},0,{},1,-1,nullptr,nullptr,false,true,nullptr,nullptr,bust);
+        const auto size=r.data.size();
+        size_t keep=0;
+        for(size_t i=0;i<size;i+=3) {
+            if(std::max({r.data[i].p.y,r.data[i+1].p.y,r.data[i+2].p.y})<1.31f)continue;
+            if(i!=keep)std::copy_n(r.data.begin()+i,3,r.data.begin()+keep);
+            keep+=3;
+        }
+        r.data.resize(keep);
+        return std::make_pair(size,fingerprint(r));
+    };
+    for(int tier:{0,3}) {
+        r.detailTier=tier;
+        for(float yaw:{0.f,1.2f,pi}){
+            a.yaw=yaw;
+            const auto all=face(false),bust=face(true);
+            CHECK(bust.first<all.first && bust.second==all.second);
+        }
+    }
+    a.yaw=0;
     auto original=model(0,2);
     const auto base=r.data.size();
     auto previous=base;

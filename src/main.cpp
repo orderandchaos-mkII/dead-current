@@ -1,4 +1,5 @@
 #include "benchmark.hpp"
+#include "frame-limit.hpp"
 #include "navigation.hpp"
 #include <chrono>
 #include <iostream>
@@ -206,11 +207,7 @@ static int play(string host, int port, bool solo, int quality, bool noFlash, boo
                 app.game.a = saved;
                 app.draw();
                 SDL_GL_SwapWindow(window);
-                if (int cap = app.alive ? app.settings.frameLimit : 30) {
-                    uint64_t target = 1000000000ULL / cap, delta = SDL_GetTicksNS() - now;
-                    if (delta < target)
-                        SDL_DelayNS(target - delta);
-                }
+                waitForFrame(now,app.alive ? app.settings.frameLimit : 30,app.alive && app.focused);
             }
             app.save();
             app.settings.save(app);

@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 31766471,
-    "sha256": "5bb1790cd69795b6c1d05f1b765951fae4982f9887722df819a2e6401c2edd30"
+    "bytes": 31769669,
+    "sha256": "016ed2529292a21fcf36ab6013a92254a902a1f900feb0f14ed1feb4f3d233e3"
   },
   {
     "path": "data/type.bin.gz",
@@ -71,18 +71,18 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 145943,
-    "sha256": "e3f1f1a6401d2ddc9bd5793bfebf1e4316a9456c71323d7f9f7defdd966fecaf"
+    "bytes": 144768,
+    "sha256": "7e90c4a2bc88449f95e03bd5a9e8baf35ecb6ce2fecb46f9816ab0d422287819"
   },
   {
     "path": "data/paint.glsl",
-    "bytes": 4928,
-    "sha256": "21c6cea49478f0d9b5c425831087f90e6c4cdaa866fb8e80ec6c6d8e37117991"
+    "bytes": 6469,
+    "sha256": "283d573ea676f07bf47873b067622160e0b77b42960026852076755d867b219a"
   },
   {
     "path": "data/tape.frag",
-    "bytes": 30959,
-    "sha256": "960f745044634677abf71e23aca83a67dc229425ed5c609df8100684d0c0f832"
+    "bytes": 31321,
+    "sha256": "b4a974eb1c0ebe396c8055e3957f1ba2b14207a80ce84a7bcccf06144806fda0"
   },
   {
     "path": "data/highcross.bin.gz",

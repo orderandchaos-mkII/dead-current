@@ -1286,7 +1286,7 @@ void maskPose::firstPerson(Renderer &r,const wear::Outfit &style,bool helmet,con
     }
 }
 
-void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon,const ActorRig *rig,bool legsOnly,bool fitting,vector<GarmentRange> *seams,const WorldState *scene) {
+void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec flinch,float kicking,float phone,const WeaponCue *weapon,const ActorRig *rig,bool legsOnly,bool fitting,vector<GarmentRange> *seams,const WorldState *scene,bool bustOnly) {
     const auto start = data.size();
     const float distance = dist(camera, a.pos);
     const bool near = distance < 10, detail = distance < 24, patrol = a.faction == 1;
@@ -1349,7 +1349,7 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
 
     // A weighted split hem follows each leg. The lifted knee pushes the front
     // folds out, and the coat tails trail the pelvis when the wearer runs.
-    for (float side : {-1.f, 1.f}) {
+    if(!bustOnly)for (float side : {-1.f, 1.f}) {
         const V3 across = X * side;
 #ifdef DC_BIND_OUTFITS
         const V3 socket = author::joint("Thigh", side), knee = author::joint("Shin", side),

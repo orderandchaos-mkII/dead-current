@@ -412,21 +412,6 @@ in vec3 P,inkRGB,N;
     float sheen=footprint*max(N.y,0.)*(.113+.109*dust);
     return shaftHue*day*(glow+sheen);
   }
-  vec3 engraving(vec3 colour,vec3 position,vec3 normal,vec4 marks){
-    // Short groups of parallel nib strokes live in the paint, so they do
-    // not travel when a player walks past a cabinet or the light swings.
-    float s=position.x+.73*position.z-.628*position.y;
-    float nib=s*34.+.36*marks.x;
-    // Soften fine strokes on fixed furnishings before they reach a
-    // single pixel. Keep the stronger costume and inventory engraving.
-    float footprint=fwidth(nib);
-    float fade=mode==0 ? .49*(1.-smoothstep(.14,.37,footprint))
-                       : 1.-smoothstep(.23,.515,footprint);
-    float direction=1.-smoothstep(.19,.53,dot(normal,vec3(-.57,.74,.382)));
-    float bundle=smoothstep(.41,.69,marks.x+.151*marks.y);
-    float pen=1.-smoothstep(.09,.251+min(.12,footprint*.36),abs(fract(nib)-.5));
-    return colour*(1.-.643*fade*pen*bundle*direction);
-  }
   // The underside of the moving front, in metres along its path. Trace the
   // same layer towards the eclipse from the ground and towards the camera
   // from the visible sky. A roof and the street can straddle the boundary.
@@ -818,6 +803,7 @@ in vec3 P,inkRGB,N;
     return tint*mix(.12,(lit?.97:.69)*shade,frame);
   }
   void main(){
+#ifndef DC_SOLID
     if(mode==8){
       // A captured pressure echo. Dither once per screen pixel so the
       // number of overlapping triangles cannot brighten a silhouette.
@@ -828,6 +814,7 @@ in vec3 P,inkRGB,N;
       color=vec4(mix(vec3(.128,.584,.83),vec3(.71,.992,.93),.57*bars),.9);
       return;
     }
+#endif
     if(mode==6){color=vec4(0.);return;} // Nearby opaque depth only.
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
@@ -1282,17 +1269,7 @@ in vec3 P,inkRGB,N;
     }
     vec3 n=N*inversesqrt(max(.00001,dot(N,N)));
     if(mode==4){
-      vec4 mask=fibres(pigmentPos,1.04);
-      float enamel=smoothstep(1.39,1.64,pigmentPos.y)*.55+.159;
-      if(M==14 || M==68)enamel=.87;
-      if(faceInk){mask=mix(vec4(.5,.5,0.,0.),mask,.19);enamel=.105;}
-      vec3 col=painted(C,n,vec3(0.,0.,1.),vec3(-.582,.689,.431),n.x,mask,enamel,1.);
-      if(M==13||printedCase){
-        col=engraving(col,pigmentPos,n,mask);
-        col-=.56*max(col-.84,vec3(0.));
-      }
-      if(radiant) col=C*1.22;
-      color=vec4(col,pigmentID(C,n,radiant));
+      color=lightbox(C,n,pigmentPos,M,printedCase,radiant);
       return;
     }
     vec2 uv=gl_FragCoord.xy/res*2.-1.;
@@ -2067,11 +2044,15 @@ in vec3 P,inkRGB,N;
           // The old paint breaks into the substrate, with fewer unbroken edges in the tyre line.
           float cover=.22*spot+.30*grit+.21*detail+.15*scar+.12*wear;
           float fault=smoothstep(.27,.67,coarse*.45+marbling*.55);
+#ifndef DC_SOLID
           if(cover<.306+.108*fault && l<30.)discard;
+#endif
           if(course==12||course==14){
             float i=fract((f.x+f.y*.86)/(course==12?.77:.91));
             float bar=1.-smoothstep(.42-.64*px,.42+.64*px,i);
+#ifndef DC_SOLID
             if(course==14 && bar<.7)discard;
+#endif
             base=mix(vec3(.106,.115,.137)*(.69+.57*grit),base,bar);
           }
           if(course==15){
@@ -2081,7 +2062,9 @@ in vec3 P,inkRGB,N;
             base+=vec3(.21,.15,.076)*smoothstep(.34,.91,stud)*closeup;
             heightMM+=5.7*stud*closeup;
           }
+#ifndef DC_SOLID
           if(course==18 && fract(f.x/1.2)>.55)discard;
+#endif
           base*=.75+.37*cover-.13*fault;
           heightMM+=.35;enamel=.153;
         }else if(course==9||course==11||course==20){
@@ -2102,7 +2085,9 @@ in vec3 P,inkRGB,N;
           float rubber=noise(f*vec2(1.1,24.));
           float key=fract((f.x+abs(f.y)*.85)*9.6);
           float rib=smoothstep(.34,.54,key)*(1.-smoothstep(.85,1.,key));
+#ifndef DC_SOLID
           if(.34*grit+.23*spot+.27*detail+.16*wear < .32+.295*smoothstep(.054,.16,abs(f.y))+.108*rib+.079*coarse)discard;
+#endif
           base*=.91+.46*rubber-.16*closeup*rib;
           base+=mix(vec3(.056,.046,.028),vec3(.137,.114,.082),step(18.,float(course)))*(.54+.74*grit);
           heightMM-=1.5*rib;
@@ -2222,7 +2207,7 @@ in vec3 P,inkRGB,N;
         col=base*fill*light*(1.+.79*dark);
         col+=vec3(.031,.044,.087)*(.48+.45*n.y);
         col+=mix(berry,river,.5+.5*dot(n,vec3(rot.y,0.,rot.x)))*edge*(.057+.21*enamel);
-        col=engraving(col,P,n,marks);
+        col=engraving(col,P,n,marks,mode==0);
         if(finish==CANOPY){
           // Keep masses of leaves readable from below. Break the boundary
           // of the light with the same painted shapes across nearby facets.
@@ -2268,7 +2253,7 @@ in vec3 P,inkRGB,N;
           float rim=sq(1.-abs(dot(n,ray)));
           col+=C*vec3(.29,.072,.033)*rim*(.55+marks.g);
         }
-        if(M==13||printedCase)col=engraving(col,paintP,n,marks);
+        if(M==13||printedCase)col=engraving(col,paintP,n,marks,mode==0);
         col*=.78+.22*smoothstep(.04,.84,printedCase || fitted || anchored ? 1. : Fibre.y+step(dot(Fibre,Fibre),.000001));
       }else col=base*(1.+dark+flash*.82+.638*dot(n-geometric,vec3(-.52,.72,.46)));
       // Light catches the paint around a fold. Break the stripe at
