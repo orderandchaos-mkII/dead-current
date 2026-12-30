@@ -23,6 +23,8 @@
     building:'M2 21h20M4 21V3h11v18m0-12h5v12M8 7h3M8 11h3M8 21v-5h3v5',
     pin:'M12 22C9 19 4 14 4 10a8 8 0 0 1 16 0c0 4-5 9-8 12ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     door:'M3 21h18M6 21V4l10-1v18m0-16h3v15m-7-7h1',
+    lock:'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+    key:'M11 13a6 6 0 1 1 2 2L7 21H3v-4l3-3h3zM17 7h.01',
     exit:'M12 3H4v18h8M9 12h12l-5-5m5 5-5 5',
     start:'M12 3l9 17-9-5-9 5Z',span:'M2 18h20M3 8v13M21 8v13M2 12C6 4 18 4 22 12m-15-4v9m5-11v11m5-9v9',
     bag:'M7 7V5c0-4 10-4 10 0v2M5 21c-2 0-2-15 2-15h10c4 0 4 15 2 15ZM8 20v-6h8v6M9 10h6',
@@ -70,10 +72,10 @@
   }
   const districts={H:'Highcross',P:'Blackpine Works'}
   const config={
-    map:['Maps',['circulation.js?v=1','blocks.js?v=6','contracts.js?v=3','map.js?v=10']],
+    map:['Maps',['circulation.js?v=1','blocks.js?v=7','contracts.js?v=4','map.js?v=11']],
     props:['Prop viewer',['shelf.js?v=2','placements.js?v=4','library.js?v=2','new-props.js','model.js','props.js']],
     turntables:['Turntables',['shelf.js?v=2','placements.js?v=4','../profiles.js?v=4','cast.js','turntables.js']],
-    topology:['Topology',['topology/index.js?v=2','topology-render.js?v=2','topology.js']]
+    topology:['Topology',['topology/index.js?v=3','topology-render.js?v=3','topology.js']]
   }
   const url=(tab,values={})=>{
     const param=new URLSearchParams()
@@ -112,7 +114,7 @@
         for(const field of ['district','pin','shot','view','layers','light'])params.delete(field)
       }
       const data='data-'+(params.get('district')||'H')+'.js'
-      sources.push(window.FieldHistory?.data(data)||data+'?v=9')
+      sources.push(window.FieldHistory?.data(data)||data+'?v=10')
     }
     stage.innerHTML='<div class="loading">Opening '+config[tab][0].toLowerCase()+'…</div>'
     try{

@@ -11,7 +11,8 @@ inline void itemSheet(Ui &ui, const string &folder) {
     constexpr float left = 54, right = width - left, gap = 10, gutter = 30;
     constexpr Color paper{.95f,.93f,.84f}, dark{.032f,.042f,.073f}, label{.071f,.104f,.13f};
     constexpr Item rows[][2] = {
-        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, Cable}, {Lumen, None}, {Recording, None}, {HaloEye, None}, {RelaySlip, None}
+        {Patch, Flare}, {Satchel, Shell}, {Cell, None}, {Water, RadioKey},
+        {Cable, None}, {Lumen, None}, {Recording, None}, {HaloEye, None}, {RelaySlip, None}
     };
     array<vector<Item>, groupCount> groups;
     for (int n = 0; n < Count; n++) {

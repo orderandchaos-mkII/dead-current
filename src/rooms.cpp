@@ -11,7 +11,7 @@ Plan::Plan(WorldState bits) {
         int paired=-1;
         for(int i=0;i<h.doors;i++) {
             int gate=portals[h.first+i].gate;
-            if(gate>=0)paired=gate/2;
+            if(gate>=0 && gate<WorldState::gates)paired=gate/2;
         }
         // Shelter rectangles include a 35 cm transition at the entrance.
         // Reflect from the physical shell, clear of its inner lining.

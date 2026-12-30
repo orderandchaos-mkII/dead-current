@@ -24,7 +24,7 @@ function take(group,ids,dir=''){
   for(const id of words(ids))singles[dir+id]=group+'/'+id
 }
 take('menus','base relay-log settings archive coming-soon operator-motion traders loadout bench bench-preview briefing blackpine-briefing')
-take('menus','trader-gates fabricate','ui/')
+take('menus','trader-gates fabricate facilities','ui/')
 for(const district of districts)take('maps',district+'-plan '+district+'-map','ui/')
 take('raid','raid extracts night torch flare choir undertide hollow rival-lights')
 take('cast','horror-guide roster voice-wheel')
@@ -104,7 +104,7 @@ const web={
   'blackpine-briefing':singles['blackpine-briefing'],'east-sluice':singles['raid/east-sluice'],
   'raid-infirmary':singles['raid/raid-infirmary']
 }
-for(const id of words('base bench briefing choir flare health horror-guide raid raid/raid-concourse raid/raid-television relay-log roster traders ui/extracted ui/fitted-stash ui/packed-bag ui/triage undertide voice-wheel hollows/live0 hollows/live1 hollows/live2 hollows/live3'))
+for(const id of words('base bench briefing choir flare health horror-guide raid raid/raid-concourse raid/raid-television relay-log roster traders ui/extracted ui/fitted-stash ui/packed-bag ui/triage ui/facilities undertide voice-wheel hollows/live0 hollows/live1 hollows/live2 hollows/live3'))
   web[path.basename(id)]=singles[id]
 for(const id of visitors)web['live-'+id]='visitors/field-'+id
 
@@ -116,7 +116,7 @@ const dest=id=>path.join(capture,id+'.webp')
 function publish(jobsOnly=false){
   // Contract revisions need the interactive screens, but no new world shots.
   const pick=entries=>Object.entries(entries).filter(([,key])=>!jobsOnly ||
-    /^(?:menus\/(?:base|relay-log|traders|trader-gates|loadout|bench|bench-preview|fabricate|briefing|blackpine-briefing)|maps\/.*|supply\/ammo-trader)$/.test(key))
+    /^(?:menus\/(?:base|relay-log|traders|trader-gates|loadout|bench|bench-preview|fabricate|facilities|briefing|blackpine-briefing)|maps\/.*|supply\/ammo-trader)$/.test(key))
   const screens=pick(singles),galleryFrames=pick(web),grids=jobsOnly?[]:Object.entries(sheets)
   const keys=new Set([...screens,...galleryFrames].map(([,key])=>key).concat(grids.flatMap(([,s])=>s.frames)))
   const digest=revision(),dirs=new Set()

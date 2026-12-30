@@ -417,6 +417,8 @@ void checkDistrict(int area,const string &dir) {
 #ifdef DC_FULL_DISTRICTS
     liftService(app);
 #endif
+    // Inspect every stock point, including the rooms after entry.
+    g.bits.unlatched=7;
     sights(app);
     Game play(949);
     CHECK(play.selectDistrict(area) && play.command(0,{Action::Deploy}));

@@ -16,7 +16,7 @@ uint32_t geometry(WorldState bits){
     const auto &d=world(bits);
     for(auto shapes:{&d.blocks,&d.trunks})bytes(shapes->data(),shapes->size());
     for(auto points:{&d.spawns,&d.approaches})bytes(points->data(),points->size());
-    for(const auto &door:d.doors){auto shape=door.shape();bytes(&shape,1);}
+    for(const auto &door:d.barriers()){auto shape=door.shape();bytes(&shape,1);}
     for(const auto &s:d.sites)bytes(static_cast<const Vec *>(&s),1);
     const auto &layout=trial::layout(bits.district);
     for(auto points:{&layout.aisles,&layout.workplaces})bytes(points->data(),points->size());

@@ -121,6 +121,9 @@ def source(key,native):
     if key in cat.WEARABLES:
         import wearables
         return wearables.build(key)
+    if key in cat.WORKSHOP:
+        import workshop
+        return workshop.build(key)
     import objects
     return objects.build(key)
 
@@ -237,6 +240,8 @@ def run(options):
             area=info['width']*info['height']
             # 1x1 art remains oversampled against 38–50 px stash cells.
             w=h=101 if area==1 else 132 if area<=3 else 148
+            if key in cat.WORKSHOP:
+                w=h=96
             bounds=None
         try:
             data=studio.raster(sources,view,roll,bounds,w,h,s)

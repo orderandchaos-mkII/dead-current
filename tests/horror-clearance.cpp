@@ -238,6 +238,7 @@ void indoorPatrol() {
 void luggage(Game &g){
     int safe=0,declined=0;
     CHECK(g.command(0,{Action::Deploy}));
+    g.bits.unlatched=7;
     for(int id=1;id<actors;id++)g.a[id]={};
     g.time=890;
     const auto &sites=world(g.bits).sites;
@@ -373,7 +374,7 @@ int main(int argc,char **argv) {
             district=area;
             auto g=std::make_unique<Game>(7429);
             CHECK(g->selectDistrict(district));
-            auto bits=g->bits;bits.doors=0x3fff;
+            auto bits=g->bits;bits.doors=0x3fff;bits.unlatched=7;
             openings(bits);
             for(auto &v:g->a)v={};
             shutters(*g,bits);

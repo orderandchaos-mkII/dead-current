@@ -591,7 +591,7 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     displayHeight=h;
     lootFocus={};
     if (loaded != g.bits.district) loadDistrict(g.bits.district,v.menu?menuCamera:g.a[id].view());
-    const auto &doors = world(g.bits).doors;
+    const auto &doors = world(g.bits).barriers();
     const auto &exits = world(g.bits).exits;
     const auto &lamps = world(g.bits).lamps;
 #ifdef DC_OFFLINE_STILLS

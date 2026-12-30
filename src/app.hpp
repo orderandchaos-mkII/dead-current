@@ -9,7 +9,7 @@ namespace dc {
 string kitLabel(const Kit &kit);
 // dcPage exposes these IDs to the web client. Leave the former roster ID unused.
 enum Page { Base, Raid, Briefing, Help, Bench, Shop, Market, Pack, Leave, Options, Archive, Triage, Relay, FieldGuide,
-            Debrief=15, RaidMap, Closet, StashSpace };
+            Debrief=15, RaidMap, Closet, StashSpace, Facilities };
 struct App {
     SDL_Window *window = nullptr;
     Game game;
@@ -62,7 +62,16 @@ struct App {
     float bagWeight(Slot host);
     int vendor = 0, contract = 0, lastArm = -1;
     int jobPage=0;
-    bool fabricating=false;
+    struct PlantView {
+        enum Tab { Stations, Jobs, Storage, Tools } tab=Stations;
+        facility::Station station=facility::Service;
+        int order=-1,option=0;
+    } plant;
+    void facilityPage();
+    void traderTools();
+    void choosePlan(int order);
+    void chooseStation(facility::Station station);
+    bool facilityKey(SDL_Scancode key);
     int recommended(int contact = -1);
     void visit(int j);
     void chooseDistrict(int area);

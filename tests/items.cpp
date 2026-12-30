@@ -83,7 +83,8 @@ static_assert(LumenShard==50 && VesperRibbon==51 && KiteSpark==52 && KiteWisp==5
               RelaySlip==61 && FerrySlip==68 && RedReel==69 && DiverBell==70 && Keel==71 && Toll==75 &&
               Buck==76 && Slug==77 && Pinpoint==78 && Stub==94 && Dross==95 && Furnace==102 &&
               QuickMag==103 && WellMag==104 && SpineMag==105 && HeelMag==106 && Credits==107 &&
-              DuskCoil==108 && RedlineCoil==109 && ChoirLarynx==110 && KilnRib==119 && RaspHock==120 && KilnLung==133 && Count==134);
+              DuskCoil==108 && RedlineCoil==109 && ChoirLarynx==110 && KilnRib==119 && RaspHock==120 && KilnLung==133 &&
+              MatLoom==134 && MatVice==166 && RadioKey==167 && GuardKey==172 && Count==173);
 void checkAtlas(const char *path) {
     vector<uint8_t> data(iconSide*iconHeight*4);
     string dir(path);
@@ -94,7 +95,9 @@ void checkAtlas(const char *path) {
     std::set<string> names;
     array<int, groupCount> groups{};
     int stackable=0;
-    Bag bag{};
+    // Exercise every stocked copy. The combined catalogue now exceeds a
+    // physical 256-cell grid, so use the stash and a second sorting grid.
+    Bag stock[2]{};
     for (int id=0;id<Count;++id) {
         Item k=Item(id);
         auto check = [k](bool ok, const char *why) {
@@ -141,18 +144,20 @@ void checkAtlas(const char *path) {
                       "displayed stack limit differs from physical capacity");
         }
         stackable+=isStackable(k);
-        check(bag.add(k,maxStack(k)), "cannot add to stash");
+        check(stock[component(k) || roomKey(k)].add(k,maxStack(k)), "cannot add to stash");
     }
-    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 24, 35, 8, 7, 29, 8})
+    if (groups != array<int, groupCount>{6, 2, 5, 5, 5, 24, 35, 41, 7, 29, 8, 6})
         throw std::runtime_error("Unexpected category counts");
-    if (!bag.arrange(true) || !bag.validLayout()) throw std::runtime_error("Cannot arrange complete catalogue");
     array<int, Count> occupied{};
-    for (int i = 0; i < storeSize; i++)
-        if (int owner = bag.owner(i); owner >= 0) occupied[owner]++;
+    for(auto &bag:stock) {
+        if (!bag.arrange(true) || !bag.validLayout()) throw std::runtime_error("Cannot arrange complete catalogue");
+        for (int i = 0; i < storeSize; i++)
+            if (int owner = bag.owner(i); owner >= 0) occupied[owner]++;
+    }
     for (int k = 0; k < Count; k++)
         if (occupied[k] != footprint(Item(k)).area()) throw std::runtime_error(items[k].name);
     std::cout << pictures.size() << " distinct ink cutouts, " << groups.size()
-              << " categories, " << stackable << " full stacks, entire catalogue fits in " << bag.rows() << " stash rows\n";
+              << " categories, " << stackable << " full stacks in " << stock[0].rows()+stock[1].rows() << " rows\n";
 }
 } // namespace
 

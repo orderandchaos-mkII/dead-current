@@ -11,6 +11,7 @@ Field.map=function(params){
     building:['Buildings','building','#ff937d'],place:['Landmarks','pin',pale],camera:['Street photos','camera',mint],room:['Interior photos','photo','#bba4ff'],
     exit:['Extractions','exit','#beff73'],start:['Shared starts','start',blue],span:['Crossings','span','#8cdbef'],
     job:['Contracts','pin',mint],gate:['Gates & shutters','door',blue],stair:['Staircases','stair','#bba4ff'],
+    lock:['Locked rooms','lock','#ffae70'],keys:['Key searches','key','#edff89'],
     ammo:['Ammo boxes','case','#ffbe63'],rounds:['Loose ammo','loose','#ffdf83'],
     weapons:['Weapons','case',gold],stores:['Containers','chest',gold],bags:['Bags','bag',gold],boot:['Car boots','car',gold],
     medicine:['Medical cases','med','#ff9790'],loose:['Loose loot','loose',gold],cache:['Hidden caches','cache','#fcc579'],
@@ -20,7 +21,7 @@ Field.map=function(params){
   }
   const photos=['camera','room']
   const pinNames={camera:'Street photo',room:'Interior photo',building:'Building'}
-  const loot=['weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']
+  const loot=['lock','keys','weapons','ammo','rounds','stores','bags','boot','medicine','loose','cache']
   const threats=['patrol','nest','haunt','rival','dwell']
   const sections=[['Explore',['place','building','stair','gate','span','start','exit','job']],
     ['Photo locations',photos],['Loot',loot],['Enemies',threats],['Street details',['phone','switch','prop']]]
@@ -28,6 +29,7 @@ Field.map=function(params){
     porter:'Lost Property Man',toll:'Toll Collector',listener:'The Listener',kiln:'Kiln Ox',negative:'The Negative',moth:'Transformer Moth',
     warden:'Warden',constable:'Constable','marsh-patrol':'Marsh Patrol'}
   const aliases={camera:'street views outdoor exterior',room:'interiors indoor views',building:'entrances floors',
+    lock:'key security entrances door',keys:'keycard search area pass',
     stair:'staircase steps upstairs floors',job:'missions stash',gate:'door checkpoint shutter',ammo:'ammunition tins rounds box',rounds:'ammunition cartridges bullets',boot:'vehicle trunk sedan',medicine:'health first aid meds',weapons:'guns arms boxes',haunt:'throughborn monster',
     nest:'horror monster throughborn',patrol:'flood authority guards',rival:'scav npc rival start raider spawn',start:'player raider spawn entry',dwell:'patrol activity hotspot',exit:'extract gate'}
   const kinds={site:'Approach',front:'Frontage',skyline:'Roofline',return:'Looking back',hall:'Ground floor',floor:'Upstairs',
@@ -54,7 +56,7 @@ Field.map=function(params){
     if(p.layer==='camera'&&v.name===landmarks[p.near].name)p.name=v.name+' / '+kinds[v.kind]
     const hints=p.cash?'credits tills cash boxes cash register cashbox money':p.shelf?tiers[p.shelf]+' shelf shelves warehouse':p.name==='Freight case'?'crate box pink straps':''
     const ground=p.layer==='building'?['plot',d.land.parcels[p.parcel].name,...p.courts.map(i=>d.land.shared[i].name)]:[]
-    p.query=[p.name,p.id,...ground,p.code,p.reward,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
+    p.query=[p.name,p.id,...ground,p.code,p.reward,p.item,p.type,p.address,p.room,p.trader,p.container,p.building,p.keyName,p.area,p.destination,...(p.rooms||[]),hints,types[p.layer][0],landmarks[p.near].name,kinds[v?.kind],aliases[p.layer],...(p.cast||[]).map(c=>variants[c])].join(' ').toLowerCase().replace(/[’']/g,'')
   }
   const home={
     H:[3,27,13,7,36,42,2,18,40,44],P:[8,0,11,24,38,28,18,46,19,1]
@@ -513,6 +515,8 @@ Field.map=function(params){
     if(last?.stops)for(const [x,z] of last.stops)ring(sx(x),sy(z),6,'#210c10a0',hot,2)
     if(last?.scatter&&(showStarts||!shot?.occupied))for(const [x,z] of last.scatter)ring(sx(x),sy(z),2.7,types[last.layer][2]+'a0','#22070abe',.8)
     if(last?.radius)ring(sx(last.x),sy(last.z),last.radius*px,'#ffd28312',gold,1.5)
+    if(last?.layer==='lock')for(const [x,z] of d.footprints.find(h=>h.id===last.inside).doors)
+      ring(sx(x),sy(z),Math.max(11,1.7*px),'#ffae7026',types.lock[2],2)
     if(last?.layer==='dwell')ring(sx(last.x),sy(last.z),7*px,'#fe307847',hot,1.5)
     if(shot){
       if(!shot.occupied){
@@ -596,6 +600,10 @@ Field.map=function(params){
     const [label,src]=viewTypes(v)[mode==='compare'?'game':mode]
     return `<img class="plate" src="${src}" alt="${label} · ${viewName(v)} · ${cameraData(v)}" width="1280" height="720">`
   }
+  function keyRoute(p){
+    return `<span>${p.keyName} · search area</span>
+      <a href="#map?district=${p.search[0]}&amp;pin=${p.search}">${names[p.search[0]]} · ${p.area}</a>`
+  }
   const extras=p=>{
     if(shot&&p.id===shot.tag&&(supplies.includes(shot.group)||points[shot.group]?.layer==='job'))p=points[shot.group]
     if(p.layer==='dwell')return `<p>In <strong>${p.trials} of ${heat.runs} raids</strong> the same enemy appeared at least four times within 7 m here during the first two minutes. ${shot?`Nearest street view ${p.distance} m away.`:''}</p>`
@@ -609,7 +617,15 @@ Field.map=function(params){
         +route+shared
     }
     if(p.layer==='start')return '<p>Players and AI raiders draw from the same entrances. Occupied or exposed starts are ruled out.</p>'+resultButton(points[p.rival])+'<p>Both routes end at the same shared start. Your two guaranteed extractions are on the opposite side of the district. Step onto the outer lights at either exit. Avoid the red ring for four seconds. Jump through the turquoise portal with Space.</p>'+p.exits.map(n=>resultButton(markers.find(q=>q.layer==='exit'&&q.name===n))).join('')
+    if(p.layer==='lock')return `<div class="contract-links">
+      <p>Carry the <strong>${p.keyName}</strong> and press F at either reader. Both doors stay open to everyone for the rest of this raid. Extract to keep your key.</p>
+      ${keyRoute(p)}</div>`+resultButton(points[p.cache])
+    if(p.layer==='keys')return `<div class="contract-links">
+      <p>Search containers around <strong>${p.area}</strong> and check nearby militia. At most one copy spawns here per raid. The area can come up empty.</p>
+      <p>${p.quest?'Extract with the key. Bring it to the other district and carry it to the reader.':'Use it here or extract to save it for another raid.'}</p>
+      <span>Locked room</span><a href="#map?district=${p.lock[0]}&amp;pin=${p.lock}">${p.destination}</a></div>`
     if(p.layer==='job')return contractLinks(p)+(p.stair?resultButton(points[p.stair]):'')+(p.landmark?resultButton(points[p.landmark]):'')
+    if(p.lock)return '<p>Inside a locked room. Check both entrances before unlocking.</p>'+resultButton(points[p.lock])
     if(p.layer==='gate')return `<p>${p.width.toFixed(1)} m opening. Check both sides before operating the door.</p>`
     if(p.model==='watchtower')return '<p>Enter under the platform. Both stairs reach the same deck. You can climb one side and leave by the other.</p>'+p.access.map(id=>resultButton(points[id])).join('')
     if(p.tower)return '<p>Start beneath the deck and turn at the landing. Cross the platform for a second way down.</p>'+resultButton(points[p.tower])
@@ -711,6 +727,7 @@ Field.map=function(params){
     const group=(label,list)=>list.length?'<span>'+label+'</span>'+list.map(link).join('<br>'):''
     return `<div class="contract-links"><p>${p.brief}</p>
       <b>${p.pay} CR</b>${p.reward==='Cash only'?'':' · '+p.reward}
+      ${p.search?keyRoute(p)+'<p>Extract with the key, then bring it on this job.</p>'+resultButton(points[p.lock]):''}
       ${group('Requires',jobs.filter(j=>p.needs.includes(j.code)))}
       ${group('Opens',jobs.filter(j=>j.needs.includes(p.code)))}
       ${p.cash?'<p>Search for CR here. Extract to move your cash to the stash.</p>':''}</div>`
@@ -778,7 +795,10 @@ Field.map=function(params){
     readout.innerHTML=`<div class="ligne card-top">
         <div class="tag">${icon(glyph)} ${pinNames[p.layer]||category}</div><div class="actions">
         ${square('bookmark','save',seen.has(p.id)?'Remove from saved places':'Save place')}${square('dismiss','x','Close place')}</div></div>
-      <div class="card-copy"><h2>${p.name}</h2><small>${p.address?p.address+' · ':''}${p.layer==='place'||building?d.name:(p.room&&!p.level?p.room:nearName(p))} &nbsp;/&nbsp; ${p.id}</small>
+      <div class="card-copy">
+        ${p.keyIcon?`<a class="key-model" href="#topology?id=stash-${p.keyIcon}" aria-label="Inspect ${p.keyName||p.name} in 3D">
+          <img width="60" height="60" src="../media/items/${p.keyIcon}.webp" alt=""></a>`:''}
+        <h2>${p.name}</h2><small>${p.address?p.address+' · ':''}${p.layer==='place'||building?d.name:(p.room&&!p.level?p.room:nearName(p))} &nbsp;/&nbsp; ${p.id}</small>
         ${building?blocks.details(p):p.layer==='job'?objective(p):p.walk?walkControl(p):''}</div>
       ${shot?`${switches(shot)}
       <button class="open-shot" aria-label="Open photo">${imageFor(shot)}<span>${icon('full')} Open photo</span></button>`:''}
@@ -825,7 +845,7 @@ Field.map=function(params){
     const [width,height]=freeMap()
     if(focus){
       const detail=p.layer==='building'?Math.min(11,Math.min(width*.85,height*.8)/(2*p.reach)):
-        shot?.occupied?clamp(Math.min(width,height)/43,5,12):p.layer==='job'||p.stair||p.book?8:3.5
+        shot?.occupied?clamp(Math.min(width,height)/43,5,12):p.layer==='job'||p.layer==='lock'||p.stair||p.book?8:3.5
       zoom=p.radius?Math.max(1,Math.min(width,height)*.42/(p.radius*fit)):Math.max(zoom,Math.min(24/fit,detail/fit))
     }
     constrain()

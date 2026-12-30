@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430076 : mapSize::full ? 0x44430077 : 0x44430078;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430079 : mapSize::full ? 0x4443007a : 0x4443007b;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -571,6 +571,7 @@ bool readWeapon(Packet &m,Actor &a) {
     if(winding>=int(std::size(windings)))return false;
     gun.parts[coilSlot]=windings[winding].part;
     gun.raised=tag&64;
+    if(a.faction==1)a.swing.grip=isSidearm(gun.frame)?Grip::Short:Grip::Long;
     if(isSidearm(gun.frame)!=(a.swing.grip==Grip::Short))return false;
     if(tag&128) {
         uint16_t low;
@@ -712,6 +713,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
     m.put(g.round);
     m.put(g.acknowledged[id]);
     m.put(g.bits.doors);
+    m.put(g.bits.unlatched);
     m.put(g.bits.district);
     m.put(g.bits.weatherSeed);
     m.put(g.bags.site);
@@ -891,7 +893,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
             m.put(uint8_t((unsigned(q.swing.grip)<<6)|q.swing.frame));
             if(q.swing.frame)m.put(q.swing.contact);
             if(q.hp>0 && !q.faction && q.swing.grip!=Grip::Fists)writeWeapon(m,q.weapon);
-        }
+        } else if(!split && q.hp>0 && q.faction==1)writeWeapon(m,q.weapon);
     }
     // Send absolute samples only for active throws. A lost packet or
     // joining halfway through the roll needs no previous pose to decode.
@@ -934,6 +936,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
         s.haunt.choirAt < -10000 || s.haunt.choirAt>limit+1 || s.haunt.breachAt < -10000 || s.haunt.breachAt>limit ||
         !m.read(s.tick) || s.tick<0 || s.tick>limit || !s.haunt.validLeap(s.tick) ||
         !m.read(s.round) || !m.read(s.ack) || !m.read(s.bits.doors) || (s.bits.doors&0xc000) ||
+        !m.read(s.bits.unlatched) || s.bits.unlatched>(mapSize::full?7:0) ||
         !m.read(s.bits.district) || !mapSize::playable(s.bits.district) || !m.read(s.bits.weatherSeed) ||
         !m.read(s.bags.site) || (s.bags.active() &&
           (s.bags.site>=world(s.bits).sites.size() || s.bags.site>127 || !world(s.bits).sites[s.bags.site].luggage() ||
@@ -942,14 +945,14 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
            !m.read(s.bags.dx) || !m.read(s.bags.dz) || s.bags.dx*s.bags.dx+s.bags.dz*s.bags.dz>BagWake::extent*BagWake::extent)) ||
         !m.read(sliding) || (sliding>>1)>(mapSize::full?44:0) ||
         ((sliding&1) && (!m.read(s.bits.rails) || !s.bits.moving() ||
-            ((s.bits.rails[0]|s.bits.rails[1])&0xc0000000u) || (s.bits.rails[2]&~1023u))) ||
+            ((s.bits.rails[0]|s.bits.rails[1])&0xc0000000u) || (s.bits.rails[2]&~0x1ffffffu))) ||
         !m.read(r.watch) || r.watch>=6 || !m.read(r.breakers) || r.breakers>3 ||
         !m.read(r.onCall) || r.onCall>8 || (r.onCall&(r.onCall-1)) || (r.onCall&(1<<serviceExit(s.bits))) ||
         !m.read(r.surge) || (r.surge!=1 && r.surge!=3) ||
         !m.read(r.serviceUntil) || r.serviceUntil<0 || r.serviceUntil>limit+5400 ||
         (bool(r.serviceUntil)!=(r.breakers==3)) || !m.read(r.first) || r.first>1 ||
         (r.breakers && !(r.breakers&(1<<r.first))) || !m.read(r.sounded) || r.sounded<0 || r.sounded>s.tick ||
-        !m.read(s.player) || !s.player.portal.valid() || s.player.hitTick<0 || s.player.hitTick>s.tick+1 ||
+        !m.read(s.player) || s.player.entryKeys>7 || !s.player.portal.valid() || s.player.hitTick<0 || s.player.hitTick>s.tick+1 ||
         s.player.searchUntil<0 || s.player.carryUntil<0 || s.player.exits>15 || s.player.calling>8 ||
         (s.player.calling&(s.player.calling-1)) || (s.player.calling&s.player.exits) ||
         !(s.player.reload>=0 && s.player.reload<=8) || s.player.changeLoad>1 ||
@@ -1006,6 +1009,10 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
     if (!m.read(night) || (split && (night&6)))return false;
 #ifdef DC_FULL_DISTRICTS
     s.bits.liftTravel=sliding>>1;
+    for(int k=0;k<WorldState::locks;++k){
+        const int i=WorldState::gates+2*k;
+        if(s.bits.remaining(i) && !open(s.bits,i))return false;
+    }
 #endif
     if ((night&16) && (!m.read(s.choir) || !s.choir.valid(s.tick,s.haunt.choirAt,s.bits.district)))return false;
     if ((night&32) && (!m.read(s.switchboard) || !s.switchboard.valid(s.tick,s.bits)))return false;
@@ -1144,6 +1151,11 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             q.swing={Grip(phase>>6),uint8_t(phase&63)};
             if((q.swing.frame && (q.vault.active() || !m.read(q.swing.contact))) || !q.swing.valid())return false;
             if(q.hp>0 && !q.faction && q.swing.grip!=Grip::Fists && !readWeapon(m,q))return false;
+        } else if(!split && q.hp>0 && q.faction==1) {
+            if(!readWeapon(m,q))return false;
+        } else if(q.hp>0 && q.faction==scavFaction) {
+            q.weapon={Kite};
+            q.swing.grip=Grip::Short;
         }
     }
     if(vaults.next!=vaults.count)return false;
@@ -1251,6 +1263,7 @@ static Packet marketPacket(const Game &g, int id) {
     m.put(u.wardrobe.owned);m.put(u.wardrobe.latest);m.put(u.wardrobe.look);
     m.put(u.stored);m.put(u.packed);
     m.put(u.table);m.put(u.staged);m.put(u.builds);m.put(u.horrorKills);m.put(u.shelves);m.put(u.tolerance);
+    m.put(u.facilities);
     m.put(g.prices);
     m.put(uint8_t(g.orders.size()));
     for (const auto &o:g.orders) {
@@ -1272,7 +1285,7 @@ bool receiveMarket(Packet m,Game &g,int id) {
         !m.read(u.gear) || !m.read(u.xp) || !m.read(u.wardrobe.owned) ||
         !m.read(u.wardrobe.latest) || !m.read(u.wardrobe.look) || !m.read(u.stored) || !m.read(u.packed) ||
         !m.read(u.table) || !m.read(u.staged) || !m.read(u.builds) || !m.read(u.horrorKills) ||
-        !m.read(u.shelves) || !m.read(u.tolerance) || u.shelves>paidShelves)return false;
+        !m.read(u.shelves) || !m.read(u.tolerance) || !m.read(u.facilities) || u.shelves>paidShelves)return false;
     u.syncStash();
     if (!u.valid() || !m.read(prices) || !m.read(n) || n>28) return false;
     for(float p:prices) if (!(p>=.55f && p<=2.f)) return false;
@@ -1305,6 +1318,38 @@ bool Replication::refreshMarket(const Game &g,int id) {
     market=std::move(next);
     return true;
 }
+namespace {
+// A guard keeps the same visible weapon for the whole shift. Send it
+// with storage revisions once the guard arrives. This also keeps reserves
+// out of the client's view until the server has actually placed them.
+void writeIssue(Packet &m,const Game &g) {
+    ActorMask issued;
+    for(int i=clients;i<firstScav;++i)
+        if(g.a[i].faction==1 && g.a[i].hp>0 && isFrame(g.a[i].weapon.frame))issued.set(i);
+    m.put(issued.words);
+    for(int i=clients;i<firstScav;++i)if(issued.has(i))writeWeapon(m,g.a[i].weapon);
+}
+bool readIssue(Packet &m,Snapshot &s) {
+    ActorMask issued;
+    if(!m.read(issued.words) || !issued.valid())return false;
+    for(int i=0;i<actors;++i)if(issued.has(i)) {
+        if(i<clients || i>=firstScav)return false;
+        auto &v=s.a[i];
+        v.faction=1;
+        if(!readWeapon(m,v) || !isFrame(v.weapon.frame))return false;
+    }
+    return true;
+}
+void showIssue(const Snapshot &s,Game &g) {
+    for(int i=clients;i<firstScav;++i) {
+        auto &v=g.a[i];
+        if(v.faction==1 && v.hp>0 && s.a[i].faction==1) {
+            v.weapon=s.a[i].weapon;
+            v.swing.grip=s.a[i].swing.grip;
+        }
+    }
+}
+}
 bool Replication::refresh(const Game &g,int id) {
     Packet next(Type::Contents);
     // Serialize only the private view. Other runners' open grids and
@@ -1316,6 +1361,7 @@ bool Replication::refresh(const Game &g,int id) {
     writeContents(next,g,id);
     next.put(g.carried[id]);
     if (opened>=0) next.put(g.visiblePacks(id));
+    writeIssue(next,g);
     next.put(revision);
     if(next.data==contents.data) return false;
     ++revision;
@@ -1433,6 +1479,7 @@ bool StorageSync::accept(Game &g,int id) {
         cache.player.opened!=opened || !cache.carried.valid(g.p[id].gear)) return false;
     if (wanted!=applied) {
         applyContents(cache,g,id);
+        showIssue(cache,g);
         applied=wanted;
     }
     g.p[id].opened=opened;
@@ -1449,7 +1496,7 @@ bool StorageSync::receive(Packet m,Game &g,int id) {
         !m.read(site) || site<-1 || site>=lootLimit) return false;
     s.player.opened=site;
     if (!readContents(m,s) || !m.read(s.carried) ||
-        (site>=0 && !m.read(s.inspectedPacks)) || !m.read(number) || !number || m.left() ||
+        (site>=0 && !m.read(s.inspectedPacks)) || !readIssue(m,s) || !m.read(number) || !number || m.left() ||
         number<=revision || number<wanted || !s.inspectedPacks.valid(s.inspected)) return false;
     if(number==wanted && (s.round!=g.round || s.bits.district!=g.bits.district ||
                           site!=opened || !s.carried.valid(g.p[id].gear))) return false;
@@ -1473,7 +1520,16 @@ bool StorageSync::observe(Packet m,Snapshot &s,Game &g,int id) {
     sequence=serial;
     wanted=number;
     opened=s.player.opened;
+    // Keep showing the last confirmed loadout while a different reliable
+    // revision is in flight. Never reuse another round's equipment.
+    if(number!=revision && applied && s.round==g.round && s.bits.district==g.bits.district) {
+        for(int i=clients;i<firstScav;++i)if(s.a[i].faction==1 && s.a[i].hp>0 && g.a[i].faction==1) {
+            s.a[i].weapon=g.a[i].weapon;
+            s.a[i].swing.grip=g.a[i].swing.grip;
+        }
+    }
     applyMotion(s,g,id);
+    if(applied==wanted)showIssue(cache,g);
     if (applied!=wanted && !accept(g,id)) {
         g.p[id].opened=-1;
         g.carried[id]={};
@@ -1619,7 +1675,7 @@ void serve(uint16_t port, bool night, int area) {
                     controls[id].receive(m,g.input[id],frame+1);
                 } else if (type == Type::Request) {
                     Command c{};
-                    if (!m.read(c) || m.left() || c.op>Action::ExpandStash)
+                    if (!m.read(c) || m.left() || c.op>Action::UnlockRoom)
                         continue;
                     if (!g.command(id, c)) {
                         Packet refused(Type::Refused);

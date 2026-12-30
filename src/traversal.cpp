@@ -65,7 +65,7 @@ bool column(Vec at,Level level,float maxFeet,WorldState bits,Column &c) {
         else c.ceiling=std::min(c.ceiling,bottom);
     }
     if(!level.upstairs) {
-        const auto &doors=world(bits).doors;
+        const auto &doors=world(bits).barriers();
         for(int i=0;i<int(doors.size());++i)
             if(gateContact(bits,i,doors[i],[&](const Block &b){return inside(at,b,radius);}))return false;
 #ifdef DC_FULL_DISTRICTS

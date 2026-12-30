@@ -1,4 +1,5 @@
 #include "app.hpp"
+#include "locks.hpp"
 #include "item_art.hpp"
 #include "archive.hpp"
 #include <cstdio>
@@ -1012,9 +1013,7 @@ void App::inventory() {
             }
         }
     } else {
-        if (button(x+211,19,135,"WORKBENCH",false,38)) show(Bench);
-        if (button(x+355,19,108,"TRADERS",false,38)) show(Shop);
-        if (online && button(x+472,19,114,"EXCHANGE",false,38)) show(Market);
+        if (button(x+211,19,178,"ESC    SAFEHOUSE",false,38)) show(Base);
     }
     if (page != Pack) return;
     const float kg = g.weight();
@@ -1280,6 +1279,10 @@ void App::inventory() {
             if((user().accepted&(1<<j)) && jobs[j].district==game.bits.district &&
                jobs[j].site==pack().opened){task=j;break;}
         bool handoff=task>=0 && jobs[task].objective==Objective::Supply;
+        if(task>=0 && !locks::eligible(pack(),task)){
+            name="CONTRACT   /   DEPLOY WITH KEY";
+            handoff=false;
+        }
         if(task>=0 && (handoff || jobs[task].objective==Objective::Survey) && (pack().found&(1<<task))) {
             name="LOGGED    /    EXTRACT";
             handoff=false;
@@ -1479,7 +1482,7 @@ void App::inventory() {
     string hint="CTRL + CLICK   Transfer     ALT + CLICK   Equip     CTRL + DRAG   Split     R   Rotate     DOUBLE-CLICK   ";
     hint+=alive ? "Open bag or rig       DEL   Drop" : "Mod weapon or open bag";
     caption(ui,x,692,hint,width-205,13,gray);
-    ui.text(end,691,alive?"TAB    RESUME":"TAB    SAFEHOUSE",14,mint,1);
+    ui.text(end,691,alive?"TAB    RESUME":"ESC    SAFEHOUSE",14,mint,1);
     if (click && mx >= end-166 && mx < end && my >= 680 && my <= 716) show(alive ? Raid : Base);
     if (tableOpen) {
         auto panel=tray.panel;

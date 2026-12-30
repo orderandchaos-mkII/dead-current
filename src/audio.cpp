@@ -7,7 +7,7 @@
 #include "pitch.hpp"
 namespace dc {
 Paths acoustics(Vec l, float yaw, Vec s, WorldState bits,float listenerDeck,float sourceDeck) {
-    const auto &doors = world(bits).doors;
+    const auto &doors = world(bits).barriers();
     Paths res;
     auto push = [&](Vec v, float length, float gain, float cutoff) {
         Vec d = v - l;

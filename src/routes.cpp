@@ -1,12 +1,25 @@
 #include "game.hpp"
 #include "navigation.hpp"
 #include "rooms.hpp"
+#include "orders.hpp"
+#include "militia.hpp"
+#include "locks.hpp"
 #ifdef DC_FULL_DISTRICTS
 #include "district-activity.hpp"
 #endif
 
 namespace dc {
+static void patrolWear(const Actor &v,Bot &b,std::mt19937 &draw) {
+    b.wornLoss[0]=uint8_t(30+draw()%41);
+    // Adding spare Weave to a Constable must not shift any later patrol
+    // or nest. Their uniform has always used just one layout draw.
+    if(v.costume()==6)
+        b.wornLoss[1]=policeVest(v)==None?0:uint8_t(41+orders::decision(b.supplySeed,73,59)%39);
+    else
+        b.wornLoss[1]=uint8_t(31+draw()%43);
+}
 int cacheWeight(Item k) {
+    if(component(k) || roomKey(k))return 0;
     if(!isItem(k) || raidOnly(k) || k==Credits || scrap(k) || (specimen(k) && k!=NerveWhorl))return 0;
     // Relative weight per draw. The three unique mission pickups only count
     // at their named source and aren't another copy of a quest in a dead drop.
@@ -110,7 +123,7 @@ void Game::placePatrols() {
         }
     }
     auto safe=[&](int id,Vec point,float spacing,float beastGap){
-        if (blocked(point,bits,.57f)) return false;
+        if (blocked(point,bits,.57f) || locks::restricted(point,bits)) return false;
         for (Vec start:d.spawns) if (dist(point,start)<(mapSize::full ? 46.f : 23.f)) return false;
         for (int j=clients;j<actors;j++) {
             if ((mapSize::full && !a[j].faction) || j==id || (a[j].faction==1 && bots[j].post<0)) continue;
@@ -135,15 +148,7 @@ void Game::placePatrols() {
         // One scoped sentry at the heavy post, one at a rotating second post.
         const bool scope=b.sentry && (site==conditions.surge ||
             site==int((conditions.surge+1+raidSeed%3)%4));
-        // A rotation within each post keeps the watch's original patrol
-        // stream intact. Rifles cover long approaches, compact arms patrol.
-        const unsigned order=(unsigned(id)*13+raidSeed)%12;
-        b.issued.frame=scope ? (order<3 ? Keel : Lumen) :
-                         order<2 ? Shrike : order==2 ? Morrow : order%2 ? Lumen : Vesper;
-        if (scope) {
-            b.issued.parts[0]=Prism;
-            v.look|=1;
-        }
+        garrison::issue(v,b,orders::decision(raidSeed,id,121),scope);
         b.cd=0;
 #ifdef DC_FULL_DISTRICTS
         if(site>=fixedPosts) {
@@ -158,7 +163,7 @@ void Game::placePatrols() {
             b.goal=b.patrol=end-span*(.10f*roll());
             b.watchYaw=v.yaw=std::atan2(b.goal.x-v.pos.x,v.pos.z-b.goal.z);
             b.post=site;
-            b.wornLoss={uint8_t(30+rng()%41),uint8_t(policeVest(v)==None ? 0 : 31+rng()%43)};
+            patrolWear(v,b,rng);
             ++id;
             continue;
         }
@@ -209,7 +214,7 @@ void Game::placePatrols() {
         b.goal=b.patrol=b.home;
         b.watchYaw=v.yaw=std::atan2(look[site].x-v.pos.x,v.pos.z-look[site].z);
         b.dwell=1+int(rng()%90);
-        b.wornLoss={uint8_t(30+rng()%41),uint8_t(policeVest(v)==None ? 0 : 31+rng()%43)};
+        patrolWear(v,b,rng);
         if (!b.sentry) {
             // In full districts, give roving guards real 18-32 m street/yard
             // patrols (including multi-waypoint routes around corners) instead
@@ -300,7 +305,7 @@ void Game::placeDistrictTraffic() {
                 const int k=(start+n/120)%3;
                 const Vec anchor=route.point(k);
                 Vec p=anchor+front(phase+n*2.39996f)*(1.35f*std::sqrt(float(n%120)));
-                if (!safe(p,false,n%120<55?4.f:2.8f) || blocked(p,bits,.57f) ||
+                if (!safe(p,false,n%120<55?4.f:2.8f) || blocked(p,bits,.57f) || locks::restricted(p,bits) ||
                     !nav::walkable(p,anchor,bits,.46f)) continue;
                 auto &v=a[id];
                 auto &b=bots[id];
@@ -314,9 +319,8 @@ void Game::placeDistrictTraffic() {
                 b.goal=b.patrol=route.point((k+step)%3);
                 b.via=route.point((k+2*step)%3);
                 b.watchYaw=v.yaw=std::atan2(b.goal.x-p.x,p.z-b.goal.z);
-                const unsigned kit=draw()%12;
-                b.issued.frame=kit<2 ? Shrike : kit==2 ? Morrow : kit%2 ? Lumen : Vesper;
-                b.wornLoss={uint8_t(30+draw()%41),uint8_t(policeVest(v)==None ? 0 : 31+draw()%43)};
+                garrison::issue(v,b,draw(),false);
+                patrolWear(v,b,draw);
                 break;
             }
         }

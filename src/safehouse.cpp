@@ -2,6 +2,7 @@
 #include "contract-view.hpp"
 #include "raid-clock.hpp"
 #include "archive.hpp"
+#include "facilities.hpp"
 #include <cstdio>
 #include <cctype>
 
@@ -85,90 +86,113 @@ void App::footer() {
     }
 }
 void App::base() {
-    const float w=ui.w, left=54, r=w-left;
-    auto &u=user();
+    const float w=ui.w,left=54,r=w-left;
+    const auto &u=user();
     const auto &kit=u.gear;
-    for (int i=0;i<90;i++){
-        float fade=clamp(1-i/72.f,0.f,1.f);
-        ui.rect(i*w/90,0,w/90+.05f,720,{.007f,.015f,.039f},.92f*fade);
-        float bottom = i*3.2f;
-        ui.rect(0,720-bottom-3.2f,w,3.28f,{.008f,.013f,.038f},.88f*(1-i/90.f));
+    const float side=std::min(416.f,w*.373f), x=r-side;
+    const float width=std::min(492.f,x-left-42);
+    for(int i=0;i<90;++i) {
+        const float fade=clamp(1-i/80.f,0.f,1.f);
+        ui.rect(i*w/90,0,w/90+.05f,720,{.007f,.015f,.039f},.89f*fade);
+        const float bottom=i*3.7f;
+        ui.rect(0,720-bottom-3.7f,w,3.78f,{.008f,.013f,.038f},.93f*(1-i/90.f));
     }
     tag(ui,left,38,orange);
     ui.text(left+34,39,"SAFEHOUSE   /   DISTRICT 09",16);
-    string connection = online ? net.disconnected ? "DISCONNECTED" :
+    const string connection=online ? net.disconnected ? "DISCONNECTED" :
         net.id<0 ? "CONNECTING" : "SHARED RAID    /    "+to_string(id+1) : "SOLO    /    LOCAL";
     ui.text(r,40,connection,15,mint,1);
     ui.rect(left,76,r-left,1,gray,.34f);
-    ui.text(left,125,"NORTH RELAY      /      1991",15,orange);
-    float titleSize=std::min(102.f,530.f/std::max(1.f,ui.measure("CURRENT",1)));
-    wordmark(ui,left-6,158,"DEAD",titleSize);
-    wordmark(ui,left-6,158+titleSize*.83f,"CURRENT",titleSize);
-    if(pack().result){
-        bool ok=pack().result==1;
-        const int credits=game.reports[id].credits;
-        const string recovered=credits && !pack().recovered ? to_string(credits)+" CR RECOVERED" :
-                                                            to_string(pack().recovered)+" STASHED";
-        const string status=ok?"EXTRACTED    /    "+recovered:"SIGNAL LOST    /    CARRIED KIT LOST";
-        ui.text(left,368,status,std::min(17.f,288.f/ui.measure(status,1)),ok?mint:orange);
-        string report=to_string(pack().kills)+" down";
-        if(ok && pack().completed) report+="     /     Delivery ready at traders";
-        if(!ok && u.accepted) report+="     /     Contracts still active";
-        ui.text(left,397,report,15,white);
-        if(game.reports[id].outcome!=End::Live && button(left+300,362,134,"RAID REPORT",false,34)) {
-            show(Debrief);
-            return;
+    ui.text(left,101,"NORTH RELAY      /      1991",14,orange);
+    const float title=std::min(94.f,width/std::max(1.f,ui.measure("CURRENT",1)));
+    wordmark(ui,left-6,131,"DEAD",title);
+    wordmark(ui,left-6,131+title*.83f,"CURRENT",title);
+    auto row=[&](float top,const char *label,const char *key,const string &detail,bool primary=false,bool ready=false) {
+        const float h=primary?60:48;
+        const bool hover=mx>=left && mx<left+width && my>=top && my<top+h;
+        const Color face=primary?ink:hover?mint:white;
+        ui.rect(left,top,width,h,primary?(hover?gold:orange):hover?Color{.093f,.226f,.245f}:panelInk,.95f);
+        if(!primary)ui.rect(left,top+h-1,width,1,hover?mint:gray,hover?1:.24f);
+        if(hover || ready)ui.rect(left,top,4,h,primary?white:mint);
+        const float middle=top+h*.5f;
+        ui.text(left+18,middle-(primary?11:9),label,primary?21:18,face);
+        const float cap=left+width-15;
+        ui.text(cap,middle-7,key,14,primary?ink:gray,1);
+        if(!detail.empty()) {
+            const float span=width-231;
+            float size=std::min(14.f,span/std::max(.01f,ui.measure(detail,1)));
+            if(size>=11)ui.text(cap-57,middle-.5f*size,detail,size,primary?ink:ready?mint:gray,1);
         }
-    } else {
-        ui.text(left,368,"Rain on the wire. A voice on a dead frequency.",17);
-        ui.text(left,397,"Take a contract, pack your kit and choose a route.",15,gray);
-    }
-    if(button(left,451,228,"DEPLOYMENT",true,53)) show(Briefing);
-    if(button(left+238,451,188,"GEAR + STASH",false,53)) show(Pack);
-    if(button(left,516,151,"TRADERS",false,42)) visit(recommended());
-    if(button(left+161,516,142,"WORKBENCH",false,42)) show(Bench);
-    if(online && button(left+313,516,131,"EXCHANGE",false,42)) show(Market);
-    if(!online && button(left+313,516,131,"MAP   /   M",false,42)) show(RaidMap);
-    ui.text(left,586,to_string(u.stash[Credits])+" CR",16,mint);
-    ui.text(left+122,586,kg(kit.weight())+"     /     "+to_string(kit.cargo())+" OF "+
-            to_string(kit.capacity())+" CARGO",15,kit.capacity()?white:orange);
-    {
-        float width=std::min(436.f,w*.395f),x=r-width,y=352;
-        ui.rect(x,y,width,83,panelInk,.92f);
-        characterPreview(x+8,y+6,70,70);
-        ui.text(x+88,y+16,"VOICE    /    R",13,mint);
-        string name=dialogue::names[character()];
-        ui.text(x+88,y+38,name,std::min(22.f,(width-235)/std::max(1.f,ui.measure(name,1))));
-        if(button(r-141,y+18,130,"EDIT    /    W",false,46)) {show(Closet);return;}
-    }
+        if(!hover || !click)return false;
+        click=false;
+        return true;
+    };
+    const auto now=facility::now();
+    int ready=0,working=0;
+    for(const auto &b:u.facilities.batches){ready+=b.ready(now);working+=b.running(now);}
+    const string state=ready ? to_string(ready)+" READY" : working ? to_string(working)+" IN PROGRESS" : "Build and craft";
     int j=recommended();
-    if (j>=0) {
-        auto job=jobs[j];
-        int mask = 1<<j;
-        bool secured=u.secured&mask, active=u.accepted&mask, done=u.done&mask;
-        float width=std::min(436.f, w*.395f), x=r-width, y=452, h=160;
-        ui.rect(x,y,width,h,panelInk,.945f);
-        ui.portrait(job.vendor,x,y,h,h);
-        for(int i=0;i<h;i+=4) ui.rect(x,y+i,h,1,panelInk,.12f);
-        float tx=x+h+16;
-        ui.rect(x,y,h,3,secured?mint:orange);
-        string status=secured?"HAND-IN READY":active?"ACTIVE CONTRACT":done?"CONTACT":"INCOMING";
-        ui.text(tx,y+16,status+"   /   "+caps(traders[job.vendor]),13,secured?mint:orange);
-        ui.text(tx,y+40,done?"All jobs delivered":job.name,24);
-        const auto &dist=districts[job.district];
-        const string detail=done?"Contracts complete":secured?"Collect "+to_string(job.reward)+" CR":
-            string(dist.name)+"   /   "+job.address;
-        ui.text(tx,y+75,detail,std::min(14.f,(r-tx-14)/std::max(.01f,ui.measure(detail,1))),gray);
-        if(button(tx,y+105,r-tx-16,(secured?"RETURN TO ":active?"CONTACT ":"MEET ")+
-            caps(traders[job.vendor]),false,39)) visit(j);
+    const auto &job=jobs[std::max(j,0)];
+    if(row(323,"DEPLOYMENT","ENTER",districts[game.bits.district].name,true)){show(Briefing);return;}
+    if(row(395,"STASH","TAB",kg(kit.weight())+"   /   "+to_string(u.stash[Credits])+" CR")){show(Pack);return;}
+    if(row(450,"TRADERS","T","Contracts and trade",false,u.secured)){visit(j);return;}
+    if(row(505,"WORKBENCH","B","Weapons and builds")){show(Bench);return;}
+    if(row(560,"FACILITIES","F",state,false,ready)){show(Facilities);return;}
+    if(pack().result) {
+        const bool ok=pack().result==1;
+        const int credits=game.reports[id].credits;
+        const string result=ok?"EXTRACTED":"SIGNAL LOST";
+        ui.rect(x,209,side,78,panelInk,.93f);
+        ui.text(x+16,224,result,16,ok?mint:orange);
+        const string summary=ok?(to_string(pack().recovered)+" stashed   /   "+to_string(credits)+" CR"):
+                                  "Carried kit lost";
+        ui.text(x+16,251,summary,14,gray);
+        if(game.reports[id].outcome!=End::Live && button(r-150,226,135,"RAID REPORT",false,43)){
+            show(Debrief);return;
+        }
     }
+    ui.rect(x,301,side,83,panelInk,.94f);
+    characterPreview(x+8,307,70,70);
+    ui.text(x+88,317,"CHARACTER    /    W",13,mint);
+    string name=dialogue::names[character()];
+    ui.text(x+88,339,name,std::min(22.f,(side-218)/std::max(1.f,ui.measure(name,1))));
+    if(button(r-123,319,109,"EDIT",false,46)){show(Closet);return;}
+    if(j>=0) {
+        const int mask=1<<j;
+        const bool secured=u.secured&mask,active=u.accepted&mask,done=u.done&mask;
+        const float y=395,h=145;
+        ui.rect(x,y,side,h,panelInk,.946f);
+        ui.portrait(job.vendor,x,y,h,h);
+        for(int i=0;i<h;i+=4)ui.rect(x,y+i,h,1,panelInk,.12f);
+        const float tx=x+h+15;
+        ui.rect(x,y,h,3,secured?mint:orange);
+        const string status=secured?"HAND-IN":active?"ACTIVE":done?"CONTACT":"INCOMING";
+        ui.text(tx,y+13,status+"   /   "+caps(traders[job.vendor]),13,secured?mint:orange);
+        const string title=done?"All jobs delivered":job.name;
+        ui.text(tx,y+34,title,std::min(22.f,(r-tx-12)/std::max(.01f,ui.measure(title,1))));
+        const auto &dist=districts[job.district];
+        string detail=done?"Contracts complete":secured?"Collect "+to_string(job.reward)+" CR":
+            string(dist.name)+"   /   "+job.address;
+#ifdef DC_FULL_DISTRICTS
+        if(!done && !secured)if(const auto *lock=locks::mission(j)){
+            if(contracts::seek(user(),*lock))detail=string(districts[lock->source].name)+"   /   Find key";
+            else if(!contracts::packed(user(),lock->key))detail="Pack "+string(items[lock->key].name);
+        }
+#endif
+        ui.text(tx,y+65,detail,std::min(14.f,(r-tx-12)/std::max(.01f,ui.measure(detail,1))),gray);
+        if(button(tx,y+93,r-tx-15,(secured?"RETURN TO ":active?"CONTACT ":"MEET ")+
+            caps(traders[job.vendor]),false,38)){visit(j);return;}
+    }
+    const float half=(side-10)*.5f;
+    if(button(x,552,online?half:side,"DISTRICT MAP    /    M",false,56)){show(RaidMap);return;}
+    if(online && button(x+half+10,552,half,"EXCHANGE",false,56)){show(Market);return;}
     ui.rect(left,634,r-left,1,gray,.35f);
-    if(button(left,650,144,"SETTINGS")) show(Options);
-    if(button(left+154,650,145,"CONTROLS")) show(Help);
-    if(button(left+309,650,159,"FIELD ARCHIVE")) show(Archive);
-    if(button(left+478,650,142,"RELAY LOG")) show(Relay);
-    if(button(r-110,650,110,"QUIT")) running=false;
-    ui.text(r-142,661,"RAIDS   "+to_string(u.runs),14,gray,1);
+    if(button(left,650,144,"SETTINGS"))show(Options);
+    if(button(left+154,650,145,"CONTROLS"))show(Help);
+    if(button(left+309,650,159,"FIELD ARCHIVE"))show(Archive);
+    if(button(left+478,650,142,"RELAY LOG"))show(Relay);
+    if(button(r-110,650,110,"QUIT"))running=false;
+    if(w>956)ui.text(r-142,661,"RAIDS    "+to_string(u.runs),14,gray,1);
 }
 void App::briefing() {
     if(alive)return;
@@ -225,10 +249,25 @@ void App::briefing() {
         ui.rect(x,y,w,37,slate,.66f);
         if(active || secure)ui.rect(x,y,3,37,secure?mint:orange);
         ui.portrait(job.vendor,x+7,y+2,33,33);
-        ui.icon(job.item,x+45,y+2,33,33);
         ui.text(x+87,y+2,contracts::code(j)+"   "+job.name,16,done?gray:white);
-        string hint=contracts::location(job)+(d.sites[job.site].level?" upstairs":"")+"   /   "+contracts::action(job);
-        ui.text(x+87,y+20,hint,std::min(13.f,(w-230)/std::max(.01f,ui.measure(hint,1))),gray);
+        Item icon=job.item;
+        string hint=contracts::location(job)+(districts[job.district].sites[job.site].level?" upstairs":"")+"   /   "+contracts::action(job);
+        bool missingKey=false;
+#ifdef DC_FULL_DISTRICTS
+        if(!done && !secure)if(const auto *lock=locks::mission(j)){
+            if(lock->source==game.bits.district) {
+                hint="Find "+string(items[lock->key].name)+"  /  "+lock->area;
+                icon=lock->key;
+            } else if(!contracts::packed(user(),lock->key)) {
+                missingKey=active;
+                hint=contracts::stored(user(),lock->key)?"Pack "+string(items[lock->key].name)+" from stash":
+                     "Key  /  "+string(districts[lock->source].name)+"  /  "+lock->area;
+                icon=lock->key;
+            }
+        }
+#endif
+        ui.icon(icon,x+45,y+2,33,33);
+        ui.text(x+87,y+20,hint,std::min(13.f,(w-230)/std::max(.01f,ui.measure(hint,1))),missingKey?gold:gray);
         if(done)ui.text(r-12,y+12,"DELIVERED",13,gray,1);
         else if(button(r-129,y+3,122,secure?"HAND IN":active?"ACCEPTED":!jobOpen(j,user().done)?"LOCKED":"MEET "+caps(traders[job.vendor]),false,31))
             visit(j);

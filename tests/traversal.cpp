@@ -91,6 +91,7 @@ void scene(vector<Block> blocks) {
     auto &layout=trial::mutableLayout(testDistrict);
     layout.blocks=std::move(blocks);
     layout.doors.clear();
+    layout.shutters.clear();
     resetSpatial(testDistrict);
 }
 Vault plan(float speed=3.65f,Vec start=spawn,Player p={}) {

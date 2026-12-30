@@ -153,6 +153,7 @@ inline void collide(P &p, P old, const Block &b, float r, P &normal, WorldState 
 // Keep the exact clearance between the moving edges.
 template<class F> void gateSolids(WorldState bits,int i,const Door &door,F apply) {
     gateContact(bits,i,door,[&](Block leaf) {
+        if(door.room<0) {apply(leaf);return false;}
         leaf.h=world(bits).rooms[door.room].h;
         constexpr float overlap=.46f;
         if(leaf.x==door.x) leaf.w+=2*overlap;
@@ -171,7 +172,7 @@ template<class F> void gateSolids(WorldState bits,int i,const Door &door,F apply
 inline P spread(Vec where,P target,float pad,WorldState bits) {
     P point{where.x,target.y,where.z},delta=target-point;
     int count=1+int(std::sqrt(sq(delta))/.13f);
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int j=0;j<count;++j) {
         P normal{},next=point+delta*(1.f/count);
         for(auto b:spatial(bits).get(xz(next)).solid)collide(next,point,*b,pad,normal,bits);
@@ -187,11 +188,11 @@ inline P spread(Vec where,P target,float pad,WorldState bits) {
 struct Contacts {
     WorldState bits;
     const Index &index;
-    array<Block,2*WorldState::gates> nearby{};
+    array<Block,2*(WorldState::gates+2*WorldState::locks)> nearby{};
     int n=0, sliding=-1, lastLeaf=-1;
     float side=0;
     Contacts(WorldState state, Vec center, float extent,int sweep) : bits(state), index(spatial(state)) {
-        const auto &doors = world(bits).doors;
+        const auto &doors = world(bits).barriers();
         for (size_t i=0; i<doors.size() && n<int(nearby.size()); ++i)
             if (inside(center,doors[i].shape(),extent)) {
                 const int first=n;

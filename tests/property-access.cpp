@@ -75,7 +75,8 @@ int main(){
     std::string mode,name;
     int faults=0;
     while(std::cin>>key>>mode>>name){
-        const WorldState w{0x3fff,uint8_t(key=='H'?mapSize::highcross:mapSize::blackpine),1991};
+        WorldState w{0x3fff,uint8_t(key=='H'?mapSize::highcross:mapSize::blackpine),1991};
+        w.unlatched=7;
         std::vector<Vec> pts;
         if(mode=="walk"){
             int n=0;

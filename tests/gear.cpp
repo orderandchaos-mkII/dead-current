@@ -39,14 +39,14 @@ static void catalogue() {
         REQUIRE(size.w>0 && size.h>0 && size.w==turn.h && size.h==turn.w);
         REQUIRE(items[i].kg>0 && *items[i].name && *items[i].desc);
         const int units=isStackable(k) || k==Cable ? 3 : 1;
-        REQUIRE((specimen(k)?research:stash).add(k,units));
-        (specimen(k)?samples:stock)+=units;
+        REQUIRE(((specimen(k)||component(k)||roomKey(k))?research:stash).add(k,units));
+        ((specimen(k)||component(k)||roomKey(k))?samples:stock)+=units;
     }
     REQUIRE(stash.arrange() && stash.validLayout() && stash.rows()<=storeRows && stash.slots()==stock);
     REQUIRE(research.arrange() && research.validLayout() && research.rows()<=storeRows && research.slots()==samples);
     for(int i=0;i<Count;i++){
         Item k = Item(i);
-        const auto &bag=specimen(k)?research:stash;
+        const auto &bag=(specimen(k)||component(k)||roomKey(k))?research:stash;
         REQUIRE(bag.places[k]);
         auto size=footprint(k,bag.turned(k));
         for(int y=0;y<size.h;y++)

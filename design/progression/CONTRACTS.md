@@ -1,8 +1,8 @@
 # Trader jobs and unlocks
 
-**15 story jobs** pay 5,080 CR and open the final Relay record. **15 optional jobs** pay another 5,045 CR. Four pay cash alone, eight unlock stock and three unlock tools. Three stock jobs also award 64 stash cells in total. The [mission study](missions/README.md) contains proposed jobs and the [hunt guide](../../HUNTS.md) covers the playable recording and salvage rules. The opening follows [TIMELINE.md](../../TIMELINE.md). The final visit to the flooded facility is told in the log.
+**15 story jobs** pay 5,230 CR and open the final Relay record. **15 optional jobs** pay another 5,395 CR. Four pay cash alone, eight unlock stock and three unlock tools. Three stock jobs also award 64 stash cells in total. The [mission study](missions/README.md) contains proposed jobs and the [hunt guide](../../HUNTS.md) covers the playable recording and salvage rules. The opening follows [TIMELINE.md](../../TIMELINE.md). The final visit to the flooded facility is told in the log.
 
-[Opening job](../../captures/traders.webp) · [Vale’s prerequisites](../../captures/ui/trader-gates.webp) · [Fabrication](../../captures/ui/fabricate.webp) · [Raid map](../../captures/ui/highcross-map.webp) · [Relay log](../../captures/relay-log.webp)
+[Opening job](../../captures/traders.webp) · [Vale’s prerequisites](../../captures/ui/trader-gates.webp) · [Facilities](../../captures/ui/facilities.webp) · [Trader tools](../../captures/ui/fabricate.webp) · [Raid map](../../captures/ui/highcross-map.webp) · [Relay log](../../captures/relay-log.webp)
 
 ## What opens at each level
 
@@ -36,7 +36,7 @@ Accept in Traders (T). Select a job on the map (M). Extract, then hand in. Recov
 | V3 | [Proof glass](../../docs/atlas/index.html#map?district=P&pin=PL002) | V2 + I2 | P · F01 Sight Assembly | Recover Prism | 325 |
 | I3 | [Paper trail](../../docs/atlas/index.html#map?district=H&pin=HL005) | V2 + I2 | H · C03 Public Records | Recover Cassette | 300 |
 | M4 | [Forwarding](../../docs/atlas/index.html#map?district=H&pin=HL002) | M3 + I3 | H · D01 Parcel Exchange | Finish search | 390 |
-| V4 | [Misfire](../../docs/atlas/index.html#map?district=P&pin=PL300) | M3 + V3 + I3 | P · F05 Test records | Finish search | 425 |
+| V4 | [Misfire](../../docs/atlas/index.html#map?district=P&pin=PL300) | M3 + V3 + I3 | P · F05 Test records | Finish search | 575 |
 | I4 | [Eight seconds](../../docs/atlas/index.html#map?district=H&pin=HL003) | I3 + M4 + V4 | H · A01 Tenants' Union | Recover Recording | 510 |
 | M5 | [High water](../../docs/atlas/index.html#map?district=P&pin=PL044) | M4 + I4 | P · G09 Outfall watch | Leave 1 Bandage | 460 |
 | V5 | [Pump house](../../docs/atlas/index.html#map?district=H&pin=HL586) | V4 + I4 | H · F05 Valve store ↑ | Recover Motor | 525 |
@@ -51,18 +51,35 @@ Accept in Traders (T). Select a job on the map (M). Extract, then hand in. Recov
 | I+1 | [Dead spot](../../docs/atlas/index.html#map?district=P&pin=PL028) | I1 | P · D09 North signal box | Leave 1 Cell | Laser | 145 |
 | M+2 | [Triage](../../docs/atlas/index.html#map?district=P&pin=PL115) | M2 | P · B05 Burns centre | Finish search | Medical tray | 185 |
 | V+2 | [Escort](../../docs/atlas/index.html#map?district=H&pin=HL032) | V2 | H · B13 Medical stores | Horror · 110 m | Shell press | 250 |
-| I+2 | [Private line](../../docs/atlas/index.html#map?district=H&pin=HL179) | I2 | H · C02 Pocket radios and clocks | Leave 1 Cell | Hush | 215 |
+| I+2 | [Private line](../../docs/atlas/index.html#map?district=H&pin=HL179) | I2 | H · C02 Pocket radios and clocks | Leave 1 Cell | Hush | 335 |
 | M+3 | [Isolation](../../docs/atlas/index.html#map?district=H&pin=HL094) | M3 | H · A09 Estate dispensary | Horror · 110 m | Cash only | 440 |
 | V+3 | [Drill stock](../../docs/atlas/index.html#map?district=P&pin=PL358) | V3 | P · H06 Quartermaster | Finish search | Carapace | 270 |
-| I+3 | [Darkroom](../../docs/atlas/index.html#map?district=H&pin=HL336) | I3 | H · E13 Photo lab | Finish search | Night vision, +16 stash cells | 280 |
-| M+4 | [Quarry call](../../docs/atlas/index.html#map?district=P&pin=PL317) | M4 | P · G03 Quarry rescue | Leave 1 Trauma kit | Cash only | 565 |
+| I+3 | [Darkroom](../../docs/atlas/index.html#map?district=H&pin=HL336) | I3 | H · E13 Photo lab | Finish search | Night vision, +16 stash cells | 405 |
+| M+4 | [Quarry call](../../docs/atlas/index.html#map?district=P&pin=PL317) | M4 | P · G03 Quarry rescue | Leave 1 Trauma kit | Cash only | 670 |
 | V+4 | [Heavy lift](../../docs/atlas/index.html#map?district=H&pin=HL589) | V4 | H · F08 Motor rewind ↑ | Finish search | Hauler, +32 stash cells | 325 |
 | I+4 | [Clear air](../../docs/atlas/index.html#map?district=P&pin=PL057) | I4 | P · H10 Hill repeater | militia guard · 110 m | Charge jig | 310 |
 | M+5 | [Day rate](../../docs/atlas/index.html#map?district=H&pin=HL415) | M5 | H · F13 Hire cars | militia guard · 110 m | Cash only | 680 |
 | V+5 | [Guard post](../../docs/atlas/index.html#map?district=P&pin=PL031) | V5 | P · F04 Plant security | militia guard · 110 m | Cash only | 710 |
 | I+5 | [Long focus](../../docs/atlas/index.html#map?district=P&pin=PL288) | I5 | P · F02 Lens grinding | Recover Glass | Horizon | 390 |
 
-## Workbench → Fabricate
+## Key routes
+
+Look in the named area and check nearby militia. A key can turn up in different containers, on a guard or nowhere. Each key type can spawn at most once in the whole raid, even when several players have the same contract. A relief patrol never gets a second roll.
+
+| Job | Key | Search area | Locked room |
+|---|---|---|---|
+| V4 · Misfire | Test records | [Highcross E04 · Optician and darkroom](../../docs/atlas/index.html#map?district=H&pin=HKS5) | [Blackpine Works F05 · Test records](../../docs/atlas/index.html#map?district=P&pin=PRK5) |
+| I+2 · Private line | Radio shop | [Blackpine Works H09–10 · Duty officer and repeater](../../docs/atlas/index.html#map?district=P&pin=PKS1) | [Highcross C02 · Pocket radios and clocks](../../docs/atlas/index.html#map?district=H&pin=HRK1) |
+| I+3 · Darkroom | Photo lab | [Blackpine Works F02 · Lens grinding](../../docs/atlas/index.html#map?district=P&pin=PKS2) | [Highcross E13 · Photo lab](../../docs/atlas/index.html#map?district=H&pin=HRK2) |
+| M+4 · Quarry call | Rescue | [Highcross B13 · Medical stores](../../docs/atlas/index.html#map?district=H&pin=HKS4) | [Blackpine Works G03 · Quarry rescue](../../docs/atlas/index.html#map?district=P&pin=PRK4) |
+| Loot only | Payments | [Highcross C03–05 · Civic offices](../../docs/atlas/index.html#map?district=H&pin=HKS3) | [Highcross C04 · Licence payments](../../docs/atlas/index.html#map?district=H&pin=HRK3) |
+| Loot only | Security | [Blackpine Works H01–02 · Barracks](../../docs/atlas/index.html#map?district=P&pin=PKS6) | [Blackpine Works F04 · Plant security](../../docs/atlas/index.html#map?district=P&pin=PRK6) |
+
+Extract the contract key and bring it into the target district on your next deployment. Pack any requested supplies too. A key left at home cannot open a door. Press **F** at either reader. Both doors stay open for everyone that raid. Each player needs to have brought their own key for contract credit. The key survives use, so extracting with it lets you try again later. Death can cost you the key. The two loot-only keys can be used in the raid where you find them.
+
+## Facilities and trader tools
+
+Press **F** at the safehouse for [station upgrades, timed production and repairs](FACILITIES.md). The separate **Trader tools** tab opens the five instant recipes below.
 
 | Tool | Stash inputs | Output |
 |---|---|---|

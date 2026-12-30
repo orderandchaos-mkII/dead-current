@@ -2,6 +2,7 @@
 #include "net.hpp"
 #include "relay.hpp"
 #include "contract-view.hpp"
+#include "locks.hpp"
 #include "search-fixture.hpp"
 #include <cstring>
 #include <iostream>
@@ -185,8 +186,10 @@ void objective(Game &g,int j,bool empty=false) {
             int n=b.gear.count(m.item);
             if(!n) {
                 CHECK(!g.command(0,{A::Supply,j}) && g.problem==Problem::Missing);
-                CHECK(b.gear.fitsAt(readyCount,m.item,false));
-                b.gear.set(readyCount,m.item);
+                int cell=readyCount;
+                while(cell<cellCount && !b.gear.fitsAt(cell,m.item,false))++cell;
+                CHECK(cell<cellCount);
+                b.gear.set(cell,m.item);
                 ++n;
             }
             CHECK(!b.found && g.command(0,{A::Supply,j}));
@@ -198,6 +201,41 @@ void objective(Game &g,int j,bool empty=false) {
         CHECK(g.command(0,{A::Close}));
     }
     CHECK(b.found==(1<<j));
+}
+// Follow the area clue in a real source district and extract the physical
+// item before travelling. The seed can legitimately miss or use a guard.
+void findKey(Game &g,const locks::Room &room) {
+    CHECK(g.selectDistrict(room.source));
+    int source=-1;
+    for(int attempt=0;attempt<25 && source<0;++attempt) {
+        g.reset();
+        for(int n:room.search)if(n && g.loot[n].bag[room.key])source=n;
+    }
+    CHECK(source>0 && g.command(0,{A::Deploy}));
+    const auto &s=world(g.bits).sites[source];
+    g.a[0].pos=s;
+    g.a[0].deck=s.level?s.standY()-elevation(s,g.bits):0;
+    CHECK(g.command(0,{A::Inspect,source}));
+    finishSearch(g);
+    CHECK(g.command(0,{A::Take,room.key}));
+    CHECK(g.command(0,{A::Close}) && locks::carrying(g,0,room.key));
+    g.settle(0,true);
+    auto &p=g.user[0];
+    p=load(save(p));
+    CHECK(!p.secured && p.accepted==(1<<room.job));
+    if(!p.gear.count(room.key))
+        CHECK(g.command(0,{A::Move,room.key,-1,{Place::Store},{Place::Auto}}));
+    CHECK(g.selectDistrict(room.district));
+}
+void enter(Game &g,const locks::Room &room) {
+    CHECK(locks::eligible(g.p[0],room.job) && locks::carrying(g,0,room.key));
+    int n=WorldState::gates+2*locks::circuit(room);
+    const auto &door=world(g.bits).barriers()[n];
+    g.a[0].pos=door+door.normal*1.2f;
+    g.a[0].yaw=std::atan2(-door.normal.x,door.normal.z);
+    CHECK(g.command(0,{A::UnlockRoom,n,g.round}));
+    for(int i=0;i<WorldState::travel;++i)g.slideDoors();
+    CHECK(g.bits.aperture(n)==1 && g.bits.aperture(n+1)==1);
 }
 void route() {
     auto game=std::make_unique<Game>(2468);
@@ -215,7 +253,9 @@ void route() {
         CHECK(g.command(0,{A::Accept,j,m.vendor}));
         CHECK(!g.command(0,{A::Accept,j,m.vendor}) && p.accepted==bit);
         p=load(save(p));
+        if(auto *r=locks::mission(j))findKey(g,*r);
         CHECK(g.command(0,{A::Deploy}));
+        if(auto *r=locks::mission(j))enter(g,*r);
         objective(g,j);
         if(j==LongFocus) {
             Snapshot snap;
@@ -233,7 +273,7 @@ void route() {
         CHECK(relay::available(relay::last,p.done)==(j>=Ion5));
         if(j<storyCount)CHECK(traderLevel(m.vendor,p.done)==1+j/3);
     }
-    CHECK(pay==10125 && counts[0]==15 && counts[1]==15);
+    CHECK(pay==10625 && counts[0]==15 && counts[1]==15);
     CHECK(p.done==jobMask && save(load(save(p)))==save(p));
     now=-1;
 }
@@ -315,7 +355,7 @@ int main() {
         failedRaids();
         recoveryProof();
         huntingGrounds();
-        std::cout<<"15 story jobs, 15 optional jobs, 70 offers, 5 recipes and both DC17 migrations passed.\n";
+        std::cout<<"15 story jobs, 15 optional jobs, 72 offers, 5 trader tools and both DC17 migrations passed.\n";
     } catch(const std::exception &e) {
         std::cerr<<e.what()<<"\n";
         return 1;

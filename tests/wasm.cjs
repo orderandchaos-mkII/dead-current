@@ -320,7 +320,8 @@ async function run() {
   // the compact editor before leaving. Browsing must not edit the save.
   const original=saves.get(runtime.profileKey);
   click(260,533);check(4);
-  click(1010,40); check(4); // Fabricate
+  click(1010,40); check(19); // Facilities
+  click(800,39); check(19); // Trader tools
   click(1110,195); check(5); // Medical tray links to Triage.
   click(155,571); check(5); // Follow the story prerequisite.
   key(41); check(0);
@@ -532,6 +533,41 @@ async function run() {
   again.dcSave();
   assert.equal(saves.has(runtime.profileKey),false);
   assert.ok(saves.has('dead-current:solo:preferences.ini'));
-  console.log('Verified workbench,',districtCount,'district maps, archive, hunt guide, stash extensions, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
+  // A new runner can make bandages, close the browser and collect them
+  // once at the real three-minute deadline. No debug game commands.
+  const realNow=Date.now;
+  let when=1790000000000;
+  Date.now=()=>when;
+  try{
+    const fresh=await boot();
+    const press=(api,n)=>{api.dcKey(n,1,0,0);api.dcKey(n,0,0,0);api.dcStep(1/60);};
+    const use=(api,x,y)=>{
+      for(const down of [1,0])api.dcPointer(x/1280,y/720,0,0,1,down,0);
+      api.dcStep(1/60);api.dcSave();
+      return saves.get(runtime.profileKey);
+    };
+    fresh.dcStep(1/60);
+    press(fresh,43);assert.equal(fresh.dcPage(),7);
+    press(fresh,41);assert.equal(fresh.dcPage(),0);
+    press(fresh,9);assert.equal(fresh.dcPage(),19);
+    fresh.dcSave();
+    const first=saves.get(runtime.profileKey);
+    const running=use(fresh,1060,568);
+    assert.notEqual(first,running,'starting the bandage order consumes the sailcloth');
+    when+=179000;
+    const next=await boot();
+    next.dcStep(1/60);
+    press(next,9);assert.equal(next.dcPage(),19);
+    use(next,480,36);
+    assert.equal(use(next,1133,172),running,'the order is still in progress');
+    press(next,41);assert.equal(next.dcPage(),0);
+    when+=1000;
+    press(next,9);assert.equal(next.dcPage(),19);
+    const ready=use(next,1133,172);
+    assert.notEqual(ready,running,'ready order can be collected after reopening');
+    assert.notEqual(ready,first,'finished batch changed the original inventory');
+    assert.equal(use(next,1133,172),ready,'a second click cannot duplicate a batch');
+  }finally{Date.now=realNow;}
+  console.log('Verified workbench, offline production,',districtCount,'district maps, archive, hunt guide, stash extensions, audio, profile, raid reports, redeployment, reset and five resizes.',draws,'draws,',game.memory.buffer.byteLength/1048576,'MiB heap');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

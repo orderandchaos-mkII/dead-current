@@ -1304,13 +1304,15 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
     const int tool=style.choice(wear::BackTool),armDetail=style.choice(wear::Armwear);
     const bool constable = patrol && outfit == 1, marsh = patrol && outfit == 2;
     const bool warden = patrol && !constable && !marsh;
-    const bool armed=player && a.hp>0 && !fitting && !seams && phone<0 && !struggle && a.swing.grip!=Grip::Fists;
+    const bool armed=(player || (detail && isFrame(a.weapon.frame))) && a.hp>0 &&
+                     !fitting && !seams && phone<0 && !struggle && a.swing.grip!=Grip::Fists;
     WeaponCue carried;
     if(armed) {
         carried=(weapon?*weapon:WeaponCue{}).carriedBy(a);
         weapon=&carried;
     }
-    const bool helmet = patrol || (a.look & 1), vest = warden || (a.look & 2), pack = a.look & 4,
+    const Item issuedVest=policeVest(a);
+    const bool helmet = patrol || (a.look & 1), vest = patrol ? issuedVest!=None : (a.look & 2), pack = a.look & 4,
                lit = (a.look & 8) && !(weapon && weapon->railTorch);
     HumanPose pose(a,time,near,struggle*kicking,flinch,rig);
 #ifndef DC_BIND_OUTFITS
@@ -1327,7 +1329,8 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
                        : constable ? Color{.172f, .18f, .305f}
                        : patrol    ? navy
                                    : sleeves.cloth,
-                plate = patrol ? Color{.42f, .36f, .37f} : Color{.24f, .38f, .35f};
+                plate = issuedVest==Carapace ? Color{.23f,.27f,.32f} :
+                        patrol ? Color{.42f, .36f, .37f} : Color{.24f, .38f, .35f};
     const float width=pose.width, run=pose.run;
     const V3 hip=pose.hip, neck=pose.neck, up=pose.up, front=pose.front;
     const V3 belt = hip + up * .072f, chest = between(hip, neck, .62f);
@@ -1564,9 +1567,12 @@ void Renderer::human(const Actor &a, float time, Vec camera,float struggle,Vec f
             DC_ZONE(Belt, 0);
             g.wrap(hip, belt, width * 1.06f, width * 1.06f, .79f, tar, near, jacket ? 3 : 0);
             DC_ZONE(Torso, 0);
-            if (vest)
-                g.wrap(belt + up * (jacket ? -.008f : .028f), neck, width * .99f, width * 1.13f,
-                       .86f, plate, near, jacket ? 1 : 0);
+            if (vest) {
+                const bool heavy=issuedVest==Carapace;
+                g.wrap(belt + up * (heavy ? -.044f : jacket ? -.008f : .028f), neck,
+                       width * (heavy ? 1.08f : .99f), width * 1.13f,
+                       heavy ? .93f : .86f, plate, near, jacket ? 1 : 0);
+            }
         }
         if (marsh) {
             for (int j = 0; j < 3; j++) {

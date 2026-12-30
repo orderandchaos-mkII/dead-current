@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 31058386,
-    "sha256": "8a74b18c33aa078e7991f5f25af717c46e573c7e8b24afef6589664ed45d70d9"
+    "bytes": 31176208,
+    "sha256": "08c4619efe0aac3062900a61a9f8dc4f1c2824fed8e636bb06c7a31456170e45"
   },
   {
     "path": "data/type.bin.gz",
@@ -106,8 +106,8 @@
   },
   {
     "path": "data/items.bin.gz",
-    "bytes": 2847370,
-    "sha256": "8decd1b005b81d0b50d0e3d56319fa06a1b638bd5952e6d273a32c8557272624"
+    "bytes": 3239807,
+    "sha256": "25816f67b162a41b74c53741ee29242cd2445c0194fc6be26056a58e0b37e194"
   },
   {
     "path": "data/motions.bin.gz",
@@ -151,8 +151,8 @@
   },
   {
     "path": "data/highcross-paths.bin.gz",
-    "bytes": 1648953,
-    "sha256": "0b284c756046c00c2e1dfc4ec48acbc3a802e4e006ce09f54900306377b00a21"
+    "bytes": 1649365,
+    "sha256": "a63277e92aa3837c22e1345592047b53c7dbf7dcb1dfabb355c44849145f8586"
   },
   {
     "path": "data/blackpine-map.bin.gz",
@@ -161,8 +161,8 @@
   },
   {
     "path": "data/blackpine-paths.bin.gz",
-    "bytes": 1884806,
-    "sha256": "6c33111c2b87c61c795b7a0f658bc3e63c6493f88c890b2ea6cbfb9cd4bd2039"
+    "bytes": 1885441,
+    "sha256": "f41c20a165cc3412eb1ac82fb1a35971d309e8071b5caea438ad973550fd3b78"
   },
   {
     "path": "data/highcross-art.bin.gz",

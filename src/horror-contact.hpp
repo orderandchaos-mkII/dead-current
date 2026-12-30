@@ -50,7 +50,7 @@ inline void containReach(vector<Vertex> &data,size_t first,Vec at,WorldState bit
     };
     const Vec range{reach,reach};
     spatial(bits).visitSolids(at-range,at+range,collect);
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int j=0;j<int(doors.size());++j)
         gateContact(bits,j,doors[j],[&](const Block &leaf){collect(leaf);return false;});
 #ifdef DC_FULL_DISTRICTS

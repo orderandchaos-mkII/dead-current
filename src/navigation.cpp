@@ -79,18 +79,22 @@ struct Sweep {
         });
         return hit;
     }
+    // A link stores broad-phase candidates, never an unlock decision.
+    // Share six buckets with the added shutters. The exact local bounds
+    // below reject unrelated gates without enlarging every graph link.
+    static uint16_t bucket(int i) {return uint16_t(1u<<(i%WorldState::gates));}
     bool gates(WorldState bits,uint16_t mask=0x3fff) const {
-        const auto &doors=world(bits).doors;
+        const auto &doors=world(bits).barriers();
         for (int i=0;i<int(doors.size());i++) {
-            if (!(mask&(1<<i)) || std::abs(doors[i].z-mid.z)>extent.z+radius+doors[i].shape().d*.5f) continue;
+            if (!(mask&bucket(i)) || std::abs(doors[i].z-mid.z)>extent.z+radius+doors[i].shape().d*.5f) continue;
             if (gateContact(bits,i,doors[i],[&](const Block &leaf){return touches(leaf);})) return true;
         }
         return false;
     }
     uint16_t crossings(WorldState bits) const {
         uint16_t mask=0;
-        const auto &doors=world(bits).doors;
-        for(int i=0;i<int(doors.size());i++) if (touches(doors[i].shape())) mask|=1<<i;
+        const auto &doors=world(bits).barriers();
+        for(int i=0;i<int(doors.size());i++) if (touches(doors[i].shape())) mask|=bucket(i);
         return mask;
     }
 };
@@ -136,7 +140,7 @@ struct BodySweep : Sweep {
 #ifdef DC_FULL_DISTRICTS
         if(bits.liftTravel<44 && hits(bits.shutter(),height,bits))return true;
 #endif
-        const auto &bank=world(bits).doors;
+        const auto &bank=world(bits).barriers();
         for(int i=0;i<int(bank.size());++i) {
             if(!touches(bank[i].shape()))continue;
             if(gateContact(bits,i,bank[i],[&](const Block &leaf){return hits(leaf,height,bits);}))return true;
@@ -196,7 +200,7 @@ uint16_t travelMask(Vec a,Vec b,WorldState bits) {
         }
     });
     if(!fits)return 0;
-    for(const auto &door:world(bits).doors)if(leg.touches(door.shape()))return fits|dynamic;
+    for(const auto &door:world(bits).barriers())if(leg.touches(door.shape()))return fits|dynamic;
 #ifdef DC_FULL_DISTRICTS
     if(leg.touches(bits.shutter()))return fits|dynamic;
 #endif
@@ -367,6 +371,7 @@ struct Graph {
         widths(radius==broad?array<float,4>{broad,.59f,.71f,.88f}:array<float,4>{padding,.40f,.46f,.5f}) {}
     explicit Graph(WorldState bits,float radius=padding):Graph(radius) {
         bits.doors=0x3fff;
+        bits.unlatched=7;
         vector<float> heights;
         auto add=[&](Vec p,float spacing=.12f,bool requireVisible=false) {
             if(!onMap(p,bits) || (clearance==creature?!fits(p,bits,body(Visitor::Operator)):blocked(p,bits,clearance)))return;

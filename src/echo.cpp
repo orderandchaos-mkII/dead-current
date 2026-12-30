@@ -19,7 +19,7 @@ bool echoPath(Ray path,WorldState bits) {
     };
     spatial(bits).trace(path.a,path.b,false,wall);
     if(stop)return false;
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int i=0;i<int(doors.size());++i)
         if(gateContact(bits,i,doors[i],wall))return false;
     return !stop && to>from;

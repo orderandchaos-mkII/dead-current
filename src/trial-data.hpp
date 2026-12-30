@@ -183,6 +183,9 @@ struct Layout {
     vector<Vec> aisles;
     vector<Room> rooms;
     vector<Door> doors;
+    // Physical bank for the release districts. Includes both thresholds
+    // of each secured suite after the ordinary operable gates.
+    vector<Door> shutters;
     vector<Vec> spawns,approaches,homes,nests,rivals,visits;
     vector<Edge> watches; // station and street sightline in district coordinates
     vector<Exit> exits;

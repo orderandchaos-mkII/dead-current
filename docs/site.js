@@ -453,6 +453,7 @@
     ['voice-wheel','Speak in a raid','An unmasked character selecting Challenge on the voice wheel'],
     ['horror-guide','Field guide','The Rasp field entry and illustration'],
     ['bench','Workbench','Device, fitted modules and performance readouts'],
+    ['facilities','Facilities','Safehouse stations, craft orders and materials for a first batch of bandages'],
     ['triage','Field medicine','The condition of each limb and the injuries in need of treatment'],
     ['charging','Portal charging','Stay outside the red ring as the field forms'],
     ['portal','Portal open','At full charge a turquoise tunnel opens between the coils. Jump through to leave'],
@@ -622,10 +623,59 @@
 
   const colours={PROVISIONS:'#ffd84e',MEDICAL:'#38ffb8',TECH:'#47ceff',SALVAGE:'#abb9c5',
     CONTRACTS:'#ff53bd',LIGHTING:'#b8ff59',ARMOUR:'#b18fff',PACKS:'#ff9144',
-    'WEAPONS + AMMO':'#ff4e56',SPECIMENS:'#c4f52e',PAPERS:'#fac79e'};
+    'WEAPONS + AMMO':'#ff4e56',SPECIMENS:'#c4f52e',PAPERS:'#fac79e',KEYS:'#edff89'};
   const groups=Array.from(new Set(items.map(item=>item.group)));
   groups.forEach(g=>$('#category').append(new Option(g,g)));
   const jobsByCode=new Map(Object.values(window.AtlasContracts).flat().map(job=>[job.code,job]));
+  const districtName=pin=>pin[0]==='H'?'Highcross':'Blackpine Works';
+  function mapLink(label,pin){
+    const link=node('a',label+' ↗');
+    link.href='atlas/index.html#map?district='+pin[0]+'&pin='+pin;
+    return link;
+  }
+  function productionNotes(detail,item){
+    const material=data.materials[item.id],key=data.keys[item.id];
+    function modelLink(){
+      const link=node('a','Inspect in 3D ↗');
+      link.href='atlas/index.html#topology?id=stash-'+item.key.toLowerCase();
+      return link;
+    }
+    if(key){
+      const cross=key.search[0]!==key.lock[0],links=node('div',null,'cash-links');
+      detail.append(node('p','Search '+key.area+' in '+districtName(key.search)+'. Up to one copy spawns per raid. '+
+        (cross?'Extract with it, then pack it for the next district.':'Both doors open with the same key.')));
+      links.append(mapLink('Search area',key.search),mapLink('Locked room · '+key.door,key.lock),modelLink());
+      detail.append(links);
+      return;
+    }
+    if(material){
+      const panel=node('div',null,'ingest'),loan=jobsByCode.get(material.loan);
+      panel.append(node('div','Facilities  /  '+(loan?'Reusable tool':'Material'),'tag'),node('p',material.source));
+      const links=node('div',null,'cash-links');
+      if(loan)links.append(mapLink('Tool loan · '+loan.name,loan.id));
+      links.append(modelLink());
+      panel.append(links);
+      const used=new Set(data.production.filter(q=>q.tools.includes(item.id)||q.input.some(([id])=>id===item.id))
+        .map(q=>q.station));
+      if(used.size)panel.append(node('p','Used at '+[...used].join(', ')));
+      detail.append(panel);
+    }
+    for(const q of data.production.filter(q=>q.item===item.id)){
+      const panel=node('div',null,'ingest'),job=jobsByCode.get(q.job);
+      const charge=q.power?q.power+' charge':'No power';
+      const output=q.restore?'Repair +'+q.restore+'% up to '+q.ceiling+'%':'Make '+q.count;
+      panel.append(node('div',q.station+'  /  '+(q.level?'T'+q.level:'Hand assembly'),'tag'),
+        node('p',output+' · '+q.minutes+' min · '+charge),
+        node('p',q.input.map(([id,n,found])=>n+' × '+(id<0?'common Hollow organ':items[id].name)+
+          (found?' ('+found+' extracted)':'')).join(' + ')));
+      if(q.tools.length)panel.append(node('p','Tools · '+q.tools.map(id=>items[id].name).join(', ')));
+      if(job){
+        const links=node('div',null,'cash-links');
+        links.append(mapLink('Requires '+job.name,job.id));panel.append(links);
+      }
+      detail.append(panel);
+    }
+  }
   function details(item,index) {
     select('#items',index);
     const detail=$('#detail');
@@ -659,6 +709,7 @@
       detail.append(extra);
       if(source.tool)detail.append(node('p',source.units+' × '+source.first+' + 1 × '+source.second+' → '+source.count+' × '+item.name));
     }
+    productionNotes(detail,item);
     if(item.key==='Credits'){
       const links=node('div',null,'cash-links');
       for(const [key,name] of [['H','Highcross'],['P','Blackpine Works']]){
@@ -679,7 +730,9 @@
     const group=$('#category').value, term=$('#query').value.trim().toLowerCase();
     const cash=/^(cr|cash|tills?|cash box(?:es)?)$/.test(term);
     const results=items.filter(it=>(!group || group===it.group) &&
-       (cash ? it.key==='Credits' : [it.group,it.description,it.name,...specimenTerms(it),it.shop?.vendor,it.recipe?.tool,jobsByCode.get(it.shop?.job)?.name,jobsByCode.get(it.recipe?.job)?.name].join(' ').toLowerCase().includes(term)));
+       (cash ? it.key==='Credits' : [it.group,it.description,it.name,...specimenTerms(it),it.shop?.vendor,it.recipe?.tool,
+         data.keys[it.id]?.area,data.materials[it.id]?.source,...data.production.filter(q=>q.item===it.id).map(q=>q.station),
+         jobsByCode.get(it.shop?.job)?.name,jobsByCode.get(it.recipe?.job)?.name].join(' ').toLowerCase().includes(term)));
     if(group==='SPECIMENS'){
       const rank=it=>{const n=data.harvest.parts[it.id].report;return n<0?Infinity:n;};
       results.sort((a,b)=>rank(a)-rank(b));

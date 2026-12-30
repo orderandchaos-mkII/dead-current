@@ -17,8 +17,9 @@ Your [first loadout](captures/ui/first-raid.webp) is ready to deploy. Your Lumen
 | Water | 2 | 10 | 12 |
 | Rations | 3 | 15 | 18 |
 | Credits | 0 | 200 | 200 |
+| Sailcloth | 0 | 1 | 1 |
 
-Your **200 CR** start in the top-left stash square. Click the CR total in **Gear + Stash** to select the next stack. After a loss, choose a replacement from storage. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. Salvage and workshop parts come later.
+Your **200 CR** start in the top-left stash square. Click the CR total in **Gear + Stash** to select the next stack. After a loss, choose a replacement from storage. It draws its first charge from the stash. Scroll below the food and water for the [spare backpacks and Web rigs](captures/ui/spare-packs.webp). Alt-click one of each to equip them, then put the remaining rounds from the weapon’s stack in the rig for a reload. Once you run out of backpacks, claim the free six-cell Satchel. The replacements have no mods. The starting sailcloth can become two bandages in [Facilities](design/progression/FACILITIES.md).
 
 **First run.** At the safehouse, press **T** for Traders. Choose **Mara / Supplies**, select *Cold chain* and click **Accept contract**. In solo play, click **Deployment** on Mara’s card to select Highcross. If you stop at **Gear + Stash** with **Tab**, press **Enter** there to open deployment and select the district with **← / →**. **N** switches between dusk and blackout. Press **Enter** on the deployment screen to start the raid. Online, the host sets the district and time of day.
 
@@ -35,6 +36,28 @@ Traders and the exchange spend loose CR in the main stash. Move stacks out of ba
 Watch the loading courts. A delivery attracts patrols and can draw a rival in from another block. The next raid can favour a different set of compounds. Look for trauma supplies in a clinic, sights in a security locker and industrial components in a workshop. Check the worktops and shelving as well as the cases. A weapon displayed with ammunition takes the matching round.
 
 The [stock tables](src/finds.cpp) leave the food and ammunition containers on their own lists. Starter areas, car boots and hidden drops keep their usual rolls. An exposed workplace can still be empty, so have a second stop in mind before heading out.
+
+## Militia and locked rooms
+
+Every ordinary militia body starts with its issued weapon. A gun can be part full or empty. What you take includes the actual installed parts. Check the rig for reserve ammunition and medical supplies, and search the pack and pockets for food, materials, CR, tools and the occasional high-value find. A body can already have been looted.
+
+These samples cover 10,000 ordinary loadouts per rank in the [loadout test](tests/militia.cpp). Designated overwatch posts get a suitable sight. A gun has up to four fitted modules. Higher ranks have better chances throughout the curve.
+
+| Rank | No mods | One | Two | Three | Four |
+|---|---:|---:|---:|---:|---:|
+| Constable | 60.96% | 29.07% | 7.56% | 1.90% | 0.51% |
+| Marsh Patrol | 41.83% | 35.49% | 16.28% | 4.56% | 1.84% |
+| Warden | 22.93% | 38.56% | 22.65% | 11.09% | 4.77% |
+
+| Rank | No body armour | Weave | Carapace | Rig | Backpack |
+|---|---:|---:|---:|---:|---:|
+| Constable | 82.08% | 17.92% | — | 37.03% | 23.82% |
+| Marsh Patrol | — | 88.57% | 11.43% | 57.28% | 41.14% |
+| Warden | — | 67.36% | 32.64% | 75.81% | 59.88% |
+
+Weave protects the chest. Carapace also covers the abdomen. The condition of a recovered vest reflects the hits it took in the fight.
+
+Each district has three pairs of security doors. Follow the [six key routes](design/progression/CONTRACTS.md#key-routes) or use **Key searches** in the atlas. One matching key can spawn in a search area or on nearby militia. There can also be none. Bring it in your gear and press **F** at either entrance. Both doors stay open until the raid ends. Extract to keep the key.
 
 ## Pack and search
 
@@ -91,7 +114,7 @@ The complete item uses its base footprint. Its [icon](captures/ui/modular-icons.
 
 At the safehouse, choose ammunition on the [workbench](captures/bench.webp) or drop a matching stack onto an equipped frame. Deploying fills the active frame first from loose units in pockets, rig and main cargo. **R** reloads from those same places in a raid. Move stacks out of nested bags first. A sealed **Cell** opens into 18 E of Shard ammunition in its original square. Check the container beside a recovered frame for a matching energy stack.
 
-Ion sells the first two loads in each row at level 1. Capacities are for unmodified frames. The last two columns give the stack limit for each field find. The [shell press and charge jig](design/progression/CONTRACTS.md#workbench--fabricate) also make the third load.
+Ion sells the first two loads in each row at level 1. Capacities are for unmodified frames. The last two columns give the stack limit for each field find. The [shell press and charge jig](design/progression/CONTRACTS.md#facilities-and-trader-tools) also make the third load.
 
 | Frame (capacity) | Basic · pack / max | Standard · pack / max | Field or bench · max | Field only · max |
 |---|---|---|---|---|
@@ -143,7 +166,7 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 
 **Contracts.** Accept before deploying. Recover a marked item, finish searching a container, leave a requested supply or make a kill in the marked area. Extract and hand in at the issuing trader. An item you recovered and packed inside a bag counts. Leave supplies with the **Leave** button after searching. Death keeps the job active but costs the supplies.
 
-**Progression.** [Five trader levels](design/progression/CONTRACTS.md) unlock stock. Select a locked listing to follow its requirements. Three optional jobs add tools under **Workbench → Fabricate**. Only loose stash items count toward a recipe.
+**Progression.** [Five trader levels](design/progression/CONTRACTS.md) unlock stock. Select a locked listing to follow its requirements. Three optional jobs add instant recipes under **Facilities → Trader tools**. Use loose stash items for those five recipes. The [nine stations](design/progression/FACILITIES.md) can also use materials stored in the Dry room.
 
 **Exchange** is online only. Use the arrows to select a stack, armour copy or [fitted frame](captures/ui/fitted-exchange.webp). Hover over the row to check its parts and charge. **List kit** includes everything fitted to that copy. Set the price for the entire listing with **− / +**. **List empty** picks an empty backpack. A listing holds its contents until purchase or cancellation. The receiving stash must fit the whole lot. Completed sales affect trader prices. Disconnecting clears the online profile and its listings. Solo profiles save locally.
 
@@ -287,6 +310,45 @@ Extraction moves carried CR and the contents of your main cargo grid to the stas
 | Contracts | Black box | 3 × 2 | 5.00 | 1 | Clock drift · Dispatch Scales, upstairs · Blackpine Works · Ion · 250 CR |
 | Contracts | Relay coil | 2 × 1 | 1.40 | 1 | Both ends · Kerr’s Toolroom · Blackpine Works · Vale · 170 CR · Contract item |
 | Contracts | Salt idol | 1 × 2 | 0.60 | 1 | Carved before the flood |
+| Salvage | Wiring loom | 1 × 1 | 0.49 | 3 | Distribution wiring / Service table |
+| Salvage | Gasket set | 1 × 1 | 0.28 | 3 | Pressure joints / Cutting table |
+| Salvage | Sterile pack | 1 × 1 | 0.24 | 3 | Sterile dressing / Medical bench |
+| Salvage | Spindle bush | 1 × 1 | 0.41 | 3 | Precision bearing / Weapons bench |
+| Salvage | Pulse board | 1 × 1 | 0.39 | 2 | Power controller / Mod bench |
+| Salvage | Press panel | 2 × 1 | 1.14 | 1 | Reinforced plate / Armour press |
+| Salvage | Sailcloth | 2 × 1 | 0.64 | 1 | Pack panels, dressings and insulation |
+| Salvage | Brine cake | 1 × 1 | 0.29 | 4 | Electrolyte for sealed cells |
+| Salvage | Fixing strip | 1 × 1 | 0.32 | 4 | Fittings and electrical contacts |
+| Salvage | Filter paper | 1 × 1 | 0.070 | 5 | Sterile packs, filters and medicine |
+| Salvage | Marrow cell | 1 × 1 | 0.57 | 3 | 6 charge / Generator fuel |
+| Salvage | Kiln tile | 1 × 2 | 0.82 | 1 | Heat shields and armour backing |
+| Salvage | Optical blank | 1 × 1 | 0.21 | 3 | Scope and sight alignment |
+| Salvage | Pressed kelp | 1 × 1 | 0.51 | 3 | Galley ingredient |
+| Salvage | Ballistic braid | 1 × 1 | 0.41 | 2 | Load straps and heavy plate backing |
+| Salvage | Matched die | 2 × 1 | 1.28 | 1 | Frame tooling and armour dies |
+| Salvage | Delay crystal | 1 × 1 | 0.13 | 2 | Optics and generator controls |
+| Salvage | Dry rotor | 2 × 2 | 2.75 | 1 | High-output generator and press drive |
+| Salvage | Cold cathode | 2 × 1 | 0.38 | 1 | Sterile hood and night optics |
+| Salvage | Hardened slide | 3 × 1 | 2.80 | 1 | Tool carriage and lift assembly |
+| Salvage | Vacuum flask | 1 × 2 | 0.82 | 1 | Optical coating and sterile lines |
+| Salvage | Cable snips | 1 × 1 | 0.24 | 1 | Reusable tool / Facilities |
+| Salvage | Curved awl | 1 × 1 | 0.22 | 1 | Reusable tool / Facilities |
+| Salvage | Needle meter | 1 × 2 | 0.70 | 1 | Reusable tool / Facilities |
+| Salvage | Sail shears | 2 × 1 | 0.41 | 1 | Reusable tool / Facilities |
+| Salvage | Rivet setter | 1 × 2 | 1.10 | 1 | Reusable tool / Facilities |
+| Salvage | Dispensing scale | 2 × 1 | 0.52 | 1 | Reusable tool / Facilities |
+| Salvage | Locking forceps | 1 × 1 | 0.14 | 1 | Reusable tool / Facilities |
+| Salvage | Slide gauge | 1 × 1 | 0.26 | 1 | Reusable tool / Facilities |
+| Salvage | Frame mandrel | 2 × 1 | 1.30 | 1 | Reusable tool / Facilities |
+| Salvage | Lens spanner | 1 × 1 | 0.19 | 1 | Reusable tool / Facilities |
+| Salvage | Steel shuttle | 1 × 1 | 0.28 | 2 | Canvas feed and aramid seams |
+| Salvage | Bench vice | 2 × 1 | 2.20 | 1 | Permanent mounting for a bench |
+| Keys | Radio shop key | 1 × 1 | 0.045 | 1 | Highcross C02 / Pocket radios and clocks |
+| Keys | Photo lab key | 1 × 1 | 0.045 | 1 | Highcross E13 / Photo lab |
+| Keys | Payments key | 1 × 1 | 0.045 | 1 | Highcross C04 / Licence payments |
+| Keys | Rescue key | 1 × 1 | 0.045 | 1 | Blackpine G03 / Quarry rescue |
+| Keys | Test records key | 1 × 1 | 0.045 | 1 | Blackpine F05 / Test records |
+| Keys | Security key | 1 × 1 | 0.045 | 1 | Blackpine F04 / Plant security |
 
 For *Paper trail*, take the cassette from the clerk’s travel case at Public Records. A spare cassette from home cannot satisfy the job. See [every pickup and reward](design/progression/CONTRACTS.md).
 

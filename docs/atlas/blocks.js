@@ -55,7 +55,8 @@ Field.blocks=function(d,landmarks){
     const h=p.layer==='building'?p:homes[p.id]
     if(!h)return ''
     const count=h.doors.length,n=h.doors.filter(a=>a.gate>=0).length
-    const desc=h.access==='sealed'?'No entry':quantity(count,'entrance')+(n?' · '+n+' sliding':'')
+    const lock=d.markers.find(q=>q.layer==='lock'&&q.inside===h.id)
+    const desc=h.access==='sealed'?'No entry':quantity(count,'entrance')+(lock?' · Locked':n?' · '+n+' sliding':'')
     const floors=h.height?Number(h.height.toFixed(1))+' m tall':quantity(h.floors,'floor')
     const directory=h.rooms?.length>1?h.rooms.map((room,i)=>
       `<div class="floor-row"><b>${i?'L'+i:'G'}</b><span>${room}</span></div>`).join(''):''
@@ -65,7 +66,8 @@ Field.blocks=function(d,landmarks){
       return `<button type="button" class="ground-row ${kind}" data-${kind}="${index}" aria-label="${action} · ${name}">
         <b>${plot?'Plot':'Shared'}</b><span>${name}</span>${Field.icon('focus')}</button>`
     }
-    const site=ground('plot',h.parcel)+h.courts.map(i=>ground('court',i)).join('')
+    const access=lock?`<button type="button" class="ground-row" data-pin="${lock.id}"><b>${Field.icon('lock')}</b><span>${lock.keyName}</span>${Field.icon('next')}</button>`:''
+    const site=access+ground('plot',h.parcel)+h.courts.map(i=>ground('court',i)).join('')
     const paths=count?'<div class="door-paths">Paths to entrances</div>':''
     const levels=h.staircase?`<button class="steps" data-pin="${h.staircase}" title="Stairs and floor plans" aria-label="${floors} · Stairs and floor plans">${Field.icon('stair')}${floors}${Field.icon('next')}</button>`:`<span>${floors}</span>`
     return `<div class="structure" style="--wash:${h.colour}"><div><strong>${h.type}</strong><span>${desc}</span></div>

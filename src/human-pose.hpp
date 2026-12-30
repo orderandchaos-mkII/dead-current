@@ -213,8 +213,8 @@ struct HumanPose {
             swing=std::cos(phase01*2*pi)*limpWalk*(.86f-.58f*stress);
         }
         // A live swing drives the same joints in every uniform. Only a
-        // player carries an idle grip override. Captives must keep struggling.
-        const bool usingGrip=!held && (!a.faction || a.swing.frame);
+        // an armed human carries an idle grip override. Captives keep struggling.
+        const bool usingGrip=!held && (!a.faction || isFrame(a.weapon.frame) || a.swing.frame);
         if(usingGrip) {
             grip=a.swing.grip;
             melee=a.swing.pose();

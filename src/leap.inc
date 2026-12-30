@@ -48,7 +48,7 @@ bool leapClear(Vec from,Vec to,float feet0,float feet1,WorldState bits,Hull hull
     const float bottom=std::min(feet0,feet1),top=std::max(feet0,feet1)+hull.height;
     // A door which is open now can still close before touchdown.
     auto strikes=[&](const Block &b){return leg.touches(b) && leg.gap2(b)<hull.radius*hull.radius;};
-    for(const auto &d:world(bits).doors)if(strikes(d.shape()))return false;
+    for(const auto &d:world(bits).barriers())if(strikes(d.shape()))return false;
 #ifdef DC_FULL_DISTRICTS
     if(strikes(bits.shutter()))return false;
 #endif

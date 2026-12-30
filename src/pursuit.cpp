@@ -295,6 +295,7 @@ bool Game::fireGuard(int id,int n,float power) {
     // lockstep and a rival on the move waits longer for the follow-up.
     const bool pair=(b.shots&1) && roll()<(watch ? (scope?.29f:.72f):.84f);
     b.cd=pair ? .245f+roll()*.126f : watch ? .735f+roll()*.36f : .48f+roll()*.29f;
+    b.cd=std::max(b.cd,arm.cooldown());
     constexpr Zone zones[]{Zone::LeftLeg,Zone::Abdomen,Zone::Chest,Zone::RightArm,
                             Zone::RightLeg,Zone::LeftArm,Zone::Chest,Zone::Chest};
     const Zone aim=precise ? Zone::Head : hit ? zones[rng()%8] : Zone::Chest;

@@ -3,6 +3,29 @@ const {test,expect,base,serve,shot}=require('./serve-pages.cjs')
 const encounters=require('../../design/maps/archive/occupied.json')
 serve()
 const atlas=base+'atlas/index.html'
+test('a key search links the job, the other district and the two-door room',async({page})=>{
+  for(const [width,job,lead,room,name] of [[1390,'HL179','PKS1','HRK1','Radio shop key'],[379,'PL317','HKS4','PRK4','Rescue key']]){
+    await page.setViewportSize({width,height:814})
+    await page.goto(atlas+'#map?district='+job[0]+'&pin='+job)
+    const card=page.locator('#readout')
+    await expect(card).toContainText(name)
+    await card.locator('.contract-links a[href$="pin='+lead+'"]').click()
+    await expect(card.locator('h2')).toHaveText(name)
+    await expect(card).toContainText('At most one copy')
+    await expect(card.getByRole('link',{name:'Inspect '+name+' in 3D'})).toBeVisible()
+    await card.locator('.key-model img').evaluate(img=>img.decode())
+    await card.locator('.contract-links a[href$="pin='+room+'"]').click()
+    await expect(card).toContainText('Both doors stay open')
+    await expect(card.locator('.result[data-pin="'+job+'"]')).toBeVisible()
+    await card.locator('.go-detail').first().click()
+    await expect(card.locator('.structure')).toContainText('2 entrances · Locked')
+    await card.locator('.ground-row[data-pin="'+room+'"]').click()
+    await expect(card).toContainText('either reader')
+    await card.locator('.key-model').click()
+    await expect(page).toHaveURL(/#topology\?id=stash-(radiokey|rescuekey)/)
+    await expect(page.locator('.mesh-actions')).toBeVisible()
+  }
+})
 async function plateReady(page){
   // A same-page deep link may finish before the plan image paints.
   // Check a patch on the map itself before keeping the screenshot.

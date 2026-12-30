@@ -1,4 +1,6 @@
 #include "app.hpp"
+#include "facilities.hpp"
+#include "locks.hpp"
 #include "raid-clock.hpp"
 #include "item_art.hpp"
 #include "archive.hpp"
@@ -41,6 +43,7 @@ void App::walkTrial(){
     game.switchboard={};
     walkCar=walkView=walkPin=-1;indoors=false;
     game.bits.doors=0x3fff;
+    game.bits.unlatched=7;
     debt=0;
 }
 void App::leaveTrial(){
@@ -156,7 +159,7 @@ void App::show(Page n) {
         mapView.reset(game.bits.district);
     }
     if(page==RaidMap)mapView.dragging=false;
-    if((n==Briefing || n==Closet || n==Bench || n==StashSpace) && alive)return;
+    if((n==Briefing || n==Closet || n==Bench || n==StashSpace || n==Facilities) && alive)return;
     // The rack addresses sorting-table copies in place. Tidy only when
     // leaving the inventory and bench together so their keys stay stable.
     if ((page==Pack || page==Bench || page==StashSpace) && n!=Pack && n!=Bench && n!=StashSpace && !alive && tableOpen && !closeTable()) {
@@ -191,11 +194,16 @@ void App::show(Page n) {
     if (n == Bench) {
         work={};
         benchSlot=-1;
-        fabricating=false;
         benchLarge=false;
         inspection={};
     }
     if(n==StashSpace)confirmShelf=-1;
+    if(n==Facilities && page!=Facilities) {
+        plant={};
+        chooseStation(facility::Service);
+        for(const auto &job:user().facilities.batches)
+            if(job.ready(facility::now())){plant.tab=PlantView::Jobs;break;}
+    }
     if(n==Debrief)showHunts=false;
     if (n == Triage) focusZone = Zone::Auto;
     page = n;
@@ -250,7 +258,8 @@ bool App::dispatch(Command c) {
             m.play(m.sampleFor(fit),{0,1,3500,0},.24f);
             audio.unlock();
         }
-        if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept || c.op==Op::Fabricate || c.op==Op::ExpandStash)
+        if (c.op == Op::Buy || c.op == Op::Sell || c.op == Op::Deliver || c.op == Op::Accept || c.op==Op::Fabricate ||
+            c.op==Op::ExpandStash || (c.op>=Op::StartBatch && c.op<=Op::WithdrawParts))
             chime(true);
         if (c.op==Op::Accept) {
             Item note=enclosure[c.k];
@@ -269,6 +278,11 @@ bool App::dispatch(Command c) {
 #ifdef DC_FULL_DISTRICTS
         if (c.op==Op::ExpandStash) notify("Stash expanded to "+to_string(user().stash.capacity())+" cells");
         if (c.op==Op::Fabricate) notify(string(items[recipes[c.k].output].name)+" added to stash");
+        if (c.op==Op::StartBatch) notify(string(facility::plans[c.k].name())+" started");
+        if (c.op==Op::CollectBatch) notify(string(facility::plans[c.k].name())+(facility::plans[c.k].build()?" installed":" added to stash"));
+        if (c.op==Op::Refuel)notify("Marrow cell connected. +6 charge");
+        if (c.op==Op::StoreParts)notify("Parts moved to the dry room");
+        if (c.op==Op::WithdrawParts)notify(string(items[c.k].name)+" moved to stash");
 #endif
         if (c.op == Op::Buy) notify(string(items[c.k].name) + (isAmmo(c.k) ? " "+to_string(stockLot(c.k))+(packAmmo(c.k)?" E":" shells") : "") + " sent to stash");
         save();
@@ -302,6 +316,8 @@ Command App::nearby() const {
 #ifdef DC_FULL_DISTRICTS
     if(const auto *link=trial::link(pos,game.bits.district))
         return {Op::Landing,int(link-trial::layout(game.bits.district).links.data()),game.round};
+    for(int i=WorldState::gates;i<int(world(game.bits).barriers().size());++i)
+        if(locks::inReach(game,id,i))return {Op::UnlockRoom,i,game.round};
 #endif
     for (int i = 0; i < int(doors.size()); i++) {
         float n = dist(pos, doors[i]);
@@ -373,8 +389,8 @@ void App::event(const SDL_Event &e) {
         mapEvent(e);
         return;
     }
-    if (page==Bench && !fabricating && benchKey(e))return;
-    if (page == Bench && !fabricating && !work.rack) {
+    if (page==Bench && benchKey(e))return;
+    if (page == Bench && !work.rack) {
         const auto area=benchViewport();
         if(e.type==SDL_EVENT_MOUSE_WHEEL && area.hit(mx,my)) {
             inspection.magnify(e.wheel.y,(mx-area.x)/area.w-.5f,(my-area.y)/area.h-.5f);
@@ -394,7 +410,7 @@ void App::event(const SDL_Event &e) {
             return;
         }
     }
-    if (page == Bench && !fabricating && !work.rack && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
+    if (page == Bench && !work.rack && (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP)) {
         int turn = (e.key.scancode == SDL_SCANCODE_D || e.key.scancode == SDL_SCANCODE_RIGHT)
                   -(e.key.scancode == SDL_SCANCODE_A || e.key.scancode == SDL_SCANCODE_LEFT);
         int tilt = (e.key.scancode == SDL_SCANCODE_S || e.key.scancode == SDL_SCANCODE_DOWN)
@@ -489,7 +505,7 @@ void App::event(const SDL_Event &e) {
         if (page == Raid && ads)
             zoom(float(n));
         else if (page==Market && mx<ui.w*.5f) marketScroll=std::max(0,marketScroll-n);
-        else if (page == Market || page == Bench || page == Pack || page == Shop)
+        else if (page == Market || page == Bench || page == Pack || page == Shop || page == Facilities)
             scroll = std::max(0, scroll - n);
     }
     if (e.type == SDL_EVENT_KEY_UP && e.key.scancode == SDL_SCANCODE_V)
@@ -526,6 +542,11 @@ void App::event(const SDL_Event &e) {
     }
     if(page==StashSpace) {
         if(c==SDL_SCANCODE_ESCAPE || c==SDL_SCANCODE_TAB)show(Pack);
+        return;
+    }
+    if(page==Facilities && facilityKey(c))return;
+    if(!alive && page==Base && (c==SDL_SCANCODE_B || c==SDL_SCANCODE_F)) {
+        show(c==SDL_SCANCODE_B?Bench:Facilities);
         return;
     }
     if (page==Debrief) {
@@ -753,7 +774,7 @@ void App::update(float dt, int observer) {
     if(!watchHold)showExits=false;
     const RaidClock previousTime(game.time);
     const int previousFound=alive?pack().found:0;
-    if(page==Bench && !fabricating && focused) {
+    if(page==Bench && focused) {
         inspection.turn(benchSpin*dt*2.35f,benchTilt*dt*1.75f);
         inspection.advance(dt);
     }
@@ -1205,6 +1226,17 @@ void App::hud() {
     else if (n.op == Op::Call) prompt="F    Call "+string(world(game.bits).exits[n.k].name);
     else if (n.op == Op::Door)
         prompt = open(game.bits, n.k) ? "F    Close door" : "F    Open door";
+#ifdef DC_FULL_DISTRICTS
+    else if(n.op==Op::UnlockRoom) {
+        const auto &r=*locks::forDoor(game.bits,n.k);
+        const bool ready=locks::carrying(game,id,r.key);
+        ui.rect(c-154,431,308,53,ink,.94f);
+        ui.rect(c-154,431,3,53,ready?mint:orange);
+        ui.icon(r.key,c-145,436,43,42);
+        ui.text(c-92,439,string(ready?"F    Unlock  /  ":"Locked  /  ")+items[r.key].name,16,ready?mint:orange);
+        ui.text(c-92,460,string(r.address)+"   "+r.title,13,gray);
+    }
+#endif
     else if (n.op==Op::Pickup) {
         ui.rect(c-146,431,292,53,ink,.93f);
         ui.rect(c-146,431,3,53,itemColour(n.target));
@@ -1268,6 +1300,7 @@ void App::draw() {
     } else if(page==RaidMap) raidMap();
     else if(page==Debrief) debrief();
     else if(page==StashSpace)stashSpace();
+    else if(page==Facilities)facilityPage();
     else if(page==Closet)dressing();
     else if (page == Pack)
         inventory();

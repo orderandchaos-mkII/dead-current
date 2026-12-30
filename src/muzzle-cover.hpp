@@ -53,7 +53,7 @@ struct MuzzleCover {
             p[3]=x+w;p[4]=top;p[5]=z+d;
             return false; // gateContact must also visit the second moving leaf
         };
-        const auto &doors=world(bits).doors;
+        const auto &doors=world(bits).barriers();
         for(int i=0;i<int(doors.size());++i)gateContact(bits,i,doors[i],visit);
 #ifdef DC_FULL_DISTRICTS
         if(bits.liftTravel<44)visit(bits.shutter());

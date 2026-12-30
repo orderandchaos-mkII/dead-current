@@ -116,7 +116,11 @@ void stock() {
             CHECK(g.loot.size()==sites.size()+1 && drop.validLayout());
             Item fuel=KiteSpark;
             for (Item frame:frames) if (drop[frame]) fuel=ammoFor(frame);
-            CHECK(drop[fuel]>0);
+            const auto &packs=g.loot.back().packs;
+            int supplyLeft=drop[fuel];
+            for(const auto &[id,grid]:packs.nodes)
+                for(int cell:grid.cells)if(cell==fuel)++supplyLeft;
+            CHECK(supplyLeft>0);
         }
         for(int n:supply) CHECK(n>=60);
     }

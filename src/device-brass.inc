@@ -285,9 +285,9 @@ void Renderer::weaponEffects(const Game &g,float dt,int id) {
             h.local=e.who==id;
         }
     }
-    for(int i=0;i<clients;++i) {
+    for(int i=0;i<actors;++i) {
         const auto &a=g.a[i];
-        if(i!=id && a.hp>0 && !a.faction && isFrame(a.weapon.frame) && a.swing.grip!=Grip::Fists)
+        if(i!=id && a.hp>0 && a.faction!=2 && isFrame(a.weapon.frame) && a.swing.grip!=Grip::Fists)
             handling[i]=handling[i].carriedBy(a);
     }
 }

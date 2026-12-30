@@ -28,8 +28,19 @@ enum Item : uint8_t {
     ChoirLarynx, OperatorCord, ListenerHorn, HartAntler, PorterTendon,
     BellClapper, MothWing, TollThumb, NegativeLens, KilnRib,
     RaspHock, VeninFang, HaloFilament, CankerBladder, ChoirReed, OperatorNode, ListenerDrum,
-    HartHeart, PorterDisc, BellYoke, MothAntenna, TollGland, NegativePetal, KilnLung, Count, None = 255
+    HartHeart, PorterDisc, BellYoke, MothAntenna, TollGland, NegativePetal, KilnLung,
+    MatLoom, MatSeal, MatSterile, MatBush, MatDriver, MatPanel, MatCloth,
+    MatBrine, MatPlate, MatFilter, MatMarrow, MatTile, MatBlank, MatKelp,
+    MatBraid, MatDie, MatQuartz, MatRotor, MatLamp, MatSlide, MatFlask,
+    MatSnips, MatAwl, MatMeter, MatShears, MatRivet, MatScale, MatForceps,
+    MatGauge, MatSpigot, MatOpticKey, MatShuttle, MatVice, RadioKey, LabKey,
+    PayKey, RescueKey, TestKey, GuardKey,
+    Count, None = 255
 };
+constexpr bool component(int k) { return k>=MatLoom && k<=MatVice; }
+constexpr bool reusableTool(int k) { return k>=MatSnips && k<=MatOpticKey; }
+constexpr bool roomKey(int k) { return k>=RadioKey && k<=GuardKey; }
+constexpr bool questKey(int k) { return roomKey(k) && k!=PayKey && k!=GuardKey; }
 enum Wear : int { Holster, Sling, Back, Head, Body, Rig, Backpack, WearCount };
 // Only the two relics resolve at extraction. CR stays in physical stacks.
 constexpr bool raidOnly(int k) { return k==RedReel || k==DiverBell; }
@@ -178,6 +189,10 @@ constexpr int maxStack(int k) {
     case ChoirReed: case MothAntenna: case TollGland: case NegativePetal:
     case NerveWhorl: return 2;
     case Credits: return 500;
+    case MatDriver: case MatBraid: case MatQuartz: case MatShuttle: return 2;
+    case MatLoom: case MatSeal: case MatSterile: case MatBush: case MatMarrow: case MatBlank: case MatKelp: return 3;
+    case MatBrine: case MatPlate: return 4;
+    case MatFilter: return 5;
     default: return 1;
     }
 }
@@ -392,7 +407,46 @@ inline constexpr Definition items[] = {
     {"Moth antenna", .07f, 362, -1, "Transformer Moth / leans towards light"},
     {"Toll gland", .19f, 345, -1, "Toll Collector / a green lantern organ"},
     {"Negative petal", .09f, 397, -1, "The Negative / speckled with old exposures"},
-    {"Kiln lung", .74f, 420, -1, "Kiln Ox / bellows lined with cinders"}
+    {"Kiln lung", .74f, 420, -1, "Kiln Ox / bellows lined with cinders"},
+    {"Wiring loom", 0.49f, 38, -1, "Distribution wiring / Service table"},
+    {"Gasket set", 0.28f, 30, -1, "Pressure joints / Cutting table"},
+    {"Sterile pack", 0.24f, 33, -1, "Sterile dressing / Medical bench"},
+    {"Spindle bush", 0.41f, 36, -1, "Precision bearing / Weapons bench"},
+    {"Pulse board", 0.39f, 61, -1, "Power controller / Mod bench"},
+    {"Press panel", 1.14f, 67, -1, "Reinforced plate / Armour press"},
+    {"Sailcloth", 0.64f, 24, -1, "Pack panels, dressings and insulation"},
+    {"Brine cake", 0.29f, 19, -1, "Electrolyte for sealed cells"},
+    {"Fixing strip", 0.32f, 14, -1, "Fittings and electrical contacts"},
+    {"Filter paper", 0.07f, 16, -1, "Sterile packs, filters and medicine"},
+    {"Marrow cell", 0.57f, 0, -1, "6 charge / Generator fuel"},
+    {"Kiln tile", 0.82f, 58, -1, "Heat shields and armour backing"},
+    {"Optical blank", 0.21f, 52, -1, "Scope and sight alignment"},
+    {"Pressed kelp", 0.51f, 26, -1, "Galley ingredient"},
+    {"Ballistic braid", 0.41f, 177, -1, "Load straps and heavy plate backing"},
+    {"Matched die", 1.28f, 186, -1, "Frame tooling and armour dies"},
+    {"Delay crystal", 0.13f, 206, -1, "Optics and generator controls"},
+    {"Dry rotor", 2.75f, 214, -1, "High-output generator and press drive"},
+    {"Cold cathode", 0.38f, 178, -1, "Sterile hood and night optics"},
+    {"Hardened slide", 2.8f, 184, -1, "Tool carriage and lift assembly"},
+    {"Vacuum flask", 0.82f, 169, -1, "Optical coating and sterile lines"},
+    {"Cable snips", 0.24f, 52, -1, "Reusable tool / Facilities"},
+    {"Curved awl", 0.22f, 37, -1, "Reusable tool / Facilities"},
+    {"Needle meter", 0.7f, 96, -1, "Reusable tool / Facilities"},
+    {"Sail shears", 0.41f, 48, -1, "Reusable tool / Facilities"},
+    {"Rivet setter", 1.1f, 79, -1, "Reusable tool / Facilities"},
+    {"Dispensing scale", 0.52f, 84, -1, "Reusable tool / Facilities"},
+    {"Locking forceps", 0.14f, 39, -1, "Reusable tool / Facilities"},
+    {"Slide gauge", 0.26f, 44, -1, "Reusable tool / Facilities"},
+    {"Frame mandrel", 1.3f, 99, -1, "Reusable tool / Facilities"},
+    {"Lens spanner", 0.19f, 81, -1, "Reusable tool / Facilities"},
+    {"Steel shuttle", 0.28f, 44, -1, "Canvas feed and aramid seams"},
+    {"Bench vice", 2.2f, 68, -1, "Permanent mounting for a bench"},
+    {"Radio shop key", 0.045f, 0, -1, "Highcross C02 / Pocket radios and clocks"},
+    {"Photo lab key", 0.045f, 0, -1, "Highcross E13 / Photo lab"},
+    {"Payments key", 0.045f, 140, -1, "Highcross C04 / Licence payments"},
+    {"Rescue key", 0.045f, 0, -1, "Blackpine G03 / Quarry rescue"},
+    {"Test records key", 0.045f, 0, -1, "Blackpine F05 / Test records"},
+    {"Security key", 0.045f, 140, -1, "Blackpine F04 / Plant security"}
 };
 static_assert(sizeof(items) / sizeof(items[0]) == Count);
 // Swappable rails and threaded muzzle accessories can be serviced in the
@@ -417,6 +471,11 @@ struct Size {
 constexpr Size footprint(Item k, bool rotate = false) {
     Size s{1, 1};
     switch (k) {
+    case MatPanel: case MatCloth: case MatDie: case MatLamp: case MatShears:
+    case MatScale: case MatSpigot: case MatVice: s={2,1};break;
+    case MatTile: case MatFlask: case MatMeter: case MatRivet: s={1,2};break;
+    case MatSlide: s={3,1};break;
+    case MatRotor: s={2,2};break;
     case DuskCoil: case RedlineCoil:
     case Trauma: case Cable: case Coil: case Reservoir: case Oracle: case Kite: case Morrow: case Satchel:
     case Drum: case Horizon: case Cradle: case Strut: case Stub: case SpineMag: case WellMag:
@@ -865,6 +924,15 @@ struct PurchaseRates {
     constexpr int at(int buyer) const { return buyer==0?mara:buyer==1?vale:buyer==2?ion:0; }
 };
 constexpr PurchaseRates purchaseRates(int k) {
+    if(component(k)) {
+        if(k==MatMarrow)return {};
+        if(k==MatSterile || k==MatFilter || k==MatKelp || k==MatBrine || k==MatForceps || k==MatScale || k==MatFlask)
+            return {55,20,25};
+        if(k==MatMeter || k==MatBlank || k==MatLamp || k==MatQuartz || k==MatLoom || k==MatDriver || k==MatOpticKey)
+            return {18,26,55};
+        return {17,55,32};
+    }
+    if(roomKey(k))return questKey(k)?PurchaseRates{}:PurchaseRates{29,41,53};
     switch(k) {
     case Water: case Ration: return {55,42,18};
     case Patch: case Bandage: case Trauma: case Antiserum: return {64,26,12};
@@ -949,7 +1017,9 @@ struct Tolerance {
     bool operator==(Tolerance t) const {return doses==t.doses && trace==t.trace;}
 };
 static_assert(sizeof(Tolerance)==2);
+#include "facility-state.hpp"
 struct Profile : ProfileData {
+    facility::State facilities{};
     BuildBook builds{};
     HuntRecord horrorKills{};
     Tolerance tolerance{};
@@ -979,7 +1049,7 @@ bool writeProfile(std::ostream &out, const Profile &profile);
 bool readProfile(std::istream &in, Profile &profile);
 enum class Problem : uint8_t {
     Generic, NeedPack, NoRoom, Overweight, TooSmall, WrongSlot, Incompatible, Missing,
-    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Locked, Workbench, ActiveDose, Count
+    NeedReady, AlreadyFull, NoMount, NoLight, NoVision, NoArm, Busy, Limit, OutOfReach, NoCredit, Disabled, Cycle, Loaded, NoAmmo, FullStack, UseReload, SocketFull, Searching, Winded, QuoteChanged, SellerFull, Locked, Workbench, ActiveDose, NeedKey, BringKey, Count
 };
 const char *explain(Problem error);
 } // namespace dc

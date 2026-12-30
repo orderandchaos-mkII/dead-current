@@ -2,9 +2,62 @@
 #include "render.hpp"
 
 namespace dc {
+// Welded steel leaves, a fixed reader and a stencilled security band.
+// Build in doorway space. Both collision and art use the exported normal.
+inline void secureLeaves(Renderer &r,WorldState bits,int i,Vec camera) {
+    const auto &door=world(bits).barriers()[i];
+    const float distance=dist(camera,door);
+    if(distance>95.f)return;
+    const Vec n=door.normal,t{n.z,-n.x};
+    const float ground=elevation(door,bits),half=door.width*.5f,gap=bits.aperture(i);
+    const Color signal=open(bits,i)?mint:pink;
+    const Color paints[]={{.138f,.278f,.308f},{.295f,.237f,.317f},{.247f,.298f,.255f}};
+    const Color panel=paints[WorldState::circuit(i)];
+    size_t first=r.data.size();
+    auto place=[&](float travel) {
+        for(;first<r.data.size();++first){
+            auto &v=r.data[first];
+            const Vec point=door+t*v.p.x+n*v.p.z,axis=t*v.n.x+n*v.n.z;
+            v.p={point.x,v.p.y+ground,point.z};
+            v.n={axis.x,v.n.y,axis.z};
+            if(travel!=0)v.slide({travel*t.x,0,travel*t.z});
+        }
+    };
+    if(distance<32.f) {
+        // Keep the status lamp visible on an open room so a second
+        // player can tell that another crew has already passed through.
+        const float x=half+.18f;
+        r.box(x,1.04f,.238f,.211f,.361f,.156f,ink);
+        r.box(x,1.07f,.321f,.184f,.312f,.04f,steel,13);
+        r.box(x,1.28f,.345f,.136f,.054f,.017f,signal,1);
+        r.box(x,1.144f,.35f,.117f,.054f,.037f,ink);
+        for(float side:{-1.f,1.f})r.box(side*(half+.042f),0,0,.09f,2.89f,.399f,ink);
+        place(0);
+    }
+    if(gap>=1.f)return;
+    for(float side:{-1.f,1.f}) {
+        const float x=half*.5f*side;
+        r.box(x,0,0,half,2.9f,.214f,ink);
+        r.box(x,.08f,0,half-.065f,2.71f,.226f,panel,13);
+        r.box(x,.14f,0,half-.05f,.23f,.241f,steel,13);
+        r.box(x,1.84f,0,half-.06f,.25f,.238f,ink);
+        r.box(x,1.882f,0,half-.089f,.144f,.242f,Color{.829f,.627f,.283f},13);
+        if(distance<29.f) {
+            for(int j=0;j<4;++j)
+                r.beam({side*(.08f+half*.215f*j),1.874f,.126f},
+                       {side*(.16f+half*.215f*j),2.033f,.126f},.032f,ink);
+            for(float u:{.47f,.79f,1.12f,1.45f,2.29f,2.58f})
+                r.box(x,u,0,half-.097f,.047f,.245f,steel,13);
+            r.box(side*.124f,.967f,0,.174f,.653f,.264f,ink);
+            r.box(side*.124f,1.074f,0,.041f,.31f,.28f,signal,1);
+        }
+        place(side*half*gap);
+    }
+}
 // The travel value lives in the authority snapshot. All leaves move inside
 // the 40 cm shell, so the jamb hides the retracting parts of the assembly.
 inline void gateLeaves(Renderer &r,WorldState bits,int i,Vec camera) {
+    if(i>=WorldState::gates)return secureLeaves(r,bits,i,camera);
     const auto &district=world(bits);
     const auto &door=district.doors[i];
     const float gap=bits.aperture(i);

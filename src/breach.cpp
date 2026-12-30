@@ -117,7 +117,7 @@ void BreachSurface::fit(Vec origin,WorldState bits) {
     }
     centre=origin;
     const float maxRadius=(side/2-1)/float(scale)-dist(anchor,origin);
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     // Clip each ray at the first large step or scenery boundary. Reserve
     // space along that edge for ribbons, projecting stones and shadow ink.
     const auto start=cell(origin);

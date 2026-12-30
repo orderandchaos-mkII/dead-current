@@ -91,7 +91,7 @@ bool support(Vec at,float previous,WorldState state,float &next,float radius) {
     }
     if (next-ground<1.88f) {
         if (state.liftTravel<44 && state.shutter().y<1.88f && inside(at,state.shutter(),radius)) return false;
-        const auto &doors=world(state).doors;
+        const auto &doors=world(state).barriers();
         for(int i=0;i<int(doors.size());++i)
             if(gateContact(state,i,doors[i],[&](const Block &b){return inside(at,b,radius);})) return false;
     }

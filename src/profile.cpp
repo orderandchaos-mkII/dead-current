@@ -92,6 +92,21 @@ template<class T,class F> bool huntFields(T &p,F bytes) {
             if(!savedCount((*grid)[k],bytes) || !bytes(grid->places[k]))return false;
     return true;
 }
+// FS01 extends DC17 without changing legacy cell offsets. HT01 already
+// carries both ninth-bit maps when there are Hollow records in the save.
+bool hasFacilities(const Profile &p) {
+    if(!p.facilities.fresh())return true;
+    for(int k=MatLoom;k<=GuardKey;++k)if(p.stash[k] || p.table[k])return true;
+    return false;
+}
+template<class T,class F> bool facilityFields(T &p,F bytes) {
+    if(!bytes(p.facilities))return false;
+    if(!hasHunts(p) && (!bytes(p.stash.upper) || !bytes(p.table.upper)))return false;
+    for(auto *grid:{&p.stash,&p.table})
+        for(int k=MatLoom;k<=GuardKey;++k)
+            if(!savedCount((*grid)[k],bytes) || !bytes(grid->places[k]))return false;
+    return true;
+}
 uint32_t checksum(const std::string &bytes) {
     uint32_t h=2166136261u;
     for (unsigned char c:bytes) h=(h^c)*16777619u;
@@ -165,6 +180,13 @@ bool writeProfile(std::ostream &out,const Profile &profile) {
             return true;
         });
     }
+    if(hasFacilities(profile)) {
+        data.append("FS01",4);
+        facilityFields(profile,[&](const auto &field) {
+            data.append(reinterpret_cast<const char *>(&field),sizeof(field));
+            return true;
+        });
+    }
     // An interrupted sorting session is recoverable, including a table
     // which cannot yet be emptied because the stash has filled up.
     if (profile.table.slots()) {
@@ -193,6 +215,7 @@ bool readProfile(std::istream &in,Profile &profile) {
     data.resize(data.size()-sizeof(sum));
     if (sum!=checksum(data)) return false;
     Profile next;
+    next.stash={}; // New starter supplies must never appear in an older save.
     size_t pos=sizeof(format)-1;
     if (!fields(next,[&](auto &field) {
         if (sizeof(field)>data.size()-pos) return false;
@@ -302,6 +325,15 @@ bool readProfile(std::istream &in,Profile &profile) {
             pos+=sizeof(field);
             return true;
         }) || !hasHunts(next))return false;
+    }
+    if(data.compare(pos,4,"FS01")==0) {
+        pos+=4;
+        if(!facilityFields(next,[&](auto &field) {
+            if(sizeof(field)>data.size()-pos)return false;
+            std::memcpy(&field,bytes+pos,sizeof(field));
+            pos+=sizeof(field);
+            return true;
+        }) || !hasFacilities(next))return false;
     }
     indexCredits(next.stash);
     if(pos==data.size() && next.table.slots())return false;

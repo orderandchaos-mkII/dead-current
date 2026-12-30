@@ -93,7 +93,8 @@ void subway() {
 // Sweep from outside the sill onto the floor with the shutter raised.
 // Width alone misses the lintel, door return and furniture on the inside.
 void clearance(std::ostream *out) {
-    const WorldState open{0x3fff,area,1991};
+    WorldState open{0x3fff,area,1991};
+    open.unlatched=7;
     int count=0,small=0,large=0;
     for(const auto &d:trial::layout(area).thresholds) {
         const Vec a=d.at+d.out*1.36f,b=d.at-d.out*1.36f;

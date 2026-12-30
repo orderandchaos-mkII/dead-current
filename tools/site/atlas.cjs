@@ -12,6 +12,18 @@ const {build}=require('./plates.cjs')
 const {furnished}=require('../districts/stair-plans.cjs')
 const {keys,districts}=require('./districts.cjs')
 const Watch=require('./watch.cjs')
+const keyArt=new Map(require('../../art/icons/catalogue.json').filter(it=>it.group==='KEYS')
+  .map(it=>[it.name,it.key.toLowerCase()]))
+const keyOf=id=>keys.find(key=>districts[key].id===Number(id))
+const secure=execFileSync(path.join(build,'district-watch'),['--locks'],{cwd:build,encoding:'utf8'}).trim()
+  .split('\n').map(line=>{
+    const [id,keyName,to,address,site,from,area,x,z,radius,job]=line.split('\t')
+    const destination=keyOf(to),source=keyOf(from)
+    assert(destination&&source&&keyName&&area&&address)
+    return {keyName,area,address,site:Number(site),source,destination,search:source+'KS'+id,
+      lock:destination+'RK'+id,quest:Number(job)>=0,x:Number(x),z:Number(z),radius:Number(radius)}
+  })
+assert.equal(secure.length,6)
 const dst=path.resolve(__dirname,'../../docs/atlas')
 const rounded=(k,v)=>typeof v==='number'?Math.round(v*10000)/10000:v
 const write=(stem,name,data,dir=dst)=>{
@@ -304,6 +316,26 @@ function plate(key){
       pin.stair=stair.id
       pin.room=title
     }
+  }
+  for(const cell of secure){
+    const {keyName,area,address,site,source,destination,search,lock,quest,x,z,radius}=cell
+    const keyIcon=keyArt.get(keyName)
+    assert(keyIcon&&meshes.has('stash-'+keyIcon),keyName)
+    if(key===destination){
+      const owner=rooms.get(site),house=footprints.find(h=>h.id===owner?.inside)
+      assert.equal(house?.address,address)
+      assert.equal(house.doors.length,2)
+      const [dx,dz]=house.doors[0]
+      const cache=key+'L'+id3(site)
+      put(lock,owner.building,'lock',dx,dz,undefined,{...owner,keyName,keyIcon,area,search,cache,quest})
+      if(quest){
+        const job=markers.find(m=>m.id===cache)
+        assert.equal(job.layer,'job')
+        Object.assign(job,{lock,keyName,keyIcon,area,search})
+      }
+      for(const p of markers)if(p.inside===owner.inside&&p.layer!=='lock'&&p.layer!=='job')p.lock=lock
+    }
+    if(key===source)put(search,keyName,'keys',x,z,undefined,{keyIcon,area,lock,radius,quest,destination:districts[destination].name+' '+address})
   }
   for(const [i,[x,z,yaw,model,scale]] of d.props.entries()){
     const mesh='district-props-'+model,id=key+'D'+id3(i)

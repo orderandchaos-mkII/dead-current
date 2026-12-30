@@ -470,6 +470,11 @@ void trading(Item k) {
     const auto snapshot = save(seller);
     CHECK(!g.command(0, {Op::List, k, ask, last, {}, 0, uint8_t(cap)}));
     CHECK(save(seller) == snapshot && g.orders.empty());
+    if(k==MatMarrow) {
+        CHECK(!items[k].value && !g.command(0, {Op::List, k, ask, last}));
+        CHECK(!g.command(0,{Op::Sell,k}) && save(seller)==snapshot && g.orders.empty());
+        return;
+    }
     CHECK(g.command(0, {Op::List, k, ask, last}));
     CHECK(g.orders.size() == 1 && g.orders.front().quantity == cap - 1);
     CHECK(!seller.stash.unitsAt(seller.stash.capacity() - 1) && seller.stash.unitsAt(0) == cap);
@@ -518,6 +523,10 @@ void mixedTransfers() {
     Game g;
     empty(g, Hauler);
     auto &u = g.user[0];
+    // Three stacks of every resource now require the extended stash.
+    u.done=jobMask;
+    u.shelves=paidShelves;
+    u.syncStash();
     u.gear.worn[Rig - Head] = Webbing;
     CHECK(u.stash.add(Satchel, 3) && u.stash.add(Survey));
     for (int k = 0; k < Count; ++k)

@@ -43,7 +43,7 @@ void Game::emit(Sound kind, int id, Vec pos, float volume, float mass, bool hit,
                 event.muzzle=kit.parts[2];
             }
             int index=frameIndex(frame);
-            event.tone=actor.faction==1 ? 3 : index>=0 ? index+(index>=3) : id>=firstScav ? 2 : 0;
+            event.tone=index>=0 ? index+(index>=3) : actor.faction==1 ? 3 : id>=firstScav ? 2 : 0;
         }
         if (actor.faction==2 && (kind==Sound::Scrape || kind==Sound::DoorBatter || tell || presence))
             warnPatrol(id,pos,kind,volume);

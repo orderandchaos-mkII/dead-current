@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "locks.hpp"
 
 namespace dc {
 const char *explain(Problem error) {
@@ -14,7 +15,8 @@ const char *explain(Problem error) {
         "No matching ammo / unpack a stack", "Stack already full", "Use R to reload in a raid",
         "Socket occupied / remove the fitted mod first", "Still searching / only uncovered items can be taken", "Too winded",
         "Offer changed / ask the trader again", "Seller has no room for the payment", "Complete the required contract first",
-        "Requires the safehouse workbench", "Effect already active / part kept"
+        "Requires the safehouse workbench", "Effect already active / part kept",
+        "Bring the matching room key", "Deploy with this key for contract credit"
     };
     static_assert(sizeof(messages) / sizeof(messages[0]) == size_t(Problem::Count));
     return messages[error < Problem::Count ? size_t(error) : 0];
@@ -299,6 +301,9 @@ Profile::Profile() {
     }();
     stash=spares;
     syncStash();
+#ifdef DC_FULL_DISTRICTS
+    stash.add(MatCloth); // The first manual dressing needs no raid or power.
+#endif
 }
 // Count real units in every safehouse grid, including nested bags. A part
 // can be traded or found on an unrelated corpse without changing any kills.
@@ -313,7 +318,7 @@ int Profile::specimenStock(Item part) const {
 }
 
 bool Profile::valid() const {
-    if(!wardrobe.valid() || !tolerance.valid() || shelves>paidShelves || stash.rowLimit!=stashRows(done,shelves) ||
+    if(!wardrobe.valid() || !tolerance.valid() || !facilities.valid(done) || shelves>paidShelves || stash.rowLimit!=stashRows(done,shelves) ||
        table.rowLimit!=storeRows)return false;
     for(const auto &build:builds)if(!build.valid())return false;
     if(gear.hiddenKg || gear.unsearched[0] || gear.unsearched[1])return false;
@@ -355,6 +360,7 @@ bool Game::reachable(int id, int index) const {
     if (id<0 || id>=actors || index<0 || index>=int(loot.size()) || bags.claimed(index)) return false;
     const Vec pos=a[id].pos;
     const auto &sites=world(bits).sites;
+    if(index<int(sites.size()) && locks::restricted(sites[index],bits))return false;
     if (index<int(sites.size()) && sites[index].level) {
         const auto &s=sites[index];
         // Each upstairs find belongs to its floor. A ground-level search cannot
@@ -499,7 +505,8 @@ bool Game::transfer(int id, Command c, bool preview) {
         if (!raid || preview || !externalSlot(from.place) || externalSlot(to.place)) return;
         for(int j=0;j<jobCount;j++){
             const auto &job=jobs[j];
-            if(job.objective==Objective::Recover && job.district==bits.district && job.site==b.opened && job.item==k)
+            if(job.objective==Objective::Recover && job.district==bits.district && job.site==b.opened &&
+               job.item==k && locks::eligible(b,j))
                 b.found|=user[id].accepted & (1<<j);
         }
     };

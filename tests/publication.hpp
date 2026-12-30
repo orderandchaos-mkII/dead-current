@@ -12,6 +12,8 @@
 #include "stow-stills.hpp"
 #include "supply-stills.hpp"
 #include "visitor-stills.hpp"
+#include "facility-stills.hpp"
+#include "item_sheet.hpp"
 
 namespace dc {
 // Start each group on a clean profile. Run the same renderer, UI and item
@@ -52,10 +54,11 @@ inline void publicationMenus(App &app,const string &folder) {
         if(!app.user().stash.add(part))
             throw std::runtime_error("Cannot stock the workbench study");
     shot(Bench,"bench");
-    app.fabricating=true;
+    shot(Facilities,"facilities");
+    screenStill(app,folder+"facilities-compact",1080);
+    app.plant.tab=App::PlantView::Tools;
     screenStill(app,folder+"fabricate");
     screenStill(app,folder+"fabricate-compact",1080);
-    app.fabricating=false;
     app.mx=530;app.my=329;
     shot(Bench,"bench-preview");
     app.mx=app.my=0;
@@ -247,6 +250,8 @@ inline void publicationRaid(App &app,const string &folder) {
 inline void publication(App &app,const string &folder,const string &group) {
     ultraStill(app.v,false);
     if(group=="menus")return publicationMenus(app,folder);
+    if(group=="facilities")return facilityStills(app,folder);
+    if(group=="items")return itemSheet(app.ui,folder);
     if(group=="maps")return mapStills(app,folder);
     if(group=="raid")return publicationRaid(app,folder);
     if(group=="falls")return fallStills(app,folder,false,true);

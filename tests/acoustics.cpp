@@ -21,7 +21,8 @@ Paths reciprocal(Vec a,Vec b,WorldState bits) {
     return f;
 }
 void districtPortals(int district) {
-    const WorldState closed{0,uint8_t(district)},open{0x3fff,uint8_t(district)};
+    WorldState closed{0,uint8_t(district)},open{0x3fff,uint8_t(district)};
+    open.unlatched=7;
     auto &m=trial::layout(district);
     int gates=0,around=0,rooms=0,alternate=0,returns=0;
     RoomTail rt;
@@ -94,7 +95,8 @@ void districtPortals(int district) {
     // A pair of outdoor checkpoints shares the shutter controller.
     int checkpoints=0;
     for(const auto &door:m.doors)checkpoints+=door.width>3.6f;
-    CHECK(checkpoints==2 && gates+checkpoints==WorldState::gates && alternate>0 && returns>int(m.interiors.size()));
+    CHECK(checkpoints==2 && gates+checkpoints==WorldState::gates+2*WorldState::locks &&
+          alternate>0 && returns>int(m.interiors.size()));
     CHECK(rooms==int(m.interiors.size()) && around==int(m.thresholds.size()));
 }
 void indexedWalls(int district) {

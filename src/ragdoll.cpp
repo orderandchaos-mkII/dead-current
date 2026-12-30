@@ -61,7 +61,7 @@ template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,Wo
                                    const float *shell=nullptr) {
     if (current && open(after,std::abs(current)-1)) current=0;
     if (current || (before.doors==after.doors && before.rails==after.rails)) return current;
-    const auto &doors=world(after).doors;
+    const auto &doors=world(after).barriers();
     constexpr int core=N==Ragdoll::count ? 6 : N==VisitorFall::count ? VisitorFall::core : HollowRagdoll::rim;
     for (int i=0;i<int(doors.size());i++) {
         if (open(after,i) || (before.aperture(i)<=after.aperture(i) && !open(before,i))) continue;
@@ -79,7 +79,7 @@ template<size_t N> int closingDoor(const array<P,N> &points,WorldState before,Wo
     return current;
 }
 template<size_t N> bool doorClosedOn(const array<P,N> &points, WorldState before, WorldState after, float radius) {
-    const auto &doors = world(after).doors;
+    const auto &doors = world(after).barriers();
     for (size_t i=0; i<doors.size(); ++i)
         if (after.aperture(i)<before.aperture(i) &&
             gateContact(after,i,doors[i],[&](const Block &leaf) {
@@ -287,7 +287,7 @@ void Ragdoll::place(WorldState bits) {
     }
     // A leaning shoulder or an outstretched hand can also intersect a jamb.
     // Project its initial position without converting that offset to speed.
-    const auto &doors = world(bits).doors;
+    const auto &doors = world(bits).barriers();
     for (int i = 0; i < count; i++) {
         float r = i == SpinePad && pack ? .212f : radius[i];
         P old{origin.x, points[i].y, origin.z}, d = points[i] - old;

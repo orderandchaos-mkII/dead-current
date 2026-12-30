@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "locks.hpp"
 
 namespace dc {
 namespace {
@@ -335,7 +336,8 @@ void Game::updateSearch(int id) {
             // taking the last item must not make the clue disappear.
             for (int j=0;j<jobCount;++j) {
                 const auto &mission=jobs[j];
-                if (mission.objective==Objective::Survey && mission.district==bits.district && mission.site==n)
+                if (mission.objective==Objective::Survey && mission.district==bits.district && mission.site==n &&
+                    locks::eligible(b,j))
                     b.found|=user[id].accepted&(1<<j);
             }
             b.searchUntil=b.searchPaused=b.searchPocket=0;

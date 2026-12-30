@@ -170,6 +170,7 @@
       ...graphics(m,gl),
       webFatal(ptr) { throw Error(m.string(ptr)); },
       SDL_GetTicks: ()=>BigInt(Math.floor(performance.now())),
+      dcEpochSeconds: ()=>Math.floor(Date.now()/1000),
       SDL_GetWindowFlags: ()=>0n
     };
     // No SDL window exists here. Settings disables native window modes.

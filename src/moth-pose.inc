@@ -30,7 +30,7 @@
             return false;
         };
         spatial(state).visitSolids(a.pos-area,a.pos+area,bound);
-        const auto &gates=world(state).doors;
+        const auto &gates=world(state).barriers();
         for(int i=0;i<int(gates.size());i++)gateContact(state,i,gates[i],bound);
     }
     struct MothJoints {

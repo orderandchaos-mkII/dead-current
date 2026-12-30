@@ -223,18 +223,18 @@ void cashStacks() {
     CHECK(u.stash.unitsAt(0)==127 && u.gear.units(readyCount)==73);
     d.click(d.grid.carried(readyCount),SDL_KMOD_LCTRL);
     CHECK(u.stash.unitsAt(0)==200 && !u.gear.count(Credits));
-    CHECK(u.stash.moveStack(Credits,200,0,69));
+    CHECK(u.stash.moveStack(Credits,200,0,121));
     CHECK(u.stash.putStack(Credits,500,u.stash.capacity()-1));
-    for(int pos:{69,u.stash.capacity()-1,69}) {
+    for(int pos:{121,u.stash.capacity()-1,121}) {
         d.click(d.grid.cash());
         d.redraw();
         CHECK(app.inv.selected==Credits && app.inv.chosen.bag==uint32_t(pos+1));
         CHECK(app.scroll<=pos/storeWidth && pos/storeWidth<app.scroll+d.grid.visible);
-        CHECK(u.stash[Credits]==700 && u.stash.unitsAt(69)==200 && u.valid());
+        CHECK(u.stash[Credits]==700 && u.stash.unitsAt(121)==200 && u.valid());
     }
     // Money in a carried bag remains an item. Moving it back updates
     // the spendable total without creating another stack or losing units.
-    d.click(d.shelf(69),SDL_KMOD_LCTRL);
+    d.click(d.shelf(121),SDL_KMOD_LCTRL);
     CHECK(u.stash[Credits]==500 && u.gear.count(Credits)==200);
     d.click(d.grid.carried(readyCount),SDL_KMOD_LCTRL);
     CHECK(u.stash[Credits]==700 && u.stash.stackCount(Credits)==2 && u.valid());
@@ -250,6 +250,7 @@ void contractFlow() {
         switch(app.page) {
         case Shop:app.trade();break;
         case Bench:app.bench();break;
+        case Facilities:app.facilityPage();break;
         case Pack:app.inventory();break;
         case Briefing:app.briefing();break;
         default:CHECK(false);
@@ -267,17 +268,19 @@ void contractFlow() {
     CHECK(app.contract==Mara2 && !u.accepted && u.stash[Credits]==200);
     app.show(Bench);
     click(1010,40);
-    CHECK(app.fabricating);
+    CHECK(app.page==Facilities && app.plant.tab==App::PlantView::Stations);
+    click(800,39);
+    CHECK(app.plant.tab==App::PlantView::Tools);
     click(1110,195);
     CHECK(app.page==Shop && app.contract==MedicalRun);
     u.done=storyMask|(1<<MedicalRun);
     click(210,578);
-    CHECK(app.page==Bench && app.fabricating);
+    CHECK(app.page==Facilities && app.plant.tab==App::PlantView::Tools);
     const int kits=u.stash[Trauma],bandages=u.stash[Bandage],patches=u.stash[Patch];
     click(1110,187);
     CHECK(u.stash[Trauma]==kits+1 && u.stash[Bandage]==bandages-2 && u.stash[Patch]==patches-1);
-    click(1010,40);
-    CHECK(!app.fabricating);
+    click(335,39);
+    CHECK(app.plant.tab==App::PlantView::Stations);
 
     // Leave a loose patch at the right site through the live inventory.
     app.visit(HomeVisit);

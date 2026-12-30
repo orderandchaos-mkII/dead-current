@@ -45,7 +45,7 @@ inline void clearance(WeaponJoint &joint,const Actor &a,float yaw,WorldState bit
 #ifdef DC_FULL_DISTRICTS
     if(bits.liftTravel<44)slide(bits.shutter());
 #endif
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int i=0;i<int(doors.size());++i) {
         if(dist(a.pos,doors[i])>doors[i].width+1.4f)continue;
         gateContact(bits,i,doors[i],[&](const Block &leaf){slide(leaf);return false;});

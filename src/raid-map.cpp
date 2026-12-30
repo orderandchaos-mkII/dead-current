@@ -147,7 +147,7 @@ void plot(Ui &ui,int area,Bounds b,const MapView &view,const vector<Mark> &marks
     for(auto &m:marks) {
         const Vec t=view.screen(b,m.pos);
         if(m.radius) {
-            // Project the host's kill radius in world metres. Clip to the
+            // Project the search or combat radius in world metres. Clip to the
             // map even when the player has panned its centre out of view.
             const float radius=m.radius*scale;
             for(int i=0;i<120;i+=2) {
@@ -321,28 +321,51 @@ void App::raidMap() {
         const int mask=1<<j;
         const bool active=user().accepted&mask, secure=user().secured&mask, done=user().done&mask;
         const bool locked=!jobOpen(j,user().done);
-        const bool carrying=alive && active && (pack().found&mask) &&
+        bool carrying=alive && active && (pack().found&mask) &&
             (job.objective!=Objective::Recover || game.carries(id,job.item));
-        const auto &site=district.sites[job.site];
+        const auto &home=districts[job.district];
+        const auto &site=home.sites[job.site];
+        Vec point=site.display();
+        const char *label=job.venue[0]?job.venue:home.rooms[job.building].name;
+        float radius=combatJob(job)?float(contractRadius):0.f;
+        const string location=contracts::location(job)+(site.level?" upstairs":"");
+        string detail=alive?location+" / "+contracts::action(job):location;
+        bool searchKey=false,missingKey=false;
+#ifdef DC_FULL_DISTRICTS
+        if(const auto *lock=locks::mission(j)) {
+            if(lock->source==game.bits.district){
+                // Centre the whole candidate area, even when no key spawned.
+                // This never consults live loot or the selected patrol.
+                label=lock->area;
+                searchKey=true;
+                const auto area=contracts::searchArea(*lock);
+                point=area.centre;
+                radius=area.radius;
+                carrying=alive && locks::carrying(game,id,lock->key);
+                detail=carrying?"Extract with "+string(items[lock->key].name):string(label)+" / "+items[lock->key].name;
+            } else if(active && (alive?!locks::eligible(pack(),j):!contracts::packed(user(),lock->key))){
+                missingKey=true;
+                detail=string("Bring ")+items[lock->key].name+" / "+districts[lock->source].name;
+            }
+        }
+#endif
         const bool visible=row/5==jobPage;
-        const bool hot=visible && focus(site.display(),y,42);
+        const bool hot=visible && focus(point,y,42);
         const bool target=!done && !secure && !carrying && !locked && (active || (!alive&&visible));
         const Color tint=target?amber:carrying||secure?mint:gray;
         if(target || hot) {
-            marks.push_back({site.display(),job.venue[0]?job.venue:district.rooms[job.building].name,Symbol::Target,hot?amber:tint,hot,
-                             combatJob(job)?float(contractRadius):0.f});
-            if(job.building>=0)tracked[job.building]=true;
+            marks.push_back({point,label,Symbol::Target,hot?amber:tint,hot,radius});
+            if(!searchKey && job.building>=0)tracked[job.building]=true;
         }
         if(!visible)continue;
-        const char *status=done?"DELIVERED":secure?"SECURED":carrying?"EXTRACT":active?"ACTIVE":locked?"LOCKED":"OPEN";
+        const char *status=done?"DELIVERED":secure?"SECURED":carrying?"EXTRACT":searchKey?"FIND KEY":
+            missingKey?"NEED KEY":active?"ACTIVE":locked?"LOCKED":"OPEN";
         ui.rect(x,y,w,42,hot?steel:slate,hot?.9f:.75f);
         symbol(ui,x+20,y+21,target?Symbol::Target:Symbol::Landmark,tint);
         ui.text(x+42,y+3,contracts::code(j)+"   "+job.name,16,done?gray:white);
         ui.text(r-11,y+4,status,13,tint,1);
-        const string location=contracts::location(job)+(site.level?" upstairs":"");
-        const string detail=alive?location+" / "+contracts::action(job):location;
         ui.text(x+42,y+23,detail,std::min(14.f,(w-(alive?152:54))/std::max(.1f,ui.measure(detail,1))),gray);
-        if(alive)range(site.display(),r-11,y+23);
+        if(alive)range(point,r-11,y+23);
         y+=45;
     }
     for(int k=0;k<int(district.rooms.size());k++) {

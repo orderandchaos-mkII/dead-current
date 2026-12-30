@@ -13,7 +13,7 @@ inline Floor impactSurface(Vec at,float y,float ny,WorldState bits,int time) {
         const float height=y-elevation(b,bits)-b.y;
         return height>=-slop && height<=b.h+slop;
     };
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int i=0;i<int(doors.size());i++)
         if(inside(at,doors[i].shape(),slop) && gateContact(bits,i,doors[i],touches))return Metal;
 #ifdef DC_FULL_DISTRICTS

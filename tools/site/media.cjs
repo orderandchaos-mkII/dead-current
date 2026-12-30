@@ -107,15 +107,18 @@ for(const [key,meta] of Object.entries(index)){
   const source='art/icons/plates/'+stem+'.png';
   const bytes=fs.readFileSync(source);
   data.sprites[key]=[...meta.offset,bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
-  webp(detail&&(fitted.has(key)||key==='Credits')?path.join(studio,stem+'.png'):source,'items/'+stem,0,93);
+  const hero=fitted.has(key)||key==='Credits';
+  // Keep the large press renders when rebuilding the standard-size item grid.
+  if(detail||!hero||!fs.existsSync(root+'items/'+stem+'.webp'))
+    webp(detail&&hero?path.join(studio,stem+'.png'):source,'items/'+stem,0,93);
 }
 if(preview.size!==Object.keys(data.sprites).length)throw Error('Missing preview plate');
 if(process.argv.includes('--gear')){
   // Rebuild equipment without re-encoding unrelated audio, video or stills.
   const script='docs/catalogue.js';
   const previous=JSON.parse(fs.readFileSync(script,'utf8').split('window.DCData=')[1].trim().replace(/;$/,''));
-  const {partCount,fits,traces,items,sprites,harvest}=data;
-  fs.writeFileSync(script,'// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify({...previous,partCount,fits,traces,items,sprites,harvest})+';\n');
+  const {partCount,fits,traces,items,sprites,harvest,production,materials,keys}=data;
+  fs.writeFileSync(script,'// Exported by tools/site/media.cjs\nwindow.DCData='+JSON.stringify({...previous,partCount,fits,traces,items,sprites,harvest,production,materials,keys})+';\n');
   console.log(items.length,'items,',fits.length,'preview builds,',preview.size,'plates');
   process.exit(0);
 }

@@ -23,6 +23,7 @@ SUPPLIES = tuple(ITEMS)[45:53]
 TROPHIES = tuple(row['key'] for row in CATALOGUE if row['group'].upper()=='SPECIMENS')
 EXTRAS = tuple(ITEMS)[53:71]+tuple(k for k in TROPHIES if k not in tuple(ITEMS)[53:71])
 WEARABLES = tuple(ITEMS)[28:39]
+WORKSHOP = tuple(k for k in ITEMS if k.startswith('Mat') or ITEMS[k]['group']=='KEYS')
 RUNTIME = ROOT/'assets/items.bin.gz'
 WIDTH, HEIGHT, PAD = 1024, 2048, 4
 HEADER = struct.Struct('<4sHHHH')
@@ -169,7 +170,7 @@ def fingerprints(rig):
             h.update(json.dumps(cameras[frame]).encode())
         if not deps and key not in SUPPLIES:
             h.update((SRC/'primitives.py').read_bytes())
-            module='specimens' if key in EXTRAS else 'wearables' if key in WEARABLES else 'loads' if key in AMMO else 'objects'
+            module='specimens' if key in EXTRAS else 'wearables' if key in WEARABLES else 'loads' if key in AMMO else 'workshop' if key in WORKSHOP else 'objects'
             h.update((SRC/(module+'.py')).read_bytes())
         h.update(json.dumps(ITEMS[key.split('.')[0]]).encode())
         out[key]=h.hexdigest()

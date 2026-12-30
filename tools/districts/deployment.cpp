@@ -1,6 +1,7 @@
 // Compiled beside the generated layouts for both native and WebAssembly.
 // Keep the protocol slots and mutable studio slot without linking archived geometry.
 #include "game.hpp"
+#include "locks.hpp"
 #include "blackpine-ground.inc"
 
 namespace dc {
@@ -55,6 +56,7 @@ Layout &mutableLayout(int area) {
     if(area==mapSize::highcross) {
         static Layout city=[](){
             auto m=makeH();
+            locks::fit(m,mapSize::highcross);
 #ifdef DC_DISTRICT_TRIAL
             m.views={
 #include "highcross-tour.inc"
@@ -68,6 +70,7 @@ Layout &mutableLayout(int area) {
     if(area==mapSize::blackpine) {
         static Layout works=[](){
             auto m=makeP();
+            locks::fit(m,mapSize::blackpine);
 #ifdef DC_DISTRICT_TRIAL
             m.views={
 #include "blackpine-tour.inc"

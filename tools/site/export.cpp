@@ -5,6 +5,7 @@
 #include "foley.hpp"
 #include "relay.hpp"
 #include "contract-view.hpp"
+#include "facilities.hpp"
 #include "field-guide.hpp"
 #include "specimens.hpp"
 #include <iostream>
@@ -83,7 +84,49 @@ int main(int argc,char **argv) {
         }
         cout<<"]";
     }
-    cout<<"],\"benchOnly\":[";
+    cout<<"],\"production\":[";
+    for(int i=0;i<facility::orders;++i) {
+        const auto &p=facility::plans[i];
+        if(i)cout<<",";
+        cout<<"{\"station\":"<<quoted(facility::names[p.station])<<",\"level\":"<<p.tier
+            <<",\"minutes\":"<<p.minutes<<",\"power\":"<<p.power;
+        if(p.build())cout<<",\"upgrade\":"<<quoted(p.label);
+        else cout<<",\"item\":"<<int(p.out)<<",\"count\":"<<p.count;
+        if(p.restore)cout<<",\"restore\":"<<p.restore<<",\"ceiling\":"<<p.ceiling;
+        if(p.job>=0)cout<<",\"job\":"<<quoted(contracts::code(p.job));
+        cout<<",\"input\":[";
+        bool first=true;
+        for(auto cost:p.input)if(cost.units) {
+            if(!first)cout<<",";
+            first=false;
+            cout<<"["<<(cost.item==None?-1:int(cost.item))<<","<<int(cost.units)<<","<<int(cost.recovered)<<"]";
+        }
+        cout<<"],\"tools\":[";
+        first=true;
+        for(auto tool:p.tool)if(tool!=None){
+            if(!first)cout<<",";
+            first=false;
+            cout<<int(tool);
+        }
+        cout<<"]}";
+    }
+    cout<<"],\"materials\":{";
+    for(int i=MatLoom;i<=MatVice;++i){
+        if(i!=MatLoom)cout<<",";
+        cout<<"\""<<i<<"\":{\"source\":"<<quoted(facility::source(Item(i)));
+        int job=facility::loanJob(Item(i));
+        if(job>=0)cout<<",\"loan\":"<<quoted(contracts::code(job));
+        cout<<"}";
+    }
+    cout<<"},\"keys\":{";
+    for(auto &r:locks::plans){
+        if(r.key!=RadioKey)cout<<",";
+        const char from=r.source==mapSize::highcross?'H':'P',to=r.district==mapSize::highcross?'H':'P';
+        const int n=r.key-RadioKey+1;
+        cout<<"\""<<int(r.key)<<"\":{\"search\":\""<<from<<"KS"<<n<<"\",\"lock\":\""<<to<<"RK"<<n
+            <<"\",\"area\":"<<quoted(r.area)<<",\"door\":"<<quoted(r.address)<<"}";
+    }
+    cout<<"},\"benchOnly\":[";
     bool comma=false;
     for(int k=0;k<Count;k++)if(requiresBench(k)) {
         cout<<(comma?",":"")<<k;

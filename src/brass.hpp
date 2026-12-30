@@ -104,7 +104,7 @@ inline SpentCase shellContact(const Event &e,WorldState bits,int tickNow,int ind
 #ifdef DC_FULL_DISTRICTS
         if(bits.liftTravel<44)visit(bits.shutter());
 #endif
-        const auto &doors=world(bits).doors;
+        const auto &doors=world(bits).barriers();
         for(int i=0;i<int(doors.size());++i) {
             if(std::abs(doors[i].x-r.a.x)>doors[i].width+.5f ||
                std::abs(doors[i].z-r.a.z)>doors[i].width+.5f)continue;

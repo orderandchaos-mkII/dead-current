@@ -1,4 +1,6 @@
 #include "orders.hpp"
+#include "militia.hpp"
+#include "locks.hpp"
 #include "navigation.hpp"
 #include "horror-space.hpp"
 #include "rooms.hpp"
@@ -28,7 +30,7 @@ bool Game::unseenEntry(Vec entry,bool firstWatch,bool raider) const {
     }
     // The initial shift can take up assigned indoor stations. A later
     // reinforcement must walk in from a separate, empty street.
-    if (blocked(entry,bits,.54f) || (!firstWatch && acoustic::roomAt(entry,bits)>=0)) return false;
+    if (blocked(entry,bits,.54f) || locks::restricted(entry,bits) || (!firstWatch && acoustic::roomAt(entry,bits)>=0)) return false;
     const float floor=elevation(entry,bits);
     for (int j=0;j<(raider ? actors : clients);++j) {
         if (j>=clients && j<firstScav) continue;
@@ -146,7 +148,7 @@ void assign(Game &g,Arrival &arrival,unsigned roll) {
     v.look=uint8_t(uniform);
     const Vec to=shift.approach.back()-v.pos;
     v.yaw=std::atan2(to.x,-to.z);
-    shift.issued.frame=(roll&8) ? Vesper : Lumen;
+    garrison::issue(v,shift,roll,false);
     shift.wornLoss={uint8_t(30+(roll>>6)%41),uint8_t(policeVest(v)==None ? 0 : 31+(roll>>13)%43)};
     b=std::move(shift);
     g.variations[id]={};

@@ -118,7 +118,11 @@ struct Door : Vec {
     int room;
     bool crosswise=false;
     float width=3.2f;
-    Block shape() const { return {{x,z},crosswise?.26f:width,crosswise?width:.26f,2.9f}; }
+    Vec normal{}; // Outward normal for a lock on a rotated building.
+    Block shape() const {
+        const float depth=.26f+width*std::min(std::abs(normal.x),std::abs(normal.z));
+        return {{x,z},crosswise?depth:width,crosswise?width:depth,2.9f};
+    }
 };
 struct Light : Vec {
     float y;
@@ -264,6 +268,8 @@ struct District {
     const std::vector<Light> &lamps;
     const std::vector<Site> &sites;
     const std::vector<RouteSegment> &paths;
+    const std::vector<Door> *shutters=nullptr;
+    const std::vector<Door> &barriers() const {return shutters && !shutters->empty()?*shutters:doors;}
 };
 inline const District districts[] = {
 #ifdef DC_HIGHCROSS
@@ -283,11 +289,13 @@ inline const District districts[] = {
 #endif
 #ifdef DC_HIGHCROSS
    ,{"Highcross", "CENTRAL LINE", highcross::blocks, highcross::trunks, highcross::bushes, highcross::rooms, highcross::doors,
-     highcross::spawns, highcross::approaches, highcross::exits, highcross::lamps, highcross::sites, highcross::pathSegments}
+     highcross::spawns, highcross::approaches, highcross::exits, highcross::lamps, highcross::sites, highcross::pathSegments,
+     &trial::layout(mapSize::highcross).shutters}
 #endif
 #ifdef DC_BLACKPINE
    ,{"Blackpine Works", "FOREST LINE", blackpine::blocks, blackpine::trunks, blackpine::bushes, blackpine::rooms, blackpine::doors,
-     blackpine::spawns, blackpine::approaches, blackpine::exits, blackpine::lamps, blackpine::sites, blackpine::pathSegments}
+     blackpine::spawns, blackpine::approaches, blackpine::exits, blackpine::lamps, blackpine::sites, blackpine::pathSegments,
+     &trial::layout(mapSize::blackpine).shutters}
 #endif
 };
 // Storage slots include retired IDs. Use mapSize::rotation for gameplay.
@@ -297,13 +305,21 @@ constexpr int districtCount = int(std::size(districts));
 struct WorldState {
     uint16_t doors;
     uint8_t district;
+    uint8_t unlatched=0;
     // The host shares only the forecast seed. The sky, sound and water
     // underfoot can all be sampled at any tick, including on a late join.
     uint32_t weatherSeed;
     // A set door bit requests an open gate. The remaining travel determines
     // its real clearance. Five bits per pair of leaves at 60 Hz. At rest the
     // ordinary open/closed mask is sufficient, even for a new observer.
-    static constexpr int gates=14, travel=31;
+    static constexpr int gates=14, travel=31, locks=3;
+    // Two exits on the same security circuit share one motor timer.
+    // The three timers fit in the spare word of the existing snapshot.
+    static constexpr int circuit(int i) {return (i-gates)/2;}
+    static constexpr int motor(int i) {return i<gates?i:gates+circuit(i);}
+    bool requested(int i) const {
+        return i<gates ? (doors&(1u<<i))!=0 : (unlatched&(1u<<circuit(i)))!=0;
+    }
 #ifdef DC_FULL_DISTRICTS
     uint8_t liftTravel=0;
     float liftOpening() const {
@@ -318,8 +334,9 @@ struct WorldState {
 #endif
     std::array<uint32_t,3> rails{};
     bool moving() const { return (rails[0]|rails[1]|rails[2])!=0; }
-    int remaining(int i) const { return int((rails[i/6]>>(i%6*5))&31u); }
+    int remaining(int i) const { i=motor(i);return int((rails[i/6]>>(i%6*5))&31u); }
     void position(int i, int ticks) {
+        i=motor(i);
         unsigned offset=i%6*5;
         auto &row=rails[i/6];
         row=(row & ~(31u<<offset)) | (uint32_t(ticks)<<offset);
@@ -332,7 +349,7 @@ struct WorldState {
     // the catches engage. Reversing at any tick preserves the exact width.
     float aperture(int i) const {
         const int left=remaining(i);
-        const float t=((doors&(1u<<i)) ? travel-left : left)/float(travel);
+        const float t=(requested(i) ? travel-left : left)/float(travel);
         return t*t*(3.f-2.f*t);
     }
     constexpr WorldState(uint16_t mask = 0, uint8_t area = mapSize::first, uint32_t forecast = 0)
@@ -369,12 +386,23 @@ inline bool sheltered(Vec p, WorldState bits) {
 #include "terrain.hpp"
 enum Floor : uint8_t { Road, Metal, Waterway, Earth, Timber };
 inline bool open(const WorldState &bits, int d) {
-    return (bits.doors & (1u << d)) != 0;
+    return bits.requested(d);
 }
 // Sliding leaves retract into the 40 cm wall. Only the portion still
 // in the opening can block a body, a line of sight, a pulse or a sound.
 template<class Visitor>
 inline bool gateContact(const WorldState &bits,int i,const Door &door,Visitor test) {
+    if(i>=WorldState::gates && open(bits,i)) {
+        if(!bits.remaining(i))return false;
+        const float gap=bits.aperture(i);
+        const float span=door.width*(1-gap)*.5f;
+        const Vec along{door.normal.z,-door.normal.x};
+        const float w=std::abs(along.x)*span+.26f*std::abs(door.normal.x);
+        const float d=std::abs(along.z)*span+.26f*std::abs(door.normal.z);
+        for(float side:{-1.f,1.f})
+            if(test(Block{door+along*(side*door.width*(1+gap)*.25f),w,d,2.9f}))return true;
+        return false;
+    }
     if (!bits.moving() || !bits.remaining(i))
         return !open(bits,i) && test(door.shape());
     const auto gap=bits.aperture(i);
@@ -575,7 +603,7 @@ inline bool blocked(Vec p, WorldState bits, float r = .36f) {
         if(door.y<1.88f && inside(p,door,r))return true;
     }
 #endif
-    const auto &doors = world(bits).doors;
+    const auto &doors = world(bits).barriers();
     for (auto b : spatial(bits).get(p).solid)
         if (b->stopsWalk() && inside(p, *b, r))
             return true;
@@ -660,7 +688,7 @@ struct Ray {
     float loss(WorldState bits, bool sound = false) const {
         if (terrainHit(bits) < 1) return 1;
         const auto &d = world(bits);
-        const auto &doors = d.doors;
+        const auto &doors = d.barriers();
         float lo, hi, total = 0;
 #ifdef DC_FULL_DISTRICTS
         if(bits.liftTravel<44 && intersectWorld(bits.shutter(),bits,lo,hi))return 1;
@@ -684,7 +712,7 @@ inline float mothCeiling(Vec at,WorldState bits) {
     const int building=room(at,bits);
     const auto &d=world(bits);
     if(building>=0)underside=std::min(underside,d.rooms[building].h-.47f);
-    for(const auto &door:d.doors) {
+    for(const auto &door:d.barriers()) {
         Vec delta=at-door;
         if(door.crosswise) std::swap(delta.x,delta.z);
         float dz=std::abs(delta.z);
@@ -708,7 +736,7 @@ inline bool visitorPath(Vec from,Vec to,WorldState bits) {
 #ifdef DC_FULL_DISTRICTS
     if(bits.liftTravel<44 && clipped(bits.shutter()))return false;
 #endif
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int i=0;i<int(doors.size());i++)
         if(gateContact(bits,i,doors[i],clipped))return false;
     return true;
@@ -748,7 +776,8 @@ enum class Action : uint8_t {
     List,
     Cancel,
     Purchase, Accept, Deliver, Switchboard, Call, Pickup, Rite, Answer, Speak, Holster, Melee, Landing, Dress, Supply, Fabricate,
-    Refit, BenchLoad, SaveBuild, ForgetBuild, ExpandStash
+    Refit, BenchLoad, SaveBuild, ForgetBuild, ExpandStash,
+    StartBatch, CollectBatch, Refuel, StoreParts, WithdrawParts, UnlockRoom
 };
 struct Command {
     Action op;
@@ -1057,8 +1086,11 @@ struct Flight {
     float visitorScale=0; // historical weak point, calculated by the host
 };
 inline Item policeVest(const Actor &a) {
-    const int variant=(a.look>>4)&3;
-    return variant==0 ? Weave : variant==2 ? Carapace : None;
+    // On a uniform the vest bit marks a step up from standard issue.
+    // Constables start without armour. Patrol and Wardens start in Weave.
+    if(a.faction!=1)return None;
+    if(a.costume()==6)return (a.look&2)?Weave:None;
+    return (a.look&2)?Carapace:Weave;
 }
 inline uint8_t remains(const Actor &a) {
     const int variant=(a.look>>4)&3;
@@ -1123,6 +1155,7 @@ struct Player {
     int8_t spawn = -1, result = 0;
     int completed = 0;
     int found = 0;
+    uint8_t entryKeys=0; // Carried through deployment, independent of a shared door opening.
     uint8_t exits = 0, tired = 0, calling = 0;
     uint8_t torch = 0, vision = 0, leadFoot = 0;
     int16_t velX = 0, velZ = 0; // horizontal velocity in mm/s for Quake-style friction & accel
@@ -1547,6 +1580,8 @@ struct Bot {
     Vec report{}, postMove{};
     vector<Vec> approach{};
     Kit issued{};
+    unsigned supplySeed=0;
+    Item passKey=None;
     int firedRounds=0, magAt=-1;
     Health injury{};
     int lastContact=-1, lastReport=-10000;
@@ -2062,6 +2097,7 @@ struct Game {
 #endif
     RaidConditions conditions{};
     Problem problem{};
+    std::array<facility::Manifest,clients> outbound{};
     bool fail(Problem code) { problem = code; return false; }
     bool night = false;
     array<Beacon, 12> beacons{};

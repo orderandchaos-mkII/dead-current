@@ -32,12 +32,12 @@
   <script defer src="navigation.js?v=2"></script>
   <script defer src="armoury/live-fire/films.js?v=2"></script>
   <script defer src="armoury/overdrive.js?v=3"></script>
-  <script defer src="catalogue.js?v=9"></script>
+  <script defer src="catalogue.js?v=10"></script>
   <script defer src="profiles.js?v=5"></script>
   <script defer src="models.js"></script>
   <script defer src="atlas/cast.js"></script>
-  <script defer src="atlas/contracts.js?v=3"></script>
-  <script defer src="site.js?v=14"></script>
+  <script defer src="atlas/contracts.js?v=4"></script>
+  <script defer src="site.js?v=15"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -181,7 +181,7 @@
           </a>
           <a href="atlas/index.html#topology">
             <img loading="lazy" alt="" src="atlas/topology.webp">
-            <span><small>818 meshes</small>Topology</span>
+            <span><small>857 meshes</small>Topology</span>
             <svg><use href="#up-right"/></svg>
           </a>
         </div>
@@ -245,7 +245,7 @@
         <div>
           <h2>Armoury preview</h2>
           <p>Try a coil and a magazine mod to see how many shots a pack gives you. Explore all 32 mods in the 3D Armoury.</p>
-          <button id="open-loot" class="text-link"><svg><use href="#list"/></svg> <span>Browse all <span data-count>134</span> items</span> <svg><use href="#arrow"/></svg></button>
+          <button id="open-loot" class="text-link"><svg><use href="#list"/></svg> <span>Browse all <span data-count>173</span> items</span> <svg><use href="#arrow"/></svg></button>
         </div>
         <a class="od-poster" data-overdrive href="armoury/overdrive.mp4" aria-label="Watch Overdrive, the 40-second weapon mods film. Contains flashing lights.">
           <img src="armoury/overdrive.webp" loading="lazy" width="1280" height="720" alt="Overdrive · Weapon mods · 8 frames, 32 builds">
@@ -361,10 +361,18 @@
             <p>Press <em>W</em> at the safehouse to edit your character or <em>T</em> for Traders. Choose <em>Mara / Supplies</em>, select <em>Cold chain</em> and click <em>Accept contract</em>.</p>
             <p>Click <em>Deployment</em> to select Highcross. Head to <a href="atlas/index.html#map?district=H&amp;pin=HL004">B01 · Outpatients</a>. Search the east treatment trolley upstairs, extract with the sample and hand it to Mara for 155 CR.</p>
           </details>
+          <details><summary>How do I make gear?</summary>
+            <p>Press <em>Esc</em> to leave your stash. At the safehouse, <em>B</em> opens the weapon workbench. Press <em>F</em> for Facilities. Start with a strip of sailcloth and make two bandages by hand in three minutes. You can collect them in Orders when you return.</p>
+            <p>Build up nine stations with 26 upgrades and 66 production and repair recipes. Extract materials, borrow tools through trader jobs and make Marrow cells to run the generator. Orders keep running while the game is closed.</p>
+          </details>
+          <details><summary>Where do I find keys and weapons?</summary>
+            <p>Each district has three locked rooms. Four contracts send you to the other district for a key. Try <a href="atlas/index.html#map?district=H&amp;pin=HKS4">B13 Medical stores</a> for the key to <a href="atlas/index.html#map?district=P&amp;pin=PRK4">G03 Quarry rescue</a>. Search several containers and check nearby militia. A key can be absent. Extract it and pack it for the next raid.</p>
+            <p>Militia leave their issued gun with its fittings and remaining charge. Search rigs and bags for reserve packs and supplies. Wardens have the best chance of carrying a well-equipped weapon.</p>
+          </details>
           <details><summary>How do I get more stash space?</summary>
             <p>Your stash starts with 160 cells. At the safehouse, click the stash header to buy two shelves for 600 and 1,600 CR. Each adds 16 cells. Home visit, Darkroom and Heavy lift award another 64 cells between them. Complete all three and buy both shelves to reach 256.</p>
           </details>
-          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 230 MB of game data. Use a desktop browser. At base, press O to choose a graphics preset. The browser starts on High, up to 1600 pixels wide. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
+          <details><summary>What do I need to play?</summary><p>The preview uses WebGL 2, WebAssembly and around 231 MB of game data. Use a desktop browser. At base, press O to choose a graphics preset. The browser starts on Medium, up to 1600 pixels wide. Flashing lights, loud sounds and scenes of horror feature throughout. Adjust lightning, film grain and volume in Settings.</p></details>
           <details><summary>Where is my progress saved?</summary><p>The solo preview saves to this browser when local storage is available. It’s separate from your native profile. Closing the game during a raid forfeits carried gear. Development saves may reset as the game changes.</p></details>
         </div>
       </div>
@@ -397,7 +405,7 @@
   <div class="video-footer"><button class="step" data-leaf="-1" aria-label="Previous record"><svg class="back"><use href="#arrow"/></svg></button><span id="page-no"></span><button class="step" data-leaf="1" aria-label="Next record"><svg><use href="#arrow"/></svg></button></div>
 </dialog>
 <dialog id="loot" aria-label="Item catalogue">
-  <div class="dialog-header"><span>Inventory &nbsp; / &nbsp; <span data-count>134</span> items</span><button data-close aria-label="Close catalogue"><svg><use href="#close"/></svg></button></div>
+  <div class="dialog-header"><span>Inventory &nbsp; / &nbsp; <span data-count>173</span> items</span><button data-close aria-label="Close catalogue"><svg><use href="#close"/></svg></button></div>
   <div class="filters"><input type="search" id="query" placeholder="Search the stash" aria-label="Find an item"><select id="category" aria-label="Item type"><option value="">All types</option></select></div>
   <div class="stock"><div id="items"></div><div id="detail" aria-live="polite"></div></div>
 </dialog>

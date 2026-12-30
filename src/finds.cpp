@@ -1,5 +1,6 @@
 #include "game.hpp"
 #include "district-activity.hpp"
+#include "facilities.hpp"
 
 namespace dc {
 namespace {
@@ -189,12 +190,86 @@ Find rollFind(uint32_t seed,WorldState bits,int index,int surge) {
     }
     return {};
 }
+// Independent of the base loot roll, so fitting a station never changes a
+// marked weapon, mission parcel, till or street encounter for this seed.
+void facility::stock(Loot &box,Pool pool,uint32_t seed,int index,int district,int risk) {
+    Draws draw(seed^0xc47a20b9u,district,index);
+    auto put=[&](Item k) {
+        int units=k==MatPlate?2+draw.below(3) : k==MatFilter?2+draw.below(2) :
+            isStackable(k) && draw.percent(32)?2:1;
+        box.bag[k]+=units;
+    };
+    auto extra=[&](int chance,std::initializer_list<Item> options){
+        if(draw.percent(chance))put(draw.choose(options));
+    };
+    // The same basic supplies are useful on a quiet run. Industrial
+    // spares and specialist tools concentrate at defended sites.
+    auto rare=[&](int chance,std::initializer_list<Item> options){
+        extra(risk>=2 ? chance : risk ? chance*2/3 : std::max(1,chance/4),options);
+    };
+    switch(pool) {
+    case Pool::Utility:case Pool::Tackle:case Pool::Service:
+        extra(79,{MatPlate,MatPlate,MatVice,MatShuttle,MatTile,MatSnips,MatGauge,MatBlank,MatMeter,MatPlate});
+        extra(21,{MatPlate,MatVice,Cable,Coil,Tape,Circuit});
+        rare(9,{MatDie,MatRotor,MatQuartz,MatSlide,MatSpigot,MatRivet,MatOpticKey});
+        break;
+    case Pool::Freight:
+        extra(69,{MatPlate,MatCloth,MatTile,MatVice,MatTile,MatBlank,MatPlate,MatShuttle,MatKelp,MatBrine});
+        rare(16,{MatSlide,MatDie,MatRotor,MatBraid,MatFlask,MatQuartz,MatLamp,MatSpigot,MatRivet});
+        break;
+    case Pool::Medic:
+        extra(73,{MatFilter,MatFilter,MatBrine,MatBrine,MatForceps,MatCloth});
+        rare(10,{MatLamp,MatScale,MatFlask});
+        break;
+    case Pool::Suitcase:case Pool::Duffel:case Pool::Field:
+        extra(63,{MatShuttle,MatCloth,MatCloth,MatCloth,MatFilter,MatKelp,MatKelp,MatBrine,MatAwl,MatShears});
+        rare(6,{MatBraid,MatFlask,MatBraid,MatGauge});
+        break;
+    case Pool::Files:case Pool::Recorder:
+        extra(86,{MatBlank,MatMeter,MatSnips,MatBlank,MatOpticKey});
+        rare(12,{MatQuartz,MatLamp});
+        break;
+    default:break;
+    }
+}
+const char *facility::source(Item k) {
+    switch(k) {
+    case MatCloth:case MatShuttle:case MatAwl:case MatShears:case MatBraid:return "Duffels and travel cases";
+    case MatFilter:case MatBrine:case MatForceps:case MatScale:case MatLamp:case MatFlask:return "Medical stores and first aid kits";
+    case MatKelp:return "Field satchels and freight cases";
+    case MatBlank:case MatQuartz:case MatMeter:case MatOpticKey:return "Recorder cases and service kits";
+    case MatSnips:case MatVice:case MatPlate:case MatTile:case MatGauge:return "Tool chests and service kits";
+    case MatDie:case MatSlide:case MatRotor:case MatRivet:case MatSpigot:return "Tool chests and freight cases";
+    case MatLoom:case MatMarrow:return "Service table";
+    case MatSeal:return "Cutting table";
+    case MatSterile:return "Medical bench";
+    case MatBush:return "Weapons bench";
+    case MatDriver:return "Mod bench";
+    case MatPanel:return "Armour press";
+    case Motor:case Cable:case Circuit:case Tape:case Coil:return "Freight cases and service kits";
+    case Bandage:return "Service table or first aid kits";
+    case Salts:case Water:return "Galley or provision cases";
+    case KiteSpark:case LumenShard:case VesperRibbon:return "Weapons bench or ammo cases";
+    case Glass:case Prism:return "Mod bench or weapons cases";
+    case Cell:return "Service kits and recorders";
+    case Cassette:return "Travel cases and recorders";
+    case Courier:case Survey:return "Empty a spare pack into the stash";
+    case Lumen:return "Unload and strip a spare Lumen";
+    case SplitJaw:return "Hunt a Rasp";
+    case GallBladder:return "Hunt a Venin";
+    case SumpMucus:return "Hunt a Canker";
+    case HaloEye:return "Hunt a Halo";
+    case NerveWhorl:return "Hollow remains and buried caches";
+    default:return "Unpack into the stash";
+    }
+}
 void stockContainer(Loot &box,uint32_t seed,WorldState bits,int index,int surge) {
     const Site &s=world(bits).sites[index];
     const auto zone=hazard(s,bits,surge);
     const int risk=zone.risk;
     Draws draw(seed,bits.district,index);
     auto &bag=box.bag;
+    if(mapSize::full)facility::stock(box,s.pool,seed,index,bits.district,risk);
     auto energy=[&](Item type) {
         const int lot=stockLot(type);
         bag[type]+=lot/2+draw.below(lot+1);

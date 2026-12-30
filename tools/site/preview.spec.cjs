@@ -37,8 +37,8 @@ test('weather films load on demand and play with the correct captions and downlo
 test('gallery and district photographs open at native resolution',async({page})=>{
   await page.goto(base+'index.html#media');
   const gallery=page.locator('#gallery img');
-  await expect(gallery).toHaveCount(21);
-  for(const phase of ['charging','portal']) {
+  await expect(gallery).toHaveCount(22);
+  for(const phase of ['charging','portal','facilities']) {
     await expect(page.locator('#gallery [data-shot="'+phase+'"] img')).toHaveAttribute('src','media/stills/'+phase+'.webp');
   }
   const check=async images=>images.evaluateAll(async list=>{
@@ -181,11 +181,23 @@ test('campaign site, characters and equipment',async({page})=>{
   await page.locator('#frames button').last().click();
   await expect(page.locator('.socket')).toHaveCount(4);
   await page.locator('#open-loot').click();
-  await expect(page.locator('#items button')).toHaveCount(134);
+  await expect(page.locator('#items button')).toHaveCount(173);
   expect(await page.evaluate(()=>DCData.items.some(item=>
     ['price','value','tier','rarity','offer'].some(key=>key in item) ||
     /\brare\b/i.test(item.description)))).toBe(false);
   await expect(page.locator('#detail')).not.toContainText('CR');
+  await page.locator('#category').selectOption('KEYS');
+  await expect(page.locator('#items button')).toHaveCount(6);
+  await page.locator('#query').fill('Medical stores');
+  await expect(page.locator('#detail h3')).toHaveText('Rescue key');
+  await expect(page.locator('#detail a').first()).toHaveAttribute('href','atlas/index.html#map?district=H&pin=HKS4');
+  await expect(page.locator('#detail a').nth(1)).toHaveAttribute('href','atlas/index.html#map?district=P&pin=PRK4');
+  await expect(page.locator('#detail a').last()).toHaveAttribute('href','atlas/index.html#topology?id=stash-rescuekey');
+  await page.locator('#category').selectOption('');
+  await page.locator('#query').fill('Bandage');
+  await expect(page.locator('#detail')).toContainText('1 × Sailcloth');
+  await expect(page.locator('#detail')).toContainText('Make 2 · 3 min · No power');
+  await page.locator('#query').fill('');
   await page.locator('#category').selectOption('SPECIMENS');
   await expect(page.locator('#items button')).toHaveCount(29);
   await page.locator('#category').selectOption('WEAPONS + AMMO');
@@ -237,7 +249,7 @@ test('workbench sampler carries eight frames and all four loads into the 3D armo
       })
     };
   });
-  expect(catalogue).toEqual({items:134,partCount:11,combinations:2880,fits:2880,charges:16,valid:true});
+  expect(catalogue).toEqual({items:173,partCount:11,combinations:2880,fits:2880,charges:16,valid:true});
   const select=page.locator('#frames button');
   await expect(select).toHaveCount(8);
   for(let i=0;i<8;i++) {

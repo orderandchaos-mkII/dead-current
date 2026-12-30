@@ -26,7 +26,7 @@ The [**47 events in TIMELINE.md**](TIMELINE.md) are the sole canon for the openi
 
 Highcross and Blackpine Works share their geometry with the [field atlas](docs/atlas/index.html). Use **Compare** to blend or split the plan and overhead view. Select **Enemy spawns** below the map to see patrols and Horrors in motion. The atlas distinguishes shuttered frontages from buildings you can enter. It stays outside the game.
 
-Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 818 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
+Open [Topology](docs/atlas/index.html#topology) in the Field Atlas to compare all 857 meshes. Each row shows the coloured surface, original edges in orange and rebuilt edges in mint. Drag to turn all three views together. Select a mesh to zoom in or save the comparison as a PNG.
 
 For the Parcel Exchange, approach from the north and vault the low rail in the mesh fence. At Blackpine, the low span south of Sight Assembly gives you another way out of the military compound. Watch for movement through the wire.
 
@@ -91,14 +91,17 @@ The [movement guide](TRAVERSAL.md) covers vaulting, climbing, Horror leaps and a
 | Hover over your inventory portrait | Check your [equipped gear](WARDROBE.md#equipped-gear) from the front and back. |
 | Hold T in a raid | [Voice wheel](captures/voice-wheel.webp). Point or press 1–3, then release T. Centre, right-click or Esc cancels. A whisper, call or yell can give you away. |
 | V, N in shared raids | Hold to speak, toggle incoming proximity chat |
+| Esc from stash at home | Close an open menu or return to Safehouse |
 | T, O at base | Recommended trader, settings |
+| B, F at base | Weapon workbench, [Facilities](captures/ui/facilities.webp) |
+| F at a locked door | Use the matching key from your kit to open both entrances |
 | F8, F11, P | Film pass, fullscreen, frame and latency overlay |
 
 [Weapon mods](ARMOURY.md#which-mods-need-the-workbench) include 20 workbench parts and 12 field swaps. Choose your coil before deploying. A 12 E Lumen magazine gives 12 shots on Standard, 18 on Dusk or 8 on Redline.
 
 The [Horror guide](HUNTS.md) tracks lifetime kills across fourteen forms. Each has two possible body parts and can leave nothing usable. A part can earn CR or grant a temporary advantage if you risk eating it. The [mission study](design/progression/missions/README.md) separates the playable features from proposed jobs.
 
-The [inventory](LOOT.md) has 134 item types with individual footprints and weights. Forty-six stack. Look for CR in tills, cash boxes and the pockets of fallen militia and raiders. Each stack holds up to 500 CR. Extract to move it into the stash. Click the CR total in **Gear + Stash** to find each stack. Traders spend loose CR directly from the stash. Shard, Ribbon and Spark packs stack to **24 E, 54 E and 32 E** respectively. Ion sells them in lots of 12 E, 18 E and 8 E. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
+The [inventory](LOOT.md) has 173 item types with individual footprints and weights. Sixty stack. Look for CR in tills, cash boxes and the pockets of fallen militia and raiders. Each stack holds up to 500 CR. Extract to move it into the stash. Click the CR total in **Gear + Stash** to find each stack. Traders spend loose CR directly from the stash. Shard, Ribbon and Spark packs stack to **24 E, 54 E and 32 E** respectively. Ion sells them in lots of 12 E, 18 E and 8 E. Keep loose energy accessible in the main bag, rig or pockets. Equipment copies keep separate positions, rotations, contents and wear. Each [fitted frame](captures/ui/modular-icons.webp) keeps its own modules and remaining charge in the [stash](captures/ui/fitted-stash.webp), [field containers](captures/ui/fitted-raid.webp), bags and trades. Bags can nest as long as each fits and there is no cycle.
 
 Double-click any gun at home or open **Workbench → All weapons**. **Catalogue** previews missing parts and shows which trader jobs unlock them. Save up to 24 named builds and apply them to another copy with your loose parts. The [workbench](captures/bench-preview.webp) compares four loads per frame and updates the readings as you change modules. Choose **Hands** to check the grip, **Explode** to see the mounts and **Enlarge** for a closer look. **90% range** is where a pulse still carries nine tenths of its initial power. Try the [interactive comparison](https://orderandchaos-mkii.github.io/dead-current/#gear) or inspect [the 36-round Shrike](https://orderandchaos-mkii.github.io/dead-current/armoury/index.html#v1.72.96.0.80.0.0.0.0.89.0.0.103).
 
@@ -121,7 +124,13 @@ Watch the road as the clouds swallow the eclipse. The office lights stay warm, w
 | [Highcross](docs/atlas/index.html#map?district=H) | Mara · [Cold chain](docs/atlas/index.html#map?district=H&pin=HL004) · 155 CR<br>Ion · [Time base](docs/atlas/index.html#map?district=H&pin=HL001) · 145 CR | 5 story, 8 optional | Boiler Steps, Ambulance Ramp, South Turnstile, Ash Siding |
 | [Blackpine Works](docs/atlas/index.html#map?district=P) | Vale · [Both ends](docs/atlas/index.html#map?district=P&pin=PL005) · 170 CR | 7 story, 7 optional | Flume Steps, Scrap Lift, Night Bus, East Sluice |
 
-All three traders start at level 1. Select a locked offer to see who needs what. Finish [the story jobs](design/progression/CONTRACTS.md#story-gates) together or interleave optional jobs for extra cash, gear and tools. Use **Workbench → Fabricate** to craft from loose stash materials. Fitting your own gear remains free.
+All three traders start at level 1. Select a locked offer to see who needs what. Finish [the story jobs](design/progression/CONTRACTS.md#story-gates) together or interleave optional jobs for extra cash, gear and tools. Fitting your own gear remains free.
+
+**Facilities** has [nine stations](design/progression/FACILITIES.md), 26 upgrades and 66 timed production and repair recipes. Open the Service table and use your starting sailcloth to make two bandages. Check Orders after three minutes. Solo orders continue while the game is closed. Visit Trader tools for the five instant recipes earned on optional jobs.
+
+**Locked rooms** have two entrances each. Highcross has the radio shop, photo lab and payments office. Blackpine Works has quarry rescue, test records and plant security. The [key routes](design/progression/CONTRACTS.md#key-routes) cover which areas to search and where to take each key. Each type rolls once per raid and can be absent.
+
+**Militia** leave their own weapon, fittings and remaining magazine charge. Check a rig for a reserve pack and look in bags for supplies. The odds of a well-equipped gun improve from Constable to Marsh Patrol to Warden.
 
 Try the [coach depot approach in Highcross](docs/atlas/index.html#map?district=H&pin=HP07&routes=1) or [the mill approach in Blackpine](docs/atlas/index.html#map?district=P&pin=PP01&routes=1). Select any start and choose **Compare routes** to see two ways through the same area. The [district notes](design/maps/RAID-FLOW.md) explain the sights, supplies and risks along the way.
 
@@ -198,7 +207,7 @@ Native launch options include `--eco`, `--low`, `--medium`, `--high`, `--ultra`,
 
 ## Stash artwork
 
-The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) supplies 134 item illustrations and 204 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
+The [Stash library](art/models/Dead%20Current%20-%20Stash.blend) covers 173 item illustrations and 204 fitted layers. See the [batch and lighting guide](art/icons/README.md) or [compare the three light rigs](captures/ui/stash-lighting.webp). To render just a few items from a saved artist copy, run the following from the project root.
 
 ```sh
 python3 tools/render-icons.py --items Lumen Torch --blend "art/models/Dead Current - Stash.blend"

@@ -156,7 +156,10 @@ dialog::backdrop{background:#03080bd9;backdrop-filter:blur(5px)}
 .card-top button{width:33px;height:33px}
 #bookmark[aria-pressed=true]{color:#ffd283}
 #bookmark[aria-pressed=true] svg{fill:#ffd283}
-.card-copy{padding:0 16px 15px}
+.card-copy{display:flow-root;padding:0 16px 15px}
+.key-model{float:right;display:grid;place-items:center;margin:0 0 6px 10px;border:1px solid var(--line);border-radius:5px;background:var(--ink)}
+.key-model:hover,.key-model:focus-visible{border-color:var(--green)}
+.key-model img{object-fit:contain;padding:5px}
 .card-copy h2,#walk h2,.viewer h2,.sheet-title{font-weight:700;line-height:1.13;letter-spacing:-.035em}
 .card-copy h2{font-size:26px}
 .card-copy small,#walk small{display:block;font:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-top:7px}

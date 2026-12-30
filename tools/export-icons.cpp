@@ -28,7 +28,13 @@ constexpr const char *keys[] = {
     "ChoirLarynx","OperatorCord","ListenerHorn","HartAntler","PorterTendon",
     "BellClapper","MothWing","TollThumb","NegativeLens","KilnRib",
     "RaspHock","VeninFang","HaloFilament","CankerBladder","ChoirReed","OperatorNode","ListenerDrum",
-    "HartHeart","PorterDisc","BellYoke","MothAntenna","TollGland","NegativePetal","KilnLung"
+    "HartHeart","PorterDisc","BellYoke","MothAntenna","TollGland","NegativePetal","KilnLung",
+    "MatLoom", "MatSeal", "MatSterile", "MatBush", "MatDriver", "MatPanel", "MatCloth",
+    "MatBrine", "MatPlate", "MatFilter", "MatMarrow", "MatTile", "MatBlank", "MatKelp",
+    "MatBraid", "MatDie", "MatQuartz", "MatRotor", "MatLamp", "MatSlide", "MatFlask",
+    "MatSnips", "MatAwl", "MatMeter", "MatShears", "MatRivet", "MatScale", "MatForceps",
+    "MatGauge", "MatSpigot", "MatOpticKey", "MatShuttle", "MatVice", "RadioKey", "LabKey",
+    "PayKey", "RescueKey", "TestKey", "GuardKey"
 };
 static_assert(std::size(keys)==Count);
 using Triangle=std::array<int,13>;

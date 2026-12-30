@@ -74,7 +74,7 @@ inline int structures(const Ray &ray,WorldState bits,bool stop=false) {
 inline bool audible(Vec a,Vec b,WorldState bits,float deckA=0,float deckB=0) {
     Ray ray=segment(a,b,bits,deckA,deckB);
     if(structures(ray,bits,true))return false;
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     float lo,hi;
     for(int i=0;i<int(doors.size());i++)
         if(gateContact(bits,i,doors[i],[&](const Block &leaf) {

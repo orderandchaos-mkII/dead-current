@@ -9,6 +9,15 @@
 #include <cstdlib>
 using namespace dc;
 int main(int argc,char** argv) {
+    if(argc==2 && string(argv[1])=="--locks"){
+        for(const auto &r:locks::plans){
+            const auto area=contracts::searchArea(r);
+            std::printf("%d\t%s\t%d\t%s\t%d\t%d\t%s\t%.5f\t%.5f\t%.5f\t%d\n",
+                r.key-RadioKey+1,items[r.key].name,r.district,r.address,r.cache,r.source,
+                r.area,area.centre.x,area.centre.z,area.radius,r.job);
+        }
+        return 0;
+    }
     // Export just the fields displayed at the trader and on the street
     // plan. Use the live inventory and site indices, including upper decks.
     if(argc==3 && string(argv[1])=="--contracts"){

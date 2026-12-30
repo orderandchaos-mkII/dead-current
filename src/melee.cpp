@@ -71,8 +71,8 @@ bool surface(const Ray &r,WorldState bits,float radius,ContactSound &material,Ve
 #ifdef DC_FULL_DISTRICTS
     if(bits.liftTravel<44)test(bits.shutter(),ContactSound::Metal);
 #endif
-    for(int k=0;k<int(d.doors.size());k++)
-        gateContact(bits,k,d.doors[k],[&](Block b){return test(b,ContactSound::Metal);});
+    for(int k=0;k<int(d.barriers().size());k++)
+        gateContact(bits,k,d.barriers()[k],[&](Block b){return test(b,ContactSound::Metal);});
     point=r.a+(r.b-r.a)*nearest;
     return nearest<1;
 }

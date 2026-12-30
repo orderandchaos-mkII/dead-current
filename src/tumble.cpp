@@ -82,7 +82,7 @@ Pose brace(const Actor &v,const ThrowBody &b,int age,WorldState bits) {
 }
 
 ContactSound material(Vec p,WorldState bits) {
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for(int i=0;i<int(doors.size());++i)
         if(gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(p,leaf,.39f);}))
             return ContactSound::Metal;

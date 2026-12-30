@@ -351,6 +351,7 @@ void audit(int area){
     const auto &d=world(g.bits);
     const auto &m=trial::layout(area);
     WorldState openGates{0x3fff,uint8_t(area)};
+    openGates.unlatched=7;
     check(g.command(0,{Action::Deploy}),"Deploy",area);
     const auto &b=g.p[0];
     check(b.exits==((d.spawns[b.spawn].z<0)?12:3),"Assigned two opposite exits",area);
@@ -406,7 +407,7 @@ void audit(int area){
         }
         check(sheltered(inside,openGates),"Inside sill covered",j,inside);
         check(run(d.spawns[j%d.spawns.size()],inside,openGates),"Entrance route",j,inside);
-        if(l.gate>=0)check(dist(l.at,d.doors.at(l.gate))<.002f,"Door location",j,l.at);
+        if(l.gate>=0)check(dist(l.at,d.barriers().at(l.gate))<.002f,"Door location",j,l.at);
     }
     std::printf("Tested %zu exterior thresholds\n",m.thresholds.size());
     for(int j=0;j<int(m.cameras.size());++j){

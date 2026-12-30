@@ -2,6 +2,9 @@
 #include "dialogue.hpp"
 #include "navigation.hpp"
 #include "orders.hpp"
+#include "militia.hpp"
+#include "locks.hpp"
+#include "facilities.hpp"
 #include "rooms.hpp"
 #include "puddles.hpp"
 #include "storm.hpp"
@@ -266,6 +269,9 @@ void Game::reset() {
         // its bodies, against the same occupied streets the first client sees.
         spawnScavs();
     }
+#ifdef DC_FULL_DISTRICTS
+    locks::stock(*this,raidSeed);
+#endif
 }
 namespace {
 // Empty small piles first so split cash can pay for an item even when
@@ -372,6 +378,7 @@ void Game::settle(int id, bool success,bool consumed) {
     u.gear.quick = b.gear.quick;
     log.credits=carried[id].credits(b.gear);
     if (success) {
+        facility::account(u,b.gear,carried[id],outbound[id]);
         if (log.credits) carried[id].stashCredits(b.gear,u.stash);
         quietRelics(id);
         // A distinct stream keeps cosmetic drops out of the combat RNG.
@@ -380,7 +387,7 @@ void Game::settle(int id, bool success,bool consumed) {
         // cannot be accidentally sold, redeployed or lost in another raid.
         for (int j = 0; j < jobCount; j++) {
             int mask = 1 << j;
-            if (jobs[j].district != bits.district || !(b.found & u.accepted & mask)) continue;
+            if (jobs[j].district != bits.district || !(b.found & u.accepted & mask) || !locks::eligible(b,j)) continue;
             if (jobs[j].objective==Objective::Recover) {
                 auto it = std::find(b.gear.cells.begin(), b.gear.cells.end(), jobs[j].item);
                 if (it != b.gear.cells.end()) {
@@ -475,6 +482,7 @@ bool Game::command(int id, Command c) {
         const auto &job=jobs[k];
         if (job.objective!=Objective::Supply || job.district!=bits.district ||
             b.opened!=job.site || !reachable(id,job.site)) return fail(Problem::OutOfReach);
+        if (!locks::eligible(b,k))return fail(Problem::BringKey);
         if (b.searching()) return fail(Problem::Searching);
         // A deliberate hand-off uses one loose supply. Never unpack a
         // nested kit or spend anything on opening the search panel.
@@ -535,6 +543,8 @@ bool Game::command(int id, Command c) {
     }
     if (actor.hp <= 0) {
 #ifdef DC_FULL_DISTRICTS
+        if(op>=Op::StartBatch && op<=Op::WithdrawParts)
+            return facility::transact(u,c,facility::now(),problem);
         if(op==Op::ExpandStash) {
             // Confirm the exact shelf and price. A repeated command
             // must never purchase the next tier.
@@ -643,6 +653,13 @@ bool Game::command(int id, Command c) {
             b.gear = u.gear;
             beginDiet(id);
             carried[id] = std::move(u.packed);
+#ifdef DC_FULL_DISTRICTS
+            for(const auto &r:locks::plans)
+                if(r.district==bits.district && locks::carrying(*this,id,r.key))
+                    b.entryKeys|=1u<<locks::circuit(r);
+#endif
+            for(int k=0;k<int(std::size(facility::salvage));++k)
+                outbound[id][k]=facility::carried(facility::salvage[k],b.gear,carried[id]);
             u.packed = {};
             u.gear.clearGear();
             // Draw from the player's exposed stacks, active first. Deploying
@@ -840,6 +857,21 @@ bool Game::command(int id, Command c) {
         actor.jump=actor.speed=actor.lean=b.vy=0;
         b.portal={};
         actor.pose=0;
+        return true;
+    }
+#endif
+#ifdef DC_FULL_DISTRICTS
+    case Op::UnlockRoom: {
+        const auto *r=locks::forDoor(bits,k);
+        if(!raid || c.value!=round || !r || !locks::inReach(*this,id,k))return fail(Problem::OutOfReach);
+        if(!walking && !locks::carrying(*this,id,r->key))return fail(Problem::NeedKey);
+        bits.unlatched|=1u<<locks::circuit(*r);
+        bits.position(k,WorldState::travel);
+        for(int j=k&~1;j<(k&~1)+2;++j){
+            const auto at=world(bits).barriers()[j];
+            emit(Sound::Door,id,at,1.f);
+            hear(at,13,id);
+        }
         return true;
     }
 #endif
@@ -1082,26 +1114,8 @@ void Game::damage(int target, float amount, int source, Zone zone, Impact impact
             const int post=bots[target].post;
             if (post>=0 && post<int(relief.lastLoss.size()))
                 relief.lastLoss[post]=std::max(1,time);
-            c.bag[Credits]=pocketCredits(raidSeed,bits,target,time);
-            c.bag[rng() % 4]++;
-            c.bag[roll() < .5f ? Bandage : Patch]++;
-            c.bag[Shell]++;
-            if (policeVest(victim)!=None) c.bag[policeVest(victim)]++;
-            if (roll() < .46f) c.bag[Webbing]++;
-            for (int j=0;j<2;++j) {
-                Item piece=j==0 ? Shell : policeVest(victim);
-                if (piece!=None) c.packs.setLoss(Pockets::storeKey(piece),bots[target].wornLoss[j]);
-            }
-            const auto &kit=bots[target].issued;
-            Item carriedFrame=None;
-            if (kit.zoom()>0) {
-                c.packs.setKit(Pockets::storeKey(kit.frame),kit);
-                carriedFrame=kit.frame;
-            } else if (roll()<.38f) carriedFrame=kit.frame!=None ? kit.frame : roll()<.5f ? Vesper : Lumen;
-            if (carriedFrame!=None) ++c.bag[carriedFrame];
-            if (roll() < .48f) c.bag[Torch]++;
-            Item charge=carriedFrame==None ? KiteSpark : ammoFor(carriedFrame);
-            c.bag[charge]+=stockLot(charge)/2+(raidSeed+time+target)%stockLot(charge);
+            garrison::remains(c,victim,bots[target],pocketCredits(raidSeed,bits,target,time));
+            bots[target].passKey=None;
         }
         if(victim.visitor()==Visitor::Porter) {
             dropLuggage(target);
@@ -1175,6 +1189,8 @@ void Game::shiftDoor(int i, int source, float volume) {
     events.back().tone=uint8_t(WorldState::travel-bits.remaining(i));
 }
 void Game::slideDoors() {
+    for(int i=WorldState::gates;i<int(world(bits).barriers().size());i+=2)
+        if(const int left=bits.remaining(i))bits.position(i,left-1);
     const auto &doors=world(bits).doors;
     for (int i=0;i<int(doors.size());++i) {
         const int left=bits.remaining(i);

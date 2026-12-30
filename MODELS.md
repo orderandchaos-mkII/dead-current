@@ -1,6 +1,6 @@
 # Models for Dead Current
 
-Open any project in Blender 5.3.1 and use **File → Save As** for a working copy. The eight libraries contain **818 editable meshes**. Choose **Current File** in the Asset Browser to find a model, then use Edit Mode to inspect its edges. The [wireframe comparison](captures/Retopology.webp) shows the same poses before and after retopology. The [mesh report](art/models/topology.csv) gives counts for every asset.
+Open any project in Blender 5.3.1 and use **File → Save As** for a working copy. The eight libraries contain **857 editable meshes**. Choose **Current File** in the Asset Browser to find a model, then use Edit Mode to inspect its edges. The [wireframe comparison](captures/Retopology.webp) shows the same poses before and after retopology. The [mesh report](art/models/topology.csv) gives counts for every asset.
 
 On macOS, double-click [Generate Models.command](Generate%20Models.command) to open District Props. From the project root, run `./"Generate Models.command" creatures` to open Creatures. The launcher accepts `props`, `characters`, `creatures`, `streets`, `stash`, `finds`, `frontages` and `crossings`. It opens the saved library without rebuilding it.
 
@@ -12,7 +12,7 @@ On macOS, double-click [Generate Models.command](Generate%20Models.command) to o
 | [Creatures](art/models/Dead%20Current%20-%20Creatures.blend) | 82 | 35,704 | 18 [Throughborn](art/models/throughborn/README.md) poses, 12 [Hollow](captures/hollows/pack.webp) poses, Choir, Undertide and 50 modular anatomy meshes. |
 | [District Props](art/models/Dead%20Current%20-%20District%20Props.blend) | 151 | 26,715 | Vehicles, equipment, furniture and pipework with pigment names, sockets and loot markers. |
 | [Street Works](art/models/Dead%20Current%20-%20Street%20Works.blend) | 168 | 51,560 | 156 [street models](art/streets/README.md) plus 12 separate review models. Only the first 156 enter the street export. |
-| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 142 | 71,355 | [134 items](captures/stash-items.webp) and eight removable iron sights drive 338 [inventory views](art/icons/README.md). |
+| [Stash](art/models/Dead%20Current%20-%20Stash.blend) | 181 | 85,563 | [173 items](captures/stash-items.webp) and eight removable iron sights drive 377 [inventory views](art/icons/README.md). |
 | [Finds](art/models/Dead%20Current%20-%20Finds.blend) | 199 | 47,264 | Five textured originals, 50 workshop models and 144 near and far meshes for pickups and searchable containers. |
 | [Frontages](art/models/Dead%20Current%20-%20Frontages.blend) | 27 | 2,239 | [Walls, doorways, salt growth and a mast](#walls-doors-and-the-floodwall). |
 | [Crossings](art/models/Dead%20Current%20-%20Crossings.blend) | 16 | 3,936 | Gates, landings and lift parts from the original eight exits. See the [12 current outdoor exits](captures/Thresholds.webp). |
@@ -29,7 +29,7 @@ Drag any view to turn the whole row. Select a mesh to see both vertex, face and 
 
 The [Blender tools](tools/retopology.py) join matching edges, keep moving sections and incompatible skin weights separate, and preserve colour, UVs and normals at face corners. Quad strips follow the existing surface. Triangles remain at bends, seams and detail where joining would change the surface. Some flat-shaded meshes have a **Render facets** modifier. Leave it off in the viewport to edit the quads and on for the final render.
 
-Across the eight projects, **716,649 input vertices became 431,688 editable vertices**. Face counts went from 519,943 to 381,906, including 265,170 quads. These totals count each mesh once, including separate detail levels, states and studies. They exclude linked previews and the studio scenery. The inputs come from the current generators, GLBs and game data. Counts start after import and removal of hidden mating faces. Splitting surfaces that touch only at a point can increase the vertex count of an individual mesh.
+Across the eight projects, **733,245 input vertices became 448,284 editable vertices**. Face counts went from 534,971 to 398,886, including 279,378 quads. These totals count each mesh once, including separate detail levels, states and studies. They exclude linked previews and the studio scenery. The inputs come from the current generators, GLBs and game data. Counts start after import and removal of hidden mating faces. Splitting surfaces that touch only at a point can increase the vertex count of an individual mesh.
 
 GLBs and the engine still use triangles. The reduction in Blender vertices measures editing complexity. Frame costs depend on the live pose, detail level and visible scenery. The new crossing export removes 52 internal triangles from the windmill and sluice. The other surfaces retain their render triangles through the topology pass.
 

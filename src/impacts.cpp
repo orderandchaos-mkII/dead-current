@@ -504,7 +504,7 @@ void Impacts::trace(V3 from, V3 to, V3 normal, bool struckSurface, bool hitActor
     // or on the wrong side of a closing gate. Keep the contact regardless.
     mark.visible=paint.owner<0;
     if (!mark.surface || std::abs(normal.y)>.2f) return;
-    const auto &doors=world(bits).doors;
+    const auto &doors=world(bits).barriers();
     for (int i=0;i<int(doors.size());++i) {
         if (!inside(flat(to),doors[i].shape(),.012f) || to.y>elevation(flat(to),bits)+2.91f) continue;
         if (gateContact(bits,i,doors[i],[&](const Block &leaf){return inside(flat(to),leaf,.012f);})) {
@@ -596,8 +596,8 @@ void Impacts::blood(V3 at, Vec push, bool lethal, WorldState bits, unsigned seed
     const auto &district = world(bits);
     for (const auto &b : district.blocks)
         surface(b, -1);
-    for (int i = 0; i < int(district.doors.size()); ++i)
-        gateContact(bits,i,district.doors[i],[&](const Block &b){ surface(b,i); return false; });
+    for (int i = 0; i < int(district.barriers().size()); ++i)
+        gateContact(bits,i,district.barriers()[i],[&](const Block &b){ surface(b,i); return false; });
 }
 
 // Sample movement in simulation metres, not render frames. No route is
@@ -1071,7 +1071,7 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
             if(wall.door<0) {paint(wall,f);continue;}
             const float gap=bits.aperture(wall.door);
             if(gap>=1) continue;
-            const auto frame=world(bits).doors[wall.door].shape();
+            const auto frame=world(bits).barriers()[wall.door].shape();
             const float half=frame.w*.5f;
             // A stamp on a shut door can span the seam. Reuse the same
             // brush coordinates on each half and clip behind both jambs.
@@ -1157,7 +1157,7 @@ void Impacts::draw(Renderer &r, Vec camera, WorldState bits, int quality) const 
         if (e.door>=0) {
             const float gap=bits.aperture(e.door);
             if (gap>=1) return false;
-            const auto &leaf=world(bits).doors[e.door];
+            const auto &leaf=world(bits).barriers()[e.door];
             const auto frame=leaf.shape();
             float &coordinate=leaf.crosswise?p.z:p.x;
             const float center=leaf.crosswise?frame.z:frame.x;

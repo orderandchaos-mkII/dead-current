@@ -1,4 +1,5 @@
 #include "game.hpp"
+#include "locks.hpp"
 #include "navigation.hpp"
 #include "district-activity.hpp"
 
@@ -143,6 +144,7 @@ int nextSite(const Game &g, int id, const std::bitset<lootLimit> &visited, float
         for (int j = firstScav; j < actors; j++)
             reserved |= j != id && g.a[j].hp > 0 && g.scavs[j - firstScav].site == i;
         if (reserved) continue;
+        if(locks::restricted(sites[i],g.bits))continue;
         float d = dist(g.a[id].pos, sites[i]);
         float score = d + (visited.any() ? 2 * std::max(0.f, spacing - d) : 0.f);
         // A shelf on the other side of a wall may be a long walk away.
@@ -211,7 +213,7 @@ bool takeOne(Scavenger &s, Loot &source) {
     bool turn = false;
     float kg = s.gear.weight();
     for (int k = 0; k < Count; k++) {
-        if (!source.bag[k]) continue;
+        if (!source.bag[k] || questKey(k)) continue;
         const int priority=k==Credits ? source.bag.unitsAt(source.bag.stackPos(Credits)) :
                            raidOnly(k) ? 1000 : items[k].value;
         if (priority <= value || kg + items[k].kg > maxLoad) continue;
@@ -371,6 +373,8 @@ void Game::enterScav(int i,Vec at,int lane) {
     gear.active = Holster;
     gear.arms[Holster].frame = Kite;
     gear.arms[Holster].charge = uint8_t(stockLot(KiteSpark));
+    v.weapon={Kite};
+    v.swing.grip=Grip::Short;
     gear.worn[Backpack - Head] = circuits[i].pack;
     if (i == 1 || i == 3 || i==6) gear.worn[Body - Head] = Weave;
     if (i == 0 || i == 3 || i==4) {

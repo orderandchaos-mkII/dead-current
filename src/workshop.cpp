@@ -89,6 +89,22 @@ void App::trade() {
     const bool active=profile.accepted&mask,ready=profile.secured&mask,done=profile.done&mask;
     ui.text(p,369,job.name,20);
     ui.text(p+inner,371,to_string(job.reward)+" CR",17,mint,1);
+    int destination=contracts::nextDistrict(profile,contract);
+    bool packKey=false;
+    string keyHint;
+#ifdef DC_FULL_DISTRICTS
+    const auto *lock=locks::mission(contract);
+    if(lock && !done && !ready) {
+        const string name=items[lock->key].name;
+        packKey=!contracts::packed(profile,lock->key) && contracts::stored(profile,lock->key);
+        keyHint=packKey?"Pack the "+name+" before deploying.":
+            destination!=job.district?"Extract with the "+name+". Search the area and its guards.":name+" packed. Open either entrance, then extract.";
+        fitText(ui,p,392,job.brief,14,inner);
+        ui.icon(lock->key,p,408,23,23);
+        const string clue=string(districts[lock->source].name)+"  /  "+lock->area;
+        fitText(ui,p+32,413,clue,14,inner-32,gold);
+    } else
+#endif
     wrapped(ui,p,396,job.brief,14,inner);
     ui.icon(job.item,p,434,46,46);
     const string place=string(d.name)+"  /  "+contracts::location(job)+(site.level?" upstairs":"");
@@ -112,13 +128,13 @@ void App::trade() {
             fitText(ui,x+9,573,jobs[j].name,15,step-24);
         }
     } else {
-        const bool remote=online && game.bits.district!=job.district;
+        const bool remote=online && game.bits.district!=destination;
         const char *hint=done?"Delivered":ready?"Extracted. Hand in for payment.":
             remote?"Join a host running this district.":
             job.objective==Objective::Supply?"Search, leave one loose supply, then extract.":
             job.objective==Objective::Survey?"Finish the search and extract.":
             job.objective==Objective::Recover?"Extract with the item from this site.":"Make the kill in the marked area and extract.";
-        fitText(ui,p,527,hint,14,inner,gray);
+        fitText(ui,p,527,keyHint.empty()?hint:keyHint,14,inner,packKey?gold:gray);
         const Item note=enclosure[contract];
         float width=inner;
         if(active && note!=None && profile.canIssue(note)) {
@@ -127,12 +143,13 @@ void App::trade() {
         }
         if(!done || contract<storyCount) {
             string label=done?"READ RELAY LOG":ready?"HAND IN   /   "+to_string(job.reward)+" CR":
-                active?"DEPLOYMENT":"ACCEPT CONTRACT";
+                active?(packKey?"STASH   /   PACK KEY":destination!=job.district?"DEPLOYMENT   /   FIND KEY":"DEPLOYMENT"):"ACCEPT CONTRACT";
             if(button(p,561,width,label,!done,40)){
                 if(done){leaf=relay::openLeaves+contract;show(Relay);return;}
                 if(ready)command(Action::Deliver,contract,vendor);
                 else if(active){
-                    if(!online)chooseDistrict(job.district);
+                    if(!online)chooseDistrict(destination);
+                    if(packKey){show(Pack);return;}
                     show(Briefing);return;
                 } else command(Action::Accept,contract,vendor);
             }
@@ -140,8 +157,8 @@ void App::trade() {
 #ifdef DC_FULL_DISTRICTS
         else {
             for(const auto &r:recipes)if(r.job==contract){
-                if(button(p,561,width,"FABRICATE",false,40)) {
-                    show(Bench);fabricating=true;return;
+                if(button(p,561,width,"TRADER TOOLS",false,40)) {
+                    show(Facilities);plant.tab=PlantView::Tools;return;
                 }
                 break;
             }
@@ -275,48 +292,46 @@ void benchStats(Ui &ui, float left, float w, const Kit &arm, const Kit &trial,bo
 
 #include "workbench-ui.inc"
 
+void App::traderTools() {
+#ifdef DC_FULL_DISTRICTS
+    auto &u=user();
+    const float left=52,right=ui.w-52;
+    ui.text(left,99,"TRADER TOOLS",20,mint);
+    ui.text(right,101,"Materials come from the main stash.",15,gray,1);
+    for(int i=0;i<int(std::size(recipes));++i) {
+        const auto &r=recipes[i];
+        const bool open=u.done&(1<<r.job);
+        const float y=143+i*92,x=left+(right-left)*.29f;
+        ui.rect(left,y,right-left,84,ink,.94f);
+        ui.icon(r.output,left+10,y+11,62,62);
+        ui.text(left+85,y+16,r.tool,14,open?mint:gray);
+        ui.text(left+85,y+42,string(items[r.output].name)+"  x"+to_string(r.count),17,white);
+        auto input=[&](float dx,Item item,int need) {
+            ui.icon(item,dx,y+17,46,46);
+            fitText(ui,dx+56,y+17,items[item].name,15,(right-x-200)*.5f-60);
+            ui.text(dx+56,y+44,to_string(u.stash[item])+" / "+to_string(need),14,u.stash[item]>=need?mint:orange);
+        };
+        input(x,r.first,r.input);
+        input(x+(right-x-200)*.5f,r.second,1);
+        if(!open) {
+            ui.text(right-100,y+11,"UNLOCK WITH",12,gray,.5f);
+            if(button(right-180,y+32,160,jobs[r.job].name,false,38)){visit(r.job);return;}
+        } else if(u.stash[r.first]>=r.input && u.stash[r.second]) {
+            if(button(right-180,y+22,160,"MAKE",true,40))command(Action::Fabricate,i);
+        } else ui.text(right-100,y+34,"NEED MATERIALS",14,gray,.5f);
+    }
+#endif
+}
+
 void App::bench() {
     auto &u = user();
     auto &g = u.gear;
     if(work.rack) {weaponRack();return;}
     float left = 52, right = ui.w - 52, rx = ui.w * .56f, edge = rx - 16;
-#ifdef DC_FULL_DISTRICTS
-    if(button(right-262,20,136,fabricating?"WEAPONS":"FABRICATE",fabricating,38)) {
-        fabricating=!fabricating;
-        work.presets=work.naming=work.overwrite=false;
-        work.deleting=work.selected=-1;
-        benchSpin=benchTilt=0;
-        benchDrag=benchLarge=false;
-        scroll=0;
-    }
-    if(fabricating) {
-        ui.text(left,99,"WORKSHOP",20,mint);
-        ui.text(right,101,"Materials come from the main stash.",15,gray,1);
-        for(int i=0;i<int(std::size(recipes));++i) {
-            const auto &r=recipes[i];
-            const bool open=u.done&(1<<r.job);
-            const float y=143+i*92,x=left+(right-left)*.29f;
-            ui.rect(left,y,right-left,84,ink,.94f);
-            ui.icon(r.output,left+10,y+11,62,62);
-            ui.text(left+85,y+16,r.tool,14,open?mint:gray);
-            ui.text(left+85,y+42,string(items[r.output].name)+"  x"+to_string(r.count),17,white);
-            auto input=[&](float dx,Item item,int need) {
-                ui.icon(item,dx,y+17,46,46);
-                fitText(ui,dx+56,y+17,items[item].name,15,(right-x-200)*.5f-60);
-                ui.text(dx+56,y+44,to_string(u.stash[item])+" / "+to_string(need),14,u.stash[item]>=need?mint:orange);
-            };
-            input(x,r.first,r.input);
-            input(x+(right-x-200)*.5f,r.second,1);
-            if(!open) {
-                ui.text(right-100,y+11,"UNLOCK WITH",12,gray,.5f);
-                if(button(right-180,y+32,160,jobs[r.job].name,false,38)){visit(r.job);return;}
-            } else if(u.stash[r.first]>=r.input && u.stash[r.second]) {
-                if(button(right-180,y+22,160,"MAKE",true,40))command(Action::Fabricate,i);
-            } else ui.text(right-100,y+34,"NEED MATERIALS",14,gray,.5f);
-        }
+    if(button(right-262,20,136,"FACILITIES",false,38)) {
+        show(Facilities);
         return;
     }
-#endif
     const Slot source=benchSource(work,u);
     const Kit arm=u.weapon(source);
     if(work.frame!=None && arm.frame!=work.frame) {
