@@ -157,6 +157,28 @@ P HollowRagdoll::Gait::socket(int j) const {
     float spread=1.f+.014f*breath+.116f*challenge-.086f*charge+.067f*snap-.044f*sag;
     return {.505f*std::cos(theta)*spread,.544f*std::sin(theta)*spread,0};
 }
+// Shared by the rendered anatomy and the authoritative shot trace.
+float HollowRagdoll::Gait::toothLength(int j,float side) const {
+    const float worn=.5f+.5f*std::sin(j*5.17f+side*1.24f);
+    return .097f+.07f*worn+.034f*charge;
+}
+float HollowRagdoll::Gait::bladderPulse(float hand) const {
+    return 1.f+.078f*std::sin(4*time+hand)+(.18f+.124f*hand)*charge-(.37f-.102f*hand)*snap;
+}
+P HollowRagdoll::Gait::sac(float hand,float size) const {
+    return {hand*(.637f+.064f*charge),-.454f-.073f*size,.116f+.103f*snap};
+}
+float HollowRagdoll::Gait::vaneAngle(float u) const {
+    return .18f+u*(1.267f+.088f*charge-.174f*snap);
+}
+P HollowRagdoll::Gait::vane(float hand,float u) const {
+    const float theta=vaneAngle(u);
+    return {hand*.966f*std::cos(theta),.33f+1.106f*std::sin(theta),
+            .039f+.048f*std::sin(4*u)+u*(.174f*snap-.131f*charge)};
+}
+P HollowRagdoll::Gait::chin() const {
+    return {0,-.918f+.049f*std::sin(time*2)-.108f*challenge+.118f*snap+.09f*strain,.165f+.088f*snap};
+}
 Vec HollowRagdoll::Gait::pupil(int j) const {
     const float look=1-focus;
     const float theta=angle(j);

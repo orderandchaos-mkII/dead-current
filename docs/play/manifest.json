@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 31774612,
-    "sha256": "46072cc83025fc5074f6138c1ffb7ef665a1de6d03b2280b1f29c0df3c058d04"
+    "bytes": 31778227,
+    "sha256": "e73b3a4ba44f9b0e620edde9691a871556863b7c1e96a64762ac05149af9215e"
   },
   {
     "path": "data/type.bin.gz",
@@ -11,8 +11,8 @@
   },
   {
     "path": "data/soundbank.dcb",
-    "bytes": 24072800,
-    "sha256": "06310dcad1de74911226a7ad34c14872b508d3b76dc83b83e3aafc993811d203"
+    "bytes": 24098528,
+    "sha256": "fb0232ad37c800a916d323ce08d2d391bdaea18d86f403204a926db9d35358d9"
   },
   {
     "path": "data/ambience.dca",
@@ -71,8 +71,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 145767,
-    "sha256": "f39ff976860604282c5b526a6ee76e6be4eeec2e152ef6837ece80d7774d031b"
+    "bytes": 146090,
+    "sha256": "3ce3b7a45e8310d435be16509171948a8d83e09767f9d5e5d43d7d11ed7bc1bd"
   },
   {
     "path": "data/paint.glsl",

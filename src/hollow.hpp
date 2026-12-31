@@ -37,6 +37,12 @@ struct HollowRagdoll {
         Curl feeler(int j) const;
         array<Point,joints> plant(int j,const WorldState *bits) const;
         Point socket(int j) const;
+        float toothLength(int j,float side) const;
+        float bladderPulse(float hand) const;
+        Point sac(float hand,float pulse) const;
+        float vaneAngle(float u) const;
+        Point vane(float hand,float u) const;
+        Point chin() const;
         array<Point, joints> limb(int j) const;
         Point curl(int j, float u) const;
     };

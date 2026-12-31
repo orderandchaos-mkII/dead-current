@@ -225,6 +225,8 @@ void Renderer::init(const string &dir) {
     const auto vertex=read("scene.vert");
     const auto fragment=constants+paint+"\n"+read("scene.frag");
     complete.init(shaders(vertex,fragment));
+    apertures.init(shaders(vertex,"#define DC_APERTURE\n"+fragment));
+    aperturesReady=false;
 #if defined(DC_FULL_DISTRICTS) && !defined(DC_OFFSCREEN)
     solid.init(shaders(vertex,"#define DC_SOLID\n"+fragment));
 #endif
@@ -1189,6 +1191,14 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
     const float heat=!v.menu && !v.cleanPlate && !held ?
         clamp(p.diet.left(Benefit::Heat)/36.f,0.f,1.f) : 0.f;
     const bool power=!v.menu && !g.outage(q);
+    auto cameraInputs=[&](const SceneInputs &s){
+        glUniform3f(s.eye,q.x,eye,q.z);
+        glUniform4f(s.rot,sy,cy,sp,cp);
+        glUniform2f(s.cant,std::cos(cant)-1,std::sin(cant));
+        glUniform2f(s.res,width,height);
+        glUniform2f(s.lens,lensX,focal);
+        glUniform1f(s.vision,power && p.vision ? 1 : 0);
+    };
     sceneUniforms([&](const SceneInputs &s){
 #ifdef DC_FULL_DISTRICTS
         glUniform4fv(s.mirrorLights,16,mirrors.data());
@@ -1199,15 +1209,10 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         glUniform4fv(s.lights,4,ls);
         glUniform4fv(s.portable,2,positions);
         glUniform4fv(s.cones,2,cones);
-        glUniform3f(s.eye,q.x,eye,q.z);
-        glUniform4f(s.rot,sy,cy,sp,cp);
-        glUniform2f(s.cant,std::cos(cant)-1,std::sin(cant));
-        glUniform2f(s.res,width,height);
-        glUniform2f(s.lens,lensX,focal);
+        cameraInputs(s);
         glUniform1f(s.torch,power && p.torch ? (p.gear.helmetMod==Torch ? 1.25f : 1.f) : 0);
         glUniform1f(s.night,g.night && !v.menu ? 1 : 0);
         glUniform1f(s.thermal,heat);
-        glUniform1f(s.vision,power && p.vision ? 1 : 0);
     });
     const V3 camera{q.x,eye,q.z}, across{cy,0,sy}, above{-sy*sp,cp,cy*sp};
     const auto firing=gunfire(g,id,v,camera,focal,cant);
@@ -1700,13 +1705,24 @@ void Renderer::render(const Game &g, int id, View v, int w, int h) {
         // stored in scene alpha. Leave untouched pixels exactly as drawn.
         returns.draw(*this,g,t,v.quality>=2);
         particle_fx::drawTear(*this,g,camera,across);
-        if(!data.empty()) {
-            glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
-            glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
-            flush();
-            glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-            glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
-        }
+    }
+    if(!aperturesReady || !data.empty()) {
+        // ANGLE creates a Metal pipeline on its first draw with this
+        // blend/write mask, even for a tear hidden behind a building.
+        // Exercise it with a zero-area triangle on the first scene frame.
+        if(data.empty())data.resize(3);
+        aperturesReady=true;
+        glUseProgram(apertures.id);
+        cameraInputs(apertures);
+        encounters.fogInputs(apertures);
+        glUniform1f(apertures.coordScale,1);
+        glUniform1f(apertures.time,t);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_TRUE);
+        glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
+        flush();
+        glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+        glColorMask(GL_TRUE,GL_TRUE,GL_TRUE,GL_FALSE);
+        glUseProgram(program);
     }
     const int drops=int((v.quality>=View::Medium?rainBudget[detailTier]:v.quality==View::Low?725:435)*air.rain);
     const Vec push=air.wind*air.drift;

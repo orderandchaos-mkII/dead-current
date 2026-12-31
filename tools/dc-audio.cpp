@@ -14,10 +14,31 @@ using Clock=std::chrono::steady_clock;
 double ms(Clock::time_point start) {
     return std::chrono::duration<double,std::milli>(Clock::now()-start).count();
 }
+// Only this offline tool needs the editable performance. Reject a missing
+// layer or an out-of-date bounce instead of shipping a synthetic fallback.
+Layers recordedBreath(int take) {
+    const auto root=fs::path(DC_BREATH_ROOT)/std::to_string(take+1);
+    auto read=[&](const string &name) {
+        const auto path=(root/name).string();
+        string why;
+        vector<float> v;
+        if(!readWave(path,v,why)) throw std::runtime_error(path+" "+why);
+        return v;
+    };
+    Layers layers;
+    for(size_t i=0;i<layers.size();i++)
+        layers[i]=read(std::to_string(i+1)+"-"+describe(fatigue).stems[i]+".wav");
+    const auto mix=combine(layers), reference=read(filename(fatigue,take));
+    if(mix.size()!=reference.size() || !std::equal(mix.begin(),mix.end(),reference.begin(),
+        [](float a,float b){return std::abs(a-b)<1.2e-6f;}))
+        throw std::runtime_error("Mismatched layers for "+filename(fatigue,take));
+    return layers;
+}
 void bake(const fs::path &path) {
     Bank bank;
     auto start=Clock::now();
     bank.generate();
+    for(int t=0;t<takes;t++)bank.clips[fatigue][t]=combine(recordedBreath(t));
     double bakeTime=ms(start);
     if(!path.parent_path().empty()) fs::create_directories(path.parent_path());
     if(!bank.save(path.string())) throw std::runtime_error("Could not write sound bank");
@@ -47,7 +68,7 @@ void stems(const fs::path &root) {
         string file=filename(p,t);
         auto group=fs::path(def.name)/std::to_string(t+1);
         fs::create_directories(root/group);
-        auto data=render(p,t);
+        auto data=p==fatigue ? recordedBreath(t) : render(p,t);
         auto sum=combine(data);
         auto roundTrip=[&](const string &file,const vector<float> &v) {
             string path=(root/group/file).string();

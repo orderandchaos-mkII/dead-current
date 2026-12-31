@@ -465,7 +465,8 @@ struct Renderer {
         GLint poleCount=-1, poleBulbs=-1, poleAim=-1, poleOverlap=-1;
         GLuint id=0;
         void init(GLuint shader);
-    } u{},complete{},solid{};
+    } u{},complete{},solid{},apertures{};
+    bool aperturesReady=false;
     bool splitPines() const {
         return solid.id && program==solid.id && loaded==mapSize::blackpine;
     }

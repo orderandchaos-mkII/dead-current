@@ -623,6 +623,7 @@ in vec3 P,inkRGB,N;
   float filament(float d,float radius,float pixel) {
     return (1.-smoothstep(radius,radius+pixel,abs(d)))*min(1.,(2.*radius+.001)/pixel);
   }
+#ifdef DC_APERTURE
   vec4 portalLight(vec2 q,float state,vec3 centre){
     float t=time;
     bool opened=state>.999, dying=state<0.;
@@ -729,6 +730,45 @@ in vec3 P,inkRGB,N;
     return vec4(hue+vec3(.86,.92,.918)*glare*fill,
         min(1.,lip+glow*level)*(state<0.?fill:1.)*(1.-smoothstep(2.,2.23,r)));
   }
+  // These three surfaces are the only translucent draws which must
+  // also cover the ink mask. Keep that blend variant small on Metal.
+  void main(){
+    int M=material;
+    float smoke=0.;
+    if(fogCount>0){
+      vec3 d=P-eye,dye=vec3(0.);
+      float reach=max(.001,length(d));
+      smoke=capsuleSmoke(d/reach,reach,dye);
+    }
+    if(M==106){
+      // A black, tapering split with an irregular hot rim. The shape is
+      // locked to the impact seed. The edge current moves along the cut.
+      float span=length(P-eye);
+      float v=N.y/(.35+.65*N.z);
+      vec2 q=vec2(v*4.7,Fibre.y);
+      float crease=noise(q)-.5+.34*(noise(q*3.5)-.5)+.18*(noise(q*10.)-.5);
+      float x=N.x-.24*v-.31*crease;
+      float halfWidth=.76*N.z*max(0.,1.-abs(v)*.94);
+      float cut=max(abs(x)-halfWidth,abs(v)-.99);
+      float px=clamp(fwidth(cut),.004,.13);
+      float rim=abs(cut);
+      float edge=1.-smoothstep(.012,.034+px,rim);
+      float outer=exp(-10.*rim);
+      float grain=noise(vec2(v*19.-Fibre.x*3.4,abs(x)*8.));
+      float film=1.-smoothstep(.0,px,cut);
+      vec3 dark=vec3(.024,.005,.067)+violet*.23*grain*grain;
+      vec3 ink=dark+violet*(outer*1.51+edge*.9)+vec3(1.,.78,1.)*edge*(.6+grain);
+      float alpha=max(film,smoothstep(.001,.57,outer)+edge);
+      alpha*=smoothstep(0.,.21,N.z)*(1.-smoothstep(69.,111.,span))*smoothstep(.5,2.,span);
+      color=vec4(ink,min(1.,alpha)*(1.-smoke));
+    }else{
+      float span=length(P-eye);
+      color=M==103?portalLight(N.xy,N.z,Fibre):portalApron(N.xy,N.z,inkRGB);
+      color.a*=(1.-smoke)*(1.-smoothstep(36.,57.,span));
+      if(vision>.5)color.rgb=vec3(.26,1.,.62)*dot(color.rgb,vec3(.46,.66,.29));
+    }
+  }
+#else
   // The water stays attached to one face. Separate lanes feed brief
   // rivulets. A bead accelerates down its trace, then the trail drains.
   float runlets(vec2 metres,float width){
@@ -972,36 +1012,6 @@ in vec3 P,inkRGB,N;
       float core=1.-smoothstep(.032,.082+aa*.66,r);
       float glow=exp(-3.9*r)*(1.-smoothstep(.72,1.,r));
       color=vec4(C*(glow*1.32+core)+vec3(.78,.64,1.)*core*N.z,1.-smoke);
-      return;
-    }
-    if(M==106){
-      // A black, tapering split with an irregular hot rim. The shape is
-      // locked to the impact seed. The edge current moves along the cut.
-      float span=length(P-eye);
-      float v=N.y/(.35+.65*N.z);
-      vec2 q=vec2(v*4.7,Fibre.y);
-      float crease=noise(q)-.5+.34*(noise(q*3.5)-.5)+.18*(noise(q*10.)-.5);
-      float x=N.x-.24*v-.31*crease;
-      float halfWidth=.76*N.z*max(0.,1.-abs(v)*.94);
-      float cut=max(abs(x)-halfWidth,abs(v)-.99);
-      float px=clamp(fwidth(cut),.004,.13);
-      float rim=abs(cut);
-      float edge=1.-smoothstep(.012,.034+px,rim);
-      float outer=exp(-10.*rim);
-      float grain=noise(vec2(v*19.-Fibre.x*3.4,abs(x)*8.));
-      float film=1.-smoothstep(.0,px,cut);
-      vec3 dark=vec3(.024,.005,.067)+violet*.23*grain*grain;
-      vec3 ink=dark+violet*(outer*1.51+edge*.9)+vec3(1.,.78,1.)*edge*(.6+grain);
-      float alpha=max(film,smoothstep(.001,.57,outer)+edge);
-      alpha*=smoothstep(0.,.21,N.z)*(1.-smoothstep(69.,111.,span))*smoothstep(.5,2.,span);
-      color=vec4(ink,min(1.,alpha)*(1.-smoke));
-      return;
-    }
-    if(M==103 || M==104){
-      float span=length(P-eye);
-      color=M==103?portalLight(N.xy,N.z,Fibre):portalApron(N.xy,N.z,inkRGB);
-      color.a*=(1.-smoke)*(1.-smoothstep(36.,57.,span));
-      if(vision>.5)color.rgb=vec3(.26,1.,.62)*dot(color.rgb,vec3(.46,.66,.29));
       return;
     }
     if(M==101 || M==102){
@@ -2942,3 +2952,4 @@ in vec3 P,inkRGB,N;
 #endif
     color=vec4(max(vec3(0.),col*vignette+grain),mode==5 ? 1. : plate);
   }
+#endif

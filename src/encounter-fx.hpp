@@ -36,12 +36,20 @@ struct EncounterFx {
             haze(a.center.x,a.center.y,a.center.z,a.radius,a.tint);
         }
     }
+    static_assert(std::tuple_size<decltype(g.beacons)>::value==12); // scene.frag fogVolumes
+    array<float,48> fields;
+    int fieldSize=0;
+    void fogInputs(const Renderer::SceneInputs &inputs) const {
+        glUniform1i(inputs.fogCount,fieldSize/4);
+        if(fieldSize)glUniform4fv(inputs.fogVolumes,fieldSize/4,fields.data());
+    }
     void prepare() {
+        fieldSize=0;
         if (r.encounterRound!=g.round || g.time<r.encounterFrame || view.menu) r.tellEnd.fill(0);
         r.encounterRound=g.round;
         r.encounterFrame=g.time;
         if (view.menu) {
-            r.sceneUniforms([](const auto &inputs){glUniform1i(inputs.fogCount,0);});
+            r.sceneUniforms([&](const auto &inputs){fogInputs(inputs);});
             return;
         }
         // A remote client receives the visible pose flag, never an AI target.
@@ -59,22 +67,16 @@ struct EncounterFx {
                 r.tellEnd[j]=g.time+int((1-a.progress())*ticks+.5f);
             else if (!r.tellEnd[j]) r.tellEnd[j]=g.time+ticks;
         }
-        array<float,48> fields;
-        static_assert(std::tuple_size<decltype(g.beacons)>::value * 4 == fields.size());
-        int n=0;
         for (auto &s:g.beacons) {
             int left=s.until-g.time;
             if (left<=0 || s.kind!=FogCapsule) continue;
-            fields[n++]=s.pos.x;
-            fields[n++]=s.floor(g.bits)+1.245f;
-            fields[n++]=s.pos.z;
+            fields[fieldSize++]=s.pos.x;
+            fields[fieldSize++]=s.floor(g.bits)+1.245f;
+            fields[fieldSize++]=s.pos.z;
             // A signed radius carries the ceiling flag without another uniform.
-            fields[n++]=(s.confined(g.bits)?-4.5f:4.5f)*clamp(std::min(600-left,left)/30.f,.08f,1.f);
+            fields[fieldSize++]=(s.confined(g.bits)?-4.5f:4.5f)*clamp(std::min(600-left,left)/30.f,.08f,1.f);
         }
-        r.sceneUniforms([&](const auto &inputs){
-            glUniform1i(inputs.fogCount,n/4);
-            if(n)glUniform4fv(inputs.fogVolumes,n/4,fields.data());
-        });
+        r.sceneUniforms([&](const auto &inputs){fogInputs(inputs);});
     }
 
     // Local lightning and fluid trails have deterministic, tapered bends.

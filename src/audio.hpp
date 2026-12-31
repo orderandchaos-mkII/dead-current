@@ -125,7 +125,10 @@ struct Mixer {
     RoomTail reverb;
     foley::Weather weather;
     foley::StormAudio stormAudio;
-    int lastBeat = -1, lastBreath = -100;
+    int lastBeat = -1;
+    struct Exertion {
+        int listener=-1, last=-1, next=0, take=-1;
+    } breath;
     int lastDistrict = -1, lastDistrictTick = -1;
     int lastWarningTick = -1;
     uint32_t seed = 413;
@@ -151,6 +154,7 @@ struct Mixer {
     void spent(const Event &e,const Actor &ear,WorldState bits,int time);
     void impactsFor(const Game &g,const Actor &ear,int id);
     void districtSounds(const Actor &ear, int time, WorldState bits,const Exchange &board={});
+    void breathing(const Actor &ear,const Player &p,int time,int id);
     void ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board={},const Game *game=nullptr);
     void talk(int id, Vec pos, const Actor &ear, WorldState bits, const float *pcm,
               Cover cover=Cover::Open, uint32_t pollMs=0);

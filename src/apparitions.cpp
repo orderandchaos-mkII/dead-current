@@ -681,8 +681,7 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         // reveals the roots as the neck arches and calls.
         for (float sign:{-1.f,1.f}) {
             V3 root=node+across*(.052f*sign)-radial*.104f+facing*.055f;
-            const float worn=.5f+.5f*std::sin(j*5.17f+sign*1.24f);
-            float length=.097f+.07f*worn+.034f*gait.charge;
+            const float length=gait.toothLength(j,sign);
             V3 end=root-radial*length+facing*(.035f+.074f*gait.challenge);
             const bool tusk=(j+int(sign))%3==0;
             if (close) {
@@ -711,9 +710,8 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         // One bladder drains a fraction before the other, pulling against
         // the tendons on the loaded side. Both feed the inner aperture.
         for (float hand:{-1.f,1.f}) {
-            const float pulse=body ? .76f : 1.f+.078f*std::sin(4*t+hand)+
-                (.18f+.124f*hand)*gait.charge-(.37f-.102f*hand)*gait.snap;
-            V3 sac=local(hand*(.637f+.064f*gait.charge),-.454f-.073f*pulse,.116f+.103f*gait.snap);
+            const float pulse=body ? .76f : gait.bladderPulse(hand);
+            V3 sac=vec(frame.place(gait.sac(hand,pulse)));
             if (middle) {
                 anatomy.fit(data,Anatomy::Bladder,full,sac,lateral*(.247f*pulse*hand),up*(.341f*pulse),
                             facing*(.229f*pulse),skin,signal*.79f);
@@ -730,12 +728,7 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         // Two broken semicircles surrounding the upper lashes. The charge
         // bridges small discontinuities, never closes the gap above the head.
         for (float hand : {-1.f,1.f}) {
-            auto angle=[&](float u) {return .18f+u*(1.267f+.088f*gait.charge-.174f*gait.snap);};
-            auto vane = [&](float u) {
-                float theta = angle(u);
-                return local(hand*.966f*std::cos(theta),.33f+1.106f*std::sin(theta),
-                             .039f+.048f*std::sin(4*u)+u*(.174f*gait.snap-.131f*gait.charge));
-            };
+            auto vane=[&](float u){return vec(frame.place(gait.vane(hand,u)));};
             V3 root=local(hand*.501f,.127f,-.044f),last=vane(0);
             if (middle)s.section(root,last,.047f,.034f,1,oil,4);
             else beam(root,last,.026f,signal,glow);
@@ -744,7 +737,7 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
             V3 edge{};
             const int steps=middle?8:6;
             for(int i=0;i<=steps;++i) {
-                float u=float(i)/steps, a=angle(u);
+                float u=float(i)/steps, a=gait.vaneAngle(u);
                 V3 radial=lateral*(hand*std::cos(a))+up*std::sin(a);
                 V3 p=vane(u);
                 if(i) {
@@ -776,7 +769,7 @@ void Renderer::hollow(const Actor &a, float t, Vec camera, const HollowRagdoll *
         }
     } else if (kind == 3) {
         // Extended drooping mandible, dotted with pale nodules.
-        V3 chin = local(0,body ? -.84f : -.918f+.049f*std::sin(t*2)-.108f*gait.challenge+.118f*gait.snap+.09f*gait.strain,.165f+.088f*gait.snap);
+        V3 chin=body ? local(0,-.84f,.165f+.088f*gait.snap) : vec(frame.place(gait.chin()));
         organ(chin,{.221f,.171f,.165f},skin,0,middle?7:4);
         if (middle) {
             const auto palate=local(0,-.526f,.027f);

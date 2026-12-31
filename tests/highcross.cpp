@@ -209,6 +209,7 @@ void fullParty(int district,unsigned seed) {
     auto rep=std::make_unique<Replication[]>(clients);
     auto sync=std::make_unique<StorageSync[]>(clients);
     auto frame=std::make_unique<Snapshot>();
+    auto whole=std::make_unique<Snapshot>();
     auto &g=*host;
     VERIFY(g.selectDistrict(district));
     std::bitset<journey::starts> starts;
@@ -261,6 +262,16 @@ void fullParty(int district,unsigned seed) {
             VERIFY(reader.ready() && peer.bits.district==district && frame->bits.district==district);
             peak=std::max(peak,packet.size);
             VERIFY(dist(frame->a[id].pos,g.a[id].pos)<.035f);
+            // The full snapshot sends ordinary bytes. Verify the motion
+            // bit planes against it as the crowd fills and slots vanish.
+            if(id==0 && t%60==0) {
+                VERIFY(decodeSnapshot(encodeSnapshot(g,id),*whole));
+                for(int j=0;j<actors;++j) {
+                    const auto &a=whole->a[j],&b=frame->a[j];
+                    VERIFY(a.faction==b.faction && a.wound==b.wound && a.limp==b.limp);
+                    VERIFY(a.look==b.look && a.laser==b.laser && a.braced==b.braced);
+                }
+            }
             if(id==0)for(int j=0;j<actors;++j){
                 const auto &sample=frame->a[j],&actor=g.a[j];
                 if(!actor.hp)continue;

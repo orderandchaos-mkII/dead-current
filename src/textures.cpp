@@ -380,27 +380,17 @@ Layers door(int take) {
     }
     return s.finish(.816f);
 }
+// Asset-free tests and recovery if the native cache is missing. The
+// shipped bank uses the four edited performances from art/audio/Live.
 Layers breath(int take) {
     Kit s(879,2,take);
-    s.rub(0,0,.326f,.94f,1541,4.9f,.36f,.45f);
-    s.rub(0,.017f,.32f,1.23f,617,3.1f,.21f,.27f);
-    s.rub(0,.092f,.201f,.38f,3667,3.71f,-.44f,.45f);
-    float t=s.between(.313f,.371f);
-    s.rub(1,t,.48f,1.47f,816,4.7f,-.553f,.24f);
-    s.rub(1,t+.029f,.408f,.71f,1839,3.4f,-.37f,.31f);
-    s.rub(1,t+.017f,.48f,1.92f,278,2.2f,-.28f,.19f);
-    // Rubber valve flex and the irregular voiced part of an exhale.
-    s.rub(2,t+.002f,.073f,.23f,735,1.7f);
-    s.ring(2,t,.052f,304,62);
-    auto &mask=s.part[2];
-    float phase=0,v=0;
-    for(int n=int(t*rate);n<int((t+.39f)*rate);n++) {
-        float u=(n/float(rate)-t)/.39f;
-        v+=.043f*(s.noise()-v);
-        phase+=tau*s.pitch*(143-77*u+39*v)/rate;
-        mask[n]+=.073f*std::sin(pi*u)*(.85f*std::sin(phase+v)+.36f*std::sin(2.02f*phase+v));
-    }
-    return s.finish(.55f);
+    s.rub(0,0,.296f,.84f,1541,2.9f,.24f,.45f);
+    const float t=s.between(.313f,.371f);
+    s.rub(1,t,.473f,1.47f,1032,2.4f,-.21f,.24f);
+    s.rub(1,t+.029f,.408f,.71f,1839,2.4f,-.18f,.31f);
+    s.rub(2,.073f,.174f,.32f,4625,2.f,-.24f,.45f);
+    s.rub(2,t,.364f,.27f,3718,1.7f,-.23f,.3f);
+    return s.finish(.49f);
 }
 Layers stride(int form,int take) {
     Kit s(590,8+form,take);

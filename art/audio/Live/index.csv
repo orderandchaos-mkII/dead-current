@@ -171,10 +171,10 @@ relay-door-1.wav,relay-door/1,46416,48000,0.967,latch,hinge,frame
 relay-door-2.wav,relay-door/2,46416,48000,0.967,latch,hinge,frame
 relay-door-3.wav,relay-door/3,46416,48000,0.967,latch,hinge,frame
 relay-door-4.wav,relay-door/4,46416,48000,0.967,latch,hinge,frame
-breath-1.wav,breath/1,42192,48000,0.879,inhale,exhale,mask
-breath-2.wav,breath/2,42192,48000,0.879,inhale,exhale,mask
-breath-3.wav,breath/3,42192,48000,0.879,inhale,exhale,mask
-breath-4.wav,breath/4,42192,48000,0.879,inhale,exhale,mask
+breath-1.wav,breath/1,38160,48000,0.795,inhale,exhale,air
+breath-2.wav,breath/2,39840,48000,0.83,inhale,exhale,air
+breath-3.wav,breath/3,42192,48000,0.879,inhale,exhale,air
+breath-4.wav,breath/4,61440,48000,1.28,inhale,exhale,air
 thunder-1.wav,thunder/1,221280,48000,4.61,crack,body,distant
 thunder-2.wav,thunder/2,200160,48000,4.17,crack,body,distant
 thunder-3.wav,thunder/3,234720,48000,4.89,crack,body,distant

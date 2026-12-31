@@ -1,4 +1,5 @@
 #include "net.hpp"
+#include "hollow.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <set>
@@ -109,6 +110,88 @@ void hits() {
     auto s=base.sweep(0,{{0,60},{0,56},1.6f,1.6f},Kit{Kite}.pulse(),base.bits);
     CHECK(s.target<0 && s.trail.kind==Fx::Surface && s.trail.normal.z>.99f);
 }
+void hollowShots() {
+    auto g=lane();
+    auto &v=g.a[clients];
+    v={};
+    v.faction=2;
+    v.pos={68,68};
+    v.yaw=pi;
+    v.hp=200;
+    g.a[1].pos={68,62};
+    for(auto form:{Rasp,Venin,Halo,Canker}) {
+        v.look=uint8_t(form<<4);
+        for(int i=0;i<20;i++){
+            const int frame=17*i;
+            v.yaw=pi+.37f*i;
+            v.jump=i%3==1 ? 1.38f:0;
+            v.speed=float(i%5);
+            v.stride=(i*13)%64;
+            v.animate(Gesture(i%8),(i%7)/6.f);
+            const HollowRagdoll::Gait gait(v,frame*tick);
+            auto line=[&](V3 a,V3 b) {
+                auto start=gait.frame.place(a),end=gait.frame.place(b);
+                float base=v.floor(g.bits);
+                return Ray{{start.x,start.z},{end.x,end.z},base+start.y,base+end.y};
+            };
+            // Even with a closer contact already recorded, travelling in
+            // either direction through the moving void cannot steal the hit.
+            for(float sign:{-1.f,1.f}){
+                float near=.88f;
+                CHECK(bodyHit(v,line({.06f,0,3*sign},{-.06f,0,-3*sign}),g.bits,near,frame)==Zone::Auto);
+                CHECK(near==.88f);
+            }
+            auto hit=[&](Ray r) {
+                float near=1;
+                CHECK(bodyHit(v,r,g.bits,near,frame)==Zone::Chest && near>0 && near<1);
+                float shorter=near*.8f,limit=shorter;
+                CHECK(bodyHit(v,r,g.bits,shorter,frame)==Zone::Auto && shorter==limit);
+            };
+            hit(line({-2,0,0},{2,0,0}));
+            for(int j=0;j<HollowRagdoll::rim;j++){
+                const auto p=gait.socket(j);
+                hit(line(p+V3{0,0,3},p-V3{0,0,3}));
+            }
+            const auto knee=gait.plant(i%HollowRagdoll::legs,&g.bits)[1];
+            hit(line(knee+V3{0,0,2},knee));
+            for(int j=0;j<zoneCount;j++){
+                auto mark=bodyPoint(v,zoneAt(j),frame);
+                hit({v.pos+Vec{0,3},mark.pos,v.eye(g.bits),v.floor(g.bits)+mark.y});
+            }
+        }
+        v.animate(Gesture::Rest,0);
+        v.jump=v.speed=v.stride=0;
+        v.yaw=pi;
+        g.time=12;
+        const Ray ray{{68,74},{68,60},1.54f,1.54f};
+        const auto pulse=Kit{Lumen}.pulse();
+        const auto open=g.sweep(0,ray,pulse,g.bits,clients);
+        CHECK(open.target<0 && open.trail.kind==Fx::Flight);
+        const auto behind=g.sweep(0,ray,pulse,g.bits);
+        CHECK(behind.target==1 && behind.distance>11 && behind.trail.kind==Fx::Contact);
+        // Fire the equipped weapon too. The empty opening must not
+        // produce damage, a contact effect or the hit sound.
+        for(bool occupied:{false,true}) {
+            auto shot=std::make_unique<Game>(g);
+            if(!occupied)shot->a[1].pos.x+=4;
+            shot->events.clear();
+            centre(*shot,std::atan2(1.54f-shot->a[0].eye(shot->bits),6.f));
+            shot->pulse(0);
+            CHECK(shot->a[clients].hp==v.hp && (shot->a[1].hp<maxHealth)==occupied);
+            CHECK(!shot->effects.empty() && (shot->effects.back().kind==Fx::Contact)==occupied);
+            const auto cue=std::find_if(shot->events.begin(),shot->events.end(),[](const Event &e) {
+                return e.kind==Sound::Pulse && e.who==0;
+            });
+            CHECK(cue!=shot->events.end() && bool(cue->hit)==occupied);
+        }
+        // The host must use the orientation the shooter saw.
+        History past{};
+        past.frame=g.time;past.pose=g.a;past.life[1]=g.user[1].runs;
+        v.yaw=pi*.5f;
+        CHECK(g.sweep(0,ray,pulse,g.bits).target==clients);
+        CHECK(g.sweep(0,ray,pulse,g.bits,Game::AllTargets,&past).target==1);
+    }
+}
 // Compare the grid with a full district walk. A missed cell lets a pulse
 // through a solid. Visiting a sheet twice charges two losses for one wall.
 void coverage() {
@@ -170,6 +253,6 @@ void coverAndRewind() {
 }
 }
 int main() try {
-    curves();hits();coverage();coverAndRewind();
-    std::cout<<"Six charge profiles, module effects, 100 m contacts, packet arcs, terrain, doors and rewind passed\n";
+    curves();hits();hollowShots();coverage();coverAndRewind();
+    std::cout<<"Six charge profiles, module effects, Hollow openings, 100 m contacts, packet arcs, terrain, doors and rewind passed\n";
 } catch (const std::exception &e) {std::cerr<<e.what()<<"\n";return 1;}

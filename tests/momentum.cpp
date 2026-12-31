@@ -76,6 +76,13 @@ void network(bool beast) {
     v.pos={0,68};v.faction=beast?2:1;v.hp=1;v.yaw=pi;
     v.look=beast?uint8_t(Halo<<4):32;
     Ray axis{g.a[0].pos,{0,65},1.61f,1.17f};
+    if(beast) {
+        // The human chest line passes through the Halo's open centre.
+        CHECK(g.sweep(0,axis,Kit{Lumen}.pulse(),g.bits).target<0);
+        CHECK(g.sweep(0,axis,Kit{Kite}.pulse(),g.bits).target<0);
+        const auto rim=bodyPoint(v,Zone::Abdomen,g.time);
+        axis.h=axis.y+(rim.y-axis.y)*(axis.b.z-axis.a.z)/(rim.pos.z-axis.a.z);
+    }
     auto strong=g.sweep(0,axis,Kit{Lumen}.pulse(),g.bits);
     auto weak=g.sweep(0,axis,Kit{Kite}.pulse(),g.bits);
     CHECK(strong.target==clients && weak.target==clients && strong.impulse.active());

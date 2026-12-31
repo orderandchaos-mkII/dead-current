@@ -64,7 +64,8 @@ The [take index](Live/index.csv) names each sound, its sample count and three al
 | Five surfaces × five movements | 100 | [Footsteps](../../src/footsteps.cpp) |
 | Four frame voices | 16 | [Pulses](../../src/pulses.cpp) |
 | Four Hollows × presence, warning and stride | 48 | [Voices](../../src/voices.cpp) and [textures](../../src/textures.cpp) |
-| Pack sway, latch, breathing, rummaging and thunder | 20 | [Textures](../../src/textures.cpp) and [weather](../../src/weather.cpp) |
+| Pack sway, latch, rummaging and thunder | 16 | [Textures](../../src/textures.cpp) and [weather](../../src/weather.cpp) |
+| Sprint and recovery breaths | 4 | [Edited ElevenLabs performances](Live/breath) |
 | Four Hollow challenges, listening calls, releases and Rasp landing | 52 | [Creature sounds](../../src/voices.cpp) |
 | Choir voices, sobs and five stages of the Undertide attack | 28 | [Hauntings](../../src/voices.cpp) |
 | Three swipes and nine contact responses | 48 | [Melee textures](../../src/textures.cpp) and [event timing](../../MELEE.md) |
@@ -74,9 +75,15 @@ The separate [impact library](../../src/impacts_audio.cpp) provides 45 additiona
 
 The [four motor takes](../../src/textures.cpp) use the same motion curve as the two sliding leaves. Over 31 simulation ticks, roughly 517 ms, the latch releases, the motor climbs in pitch and each tooth on the rack passes at a changing interval. On reversal the [mixer](../../src/audio.cpp) fades the previous run and starts at the correct phase. A partial stroke skips the initial latch. Doorway transmission follows the moving gap.
 
+### Sprint and recovery
+
+The four [breaths](Live/breath) come from two original performances made with the [ElevenLabs sound effects API](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert). The first two takes are short pants. Take three is steadier and take four is a longer release. Each folder contains an inhale, an exhale and the upper air from both. Keep the layers aligned and update the reference bounce after an edit. The [bank builder](../../tools/dc-audio.cpp) checks that the layers reconstruct the bounce.
+
+Below 28 stamina, the [mixer](../../src/audio.cpp) spaces breaths using the length of the current take and the player's exertion. It allows one softer breath on recovery. A face covering filters the sound at playback. The listener's breathing stays centred and dry, leaving directional cues and room reflections to the outside world.
+
 ## Runtime and verification
 
-A normal CMake build bakes `build/assets/soundbank.dcb`. The DCB3 bank holds 500 dry takes and 44 isolated 48 ms mechanical sounds in 24,072,800 bytes. The shared float samples use 47,736,064 bytes in memory. The mechanical sounds stay packed in 202,752 bytes of signed 16-bit PCM. The loader checks frame counts, lengths and the checksum. A missing or broken bank regenerates locally before playback on desktop. The much larger Live folder stays out of the Mac app.
+A normal CMake build bakes `build/assets/soundbank.dcb`. The DCB3 bank holds 500 dry takes and 44 isolated 48 ms mechanical sounds in 24,098,528 bytes. The shared float samples use 47,787,520 bytes in memory. The mechanical sounds stay packed in 202,752 bytes of signed 16-bit PCM. The loader checks frame counts, lengths and the checksum. If the desktop bank is missing or damaged, the local fallback uses unvoiced air for breathing. Rebuilding the bank restores the performances. The Live folder stays out of the Mac app.
 
 The [weather bank](../../assets/weather.dca) holds interleaved stereo PCM at 24 kHz. The [offline editor](../../tools/weather.py) prepares ten generated effects and separates six close droplets from the rainfall. The [48 kHz mixer](../../src/storm-audio.cpp) reads them in memory on desktop and in the browser. It uses the original synthesized weather if this bank is unavailable. A valid desktop override in `assets/audio/` named `thunder-1.wav` through `thunder-4.wav` takes precedence for that variation.
 

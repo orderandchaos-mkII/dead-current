@@ -31,6 +31,8 @@ const shadowMaps=[];
 const compactStrips=[];
 let mapUploads=0,wallSheets=0,expectedSheets=0;
 let shadowDraws=0,depthPasses=0,filterEdges=false,passEdges=false,portraitPasses=0;
+let apertureBlend=false;
+const apertureDraws=[];
 const gl=new Proxy({
   MAX_TEXTURE_SIZE:0x0d33,
   getExtension:name=>name==='EXT_texture_filter_anisotropic' && filterLimit ? {MAX_TEXTURE_MAX_ANISOTROPY_EXT:0x84ff} : null,
@@ -95,7 +97,14 @@ const gl=new Proxy({
   shaderSource:(_,code)=>shaders.push(code),
   getShaderParameter:()=>true, getProgramParameter:()=>true,
   checkFramebufferStatus:()=>0x8cd5,
-  drawArrays:()=>draws++,
+  blendFuncSeparate:(src,dst,alphaSrc,alphaDst)=>{
+    apertureBlend=src===0x302 && dst===0x303 && alphaSrc===1 && alphaDst===0x303;
+  },
+  blendFunc:()=>{apertureBlend=false;},
+  drawArrays:(_,first,count)=>{
+    if(apertureBlend)apertureDraws.push(count);
+    draws++;
+  },
   drawArraysInstanced:(mode,first,count,copies)=>{
     assert.ok(copies>0 && count>0 && count%3===0 && first%3===0);
     draws++;
@@ -210,6 +219,11 @@ async function run() {
     game.dcPointer(x/1280,y/720,0,0,1,0,0);
   }
   check(0);
+  // A cold first tear used to compile the entire scene for a new blend
+  // variant, even behind a wall. It must already be ready at the menu.
+  assert.ok(shaders.some(code=>code.includes('#define DC_APERTURE')));
+  assert.deepEqual(apertureDraws,[3]);
+  assert.ok(!apertureBlend);
   const preferences='dead-current:solo:preferences.ini';
   const scene=(w,h)=>{
     assert.deepEqual(sceneDepth,[w,h]);
@@ -232,6 +246,7 @@ async function run() {
   game.dcResize(1920,1080);
   frames.length=0;
   check(0);
+  assert.deepEqual(apertureDraws,[3],'resizing must not warm the same pipeline again');
   scene(1600,900);
   apply([80],960,540);
   assert.ok(!filterEdges);

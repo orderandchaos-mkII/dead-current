@@ -831,6 +831,43 @@ void Mixer::districtSounds(const Actor &ear, int time, WorldState bits,const Exc
                 emit(ferryDrops[i], coatDrop, 12, .13f, .84f + .18f * i);
     }
 }
+void Mixer::breathing(const Actor &ear,const Player &p,int time,int id) {
+    // One performance per breath. The first two takes are short pants,
+    // then a steadier breath and one longer, quieter release on recovery.
+    static_assert(foley::takes==4);
+    const auto &takes=originals->clips[foley::fatigue];
+    if(time<breath.last || id!=breath.listener || ear.hp<=0 || ear.heave) {
+        if(breath.take>=0)for(auto &v:voices)
+            if(v.data==&takes[breath.take] && !v.fade)v.fade=1440;
+        breath={};
+        breath.listener=id;
+        if(ear.hp<=0 || ear.heave)return;
+    }
+    if(p.stam>=45)breath.take=-1;
+    const bool recovering=p.stam>=28;
+    if(time<breath.next || (recovering && (breath.take<0 || breath.take==3)))return;
+    // A render hitch can advance the raid clock ahead of audio playback.
+    // Never stack two inhalations or evict a warning to catch up.
+    int spare=0;
+    for(const auto &v:voices) {
+        if(!v.data)++spare;
+        else if(breath.take>=0 && v.data==&takes[breath.take])return;
+    }
+    if(spare<4)return;
+    const float effort=clamp((28.f-p.stam)/25.f,0.f,1.f);
+    int take=breath.take==0 ? 1 : 0;
+    if(recovering)take=3;
+    else if(effort<.52f && breath.take!=2)take=2;
+    const float speed=pitch::rate(pitch::draw(time),24);
+    // The listener hears their own airflow inside the seal. Giving it
+    // the room return makes it sound like a second actor in the space.
+    auto *v=play(takes[take],{0,1,12500,0},recovering?.205f:.315f+.206f*effort,speed);
+    if(!v)return;
+    v->send=0;
+    v->vocal.cover=dialogue::voiceCover(ear,p.gear.wear(Head));
+    const int duration=int(std::ceil(takes[take].size()*60.f/(hz*speed)));
+    breath={id,time,time+duration+int(11-8*effort),take};
+}
 void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldState bits,const Exchange &board,const Game *game) {
 #ifndef DC_FULL_DISTRICTS
     const auto &rooms = world(bits).rooms;
@@ -928,12 +965,7 @@ void Mixer::ambience(const Actor &ear, const Player &p, int time, int id, WorldS
             sound({{rooms[0].x + 5, rooms[0].z}, 1, Sound::Note, -1, Metal, uint8_t(beat % 15), 0}, ear, id, bits);
     }
 #endif
-    if (time < lastBreath)
-        lastBreath = -100;
-    if (p.stam < 28 && time - lastBreath >= 57) {
-        lastBreath = time;
-        sound({ear.pos,1,Sound::Breath,int8_t(id),Road,0,0,0,uint8_t((time/57)%4)},ear,id,bits);
-    }
+    breathing(ear,p,time,id);
 }
 void Mixer::talk(int id,Vec pos,const Actor &ear,WorldState bits,const float *pcm,Cover cover,uint32_t pollMs) {
     if (id<0 || id>=clients || !pcm) return;

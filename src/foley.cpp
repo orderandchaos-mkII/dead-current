@@ -63,7 +63,7 @@ array<Cue,programs> catalog() {
         entries[casing+i]={string("case-")+surfacesName[i],{"brass","floor","skip"},Sound::Casing,i,Floor(i)};
     entries[gear]={"pack-sway",{"strap","buckle","loose"},Sound::Clink,0};
     entries[latch]={"relay-door",{"latch","hinge","frame"},Sound::Door,0};
-    entries[fatigue]={"breath",{"inhale","exhale","mask"},Sound::Breath,0};
+    entries[fatigue]={"breath",{"inhale","exhale","air"},Sound::Breath,0};
     entries[stormCloud]={"thunder",{"crack","body","distant"},Sound::Thunder,0};
     entries[search]={"rummage",{"fabric","fastener","contents"},Sound::Clink,1};
     entries[landing]={"hollow-rasp-land",{"weight","claws","shell"},Sound::Scrape,16};

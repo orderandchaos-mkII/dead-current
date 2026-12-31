@@ -1,4 +1,5 @@
 #include "visitor-pose.hpp"
+#include "hollow.hpp"
 #include "rig-physics.hpp"
 
 namespace dc {
@@ -50,6 +51,33 @@ Volume part(const Actor &v,int index) {
     if (v.faction==1 && ((v.look>>4)&3)==0 && index==1) p.width=.472f;
     return p;
 }
+// The caller owns the nearest fraction across all bodies in a segment.
+// A gap must leave that fraction untouched for the next body or wall.
+struct CapsuleTrace {
+    V3 start,d;
+    float &nearest;
+    Zone best=Zone::Auto;
+    void operator()(Zone zone,V3 a,V3 b,float radius) {
+        const auto dot=VisitorPose::dot;
+        V3 along=V3::unit(b-a),offset=start-a;
+        float len=dot(b-a,along),proj=dot(offset,along),speed=dot(d,along);
+        auto test=[&](V3 r,V3 v,bool tube) {
+            float qa=dot(v,v),qb=dot(r,v),qc=dot(r,r)-radius*radius;
+            float disc=qb*qb-qa*qc;
+            if(disc<0 || (qc>0 && (qb>=0 || qa<1.e-11f)))return;
+            float t=qc<=0?0:(-qb-std::sqrt(disc))/qa;
+            if(t<0 || t>=nearest || (tube && (proj+speed*t<0 || proj+speed*t>len)))return;
+            best=zone;
+            nearest=t;
+        };
+        test(offset,d,false);
+        if(len>.001f) {
+            test(start-b,d,false);
+            test(offset-along*proj,d-along*speed,true);
+        }
+    }
+};
+
 // Both throws and vaults move the head and limbs away from the standing
 // boxes. Use the posed joint capsules for the exact frame in shot history.
 struct RigTarget {
@@ -91,27 +119,7 @@ struct RigTarget {
     }
     Zone trace(V3 start,V3 end,float &nearest)const {
         using namespace rig;
-        Zone best=Zone::Auto;
-        const V3 d=end-start;
-        auto dot=VisitorPose::dot;
-        auto part=[&](Zone zone,V3 a,V3 b,float radius) {
-            V3 along=V3::unit(b-a),offset=start-a;
-            float len=dot(b-a,along),proj=dot(offset,along),speed=dot(d,along);
-            auto test=[&](V3 r,V3 v,bool tube) {
-                float qa=dot(v,v),qb=dot(r,v),qc=dot(r,r)-radius*radius;
-                float disc=qb*qb-qa*qc;
-                if(disc<0 || (qc>0 && (qb>=0 || qa<1.e-11f)))return;
-                float t=qc<=0?0:(-qb-std::sqrt(disc))/qa;
-                if(t<0 || t>=nearest || (tube && (proj+speed*t<0 || proj+speed*t>len)))return;
-                best=zone;
-                nearest=t;
-            };
-            test(offset,d,false);
-            if(len>.001f) {
-                test(start-b,d,false);
-                test(offset-along*proj,d-along*speed,true);
-            }
-        };
+        CapsuleTrace part{start,end-start,nearest};
         part(Zone::Head,p(Skull),p(Skull),.179f);
         part(Zone::Chest,shoulders(),aim(Zone::Chest),.186f);
         part(Zone::Abdomen,hips(),hips()*.69f+shoulders()*.31f,.171f);
@@ -124,10 +132,11 @@ struct RigTarget {
             part(leg,p(KneeL+i),p(AnkleL+i),.098f);
             part(leg,p(AnkleL+i),p(ToeL+i),.088f);
         }
-        return best;
+        return part.best;
     }
 };
 #include "visitor-hit.inc"
+#include "hollow-hit.inc"
 } // namespace
 BodyPoint bodyPoint(const Actor &actor,Zone zone,int frame) {
     if(actor.named()) {
@@ -135,6 +144,16 @@ BodyPoint bodyPoint(const Actor &actor,Zone zone,int frame) {
         c.aim=zone==Zone::Auto?Zone::Chest:zone;
         c.test();
         return {actor.pos+c.left*c.mark.x+c.ahead*c.mark.z,actor.jump+c.mark.y};
+    }
+    if(actor.faction==2) {
+        // Give guards a real point on the rim, even when they would
+        // ordinarily aim at the centre of a human chest.
+        const HollowRagdoll::Gait gait(actor,frame*tick);
+        const int socket=zone==Zone::Head ? 3 : zone==Zone::LeftArm ? 6 :
+            zone==Zone::RightArm ? 0 : zone==Zone::LeftLeg ? 8 : zone==Zone::RightLeg ? 10 :
+            zone==Zone::Abdomen ? 9 : (actor.rhythm&1 ? 1 : 5);
+        const auto p=gait.frame.place(gait.socket(socket));
+        return {{p.x,p.z},p.y};
     }
     if(actor.fall.active() || actor.vault.active()) {
         auto p=RigTarget(actor,frame).aim(zone);
@@ -176,11 +195,12 @@ Zone bodyHit(const Actor &actor,const Ray &ray,WorldState state,float &nearest,i
         nearest=c.nearest;
         return c.hit;
     }
-    if (actor.faction==2) {
-        if (!ray.intersect({actor.view(),.99f,.99f,actor.eye()-actor.jump+.23f,base+actor.jump},lo,hi)
-            || lo>=nearest) return Zone::Auto;
-        nearest=lo;
-        return Zone::Chest;
+    if(actor.faction==2) {
+        // The travel hull still blocks movement. Only use this larger
+        // box to reject distant shots before posing the feet and crown.
+        if(!ray.intersect({actor.view(),4.8f,4.8f,4.6f,base+actor.jump-.46f},lo,hi) || lo>=nearest)
+            return Zone::Auto;
+        return hollowHit(actor,ray,state,base,nearest,frame);
     }
     if(actor.fall.active() || actor.vault.active()) {
         if(!ray.intersect({actor.pos,4.5f,4.5f,4.46f,base-.65f},lo,hi) || lo>=nearest)return Zone::Auto;

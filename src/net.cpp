@@ -11,7 +11,7 @@
 namespace dc {
 // Same-build little-endian playtest protocol. Channels isolate transactional actions,
 // movement, transient sound events and voice from one another.
-static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x44430079 : mapSize::full ? 0x4443007a : 0x4443007b;
+static constexpr uint32_t version = mapSize::blackpine>=0 ? 0x4443007c : mapSize::full ? 0x4443007d : 0x4443007b;
 static uint32_t protocol(const dialogue::Library *cast) {
     // This playtest protocol requires identical banks. No audio, catalogue
     // strings or private reviewer notes ever travel with a spoken event.
@@ -668,14 +668,37 @@ bool readBolt(Packet &m,Bolt &q,int tick,bool split) {
 // The large districts can have dozens of guards and visitors in view.
 // Keep identical fields together so busy-frame compression can reuse a
 // run of uniforms or poses even when every actor moves differently.
-template<class IO>
+template<bool writing,class IO>
 static bool actorColumns(array<Packed,actors> &data, const ActorMask &mask,
-                         const ActorMask &motion, IO transfer) {
+                         const ActorMask &motion, bool split, IO transfer) {
     const auto column=[&](auto field,const ActorMask &present) {
         for(int i=0;i<actors;i++)if(present.has(i) && !transfer(data[i].*field))return false;
         return true;
     };
-    return column(&Packed::pose,mask) && column(&Packed::faction,mask) && column(&Packed::look,mask) &&
+    // Wounds, uniforms and combat stances change independently. Group
+    // each flag across the present actors so a single changed flag can't
+    // break a whole run of uniforms in Deflate. No padding or baseline.
+    const auto flags=[&](uint8_t Packed::*field) {
+        if(!mapSize::full || !split)return column(field,mask);
+        array<uint8_t,actors> bytes{};
+        int count=0;
+        for(int i=0;i<actors;++i)count+=mask.has(i);
+        if constexpr(!writing)
+            for(int i=0;i<count;++i)if(!transfer(bytes[i]))return false;
+        int slot=0;
+        for(int i=0;i<actors;++i)if(mask.has(i)) {
+            auto &value=data[i].*field;
+            for(int bit=0,k=slot;bit<8;++bit,k+=count) {
+                if constexpr(writing)bytes[k/8]|=((value>>bit)&1)<<(k%8);
+                else value|=((bytes[k/8]>>(k%8))&1)<<bit;
+            }
+            ++slot;
+        }
+        if constexpr(writing)
+            for(int i=0;i<count;++i)if(!transfer(bytes[i]))return false;
+        return true;
+    };
+    return column(&Packed::pose,mask) && flags(&Packed::faction) && flags(&Packed::look) &&
            column(&Packed::jump,motion) && column(&Packed::speed,motion) &&
            column(&Packed::lean,motion) && column(&Packed::pitch,motion);
 }
@@ -859,7 +882,7 @@ static Packet writeMotion(const Game &g,int id,uint32_t sequence=0,uint32_t revi
                  pitch, uint8_t(packedLook(q) | (!q.faction && q.laser ? 128 : 0))};
         packed[index]=a;
     }
-    actorColumns(packed,mask,motion,[&](auto value){m.put(value);return true;});
+    actorColumns<true>(packed,mask,motion,split,[&](auto value){m.put(value);return true;});
     for (int index=0;index<actors;++index)if(mask.has(index)) {
         const auto &q=g.a[index];
         const auto &a=packed[index];
@@ -1060,7 +1083,7 @@ static bool readMotion(Packet &m, Snapshot &s,bool split,uint32_t &sequence,uint
             a.yaw=int16_t(std::lround(bearing*(pi*10000/128)));
         }
     }
-    if(!actorColumns(packed,mask,motion,[&](auto &value){return m.read(value);}))return false;
+    if(!actorColumns<false>(packed,mask,motion,split,[&](auto &value){return m.read(value);}))return false;
     VaultBatch vaults;
     for (auto &q : s.a) {
         const int index=int(&q-s.a.data());

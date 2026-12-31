@@ -108,6 +108,52 @@ void reports(const foley::Bank &bank) {
     }
 }
 
+void breathing(Mixer &m) {
+    const auto &takes=m.originals->clips[foley::fatigue];
+    CHECK(takes[3].size()>takes[2].size() && takes[2].size()>takes[0].size());
+    Actor ear{};
+    ear.hp=100;
+    ear.outfit.uncover();
+    Player p{};
+    p.gear.worn[0]=None;
+    m.voices={};
+    auto breathe=[&](int time,float stamina) {
+        p.stam=stamina;
+        m.breathing(ear,p,time,0);
+        return std::count_if(m.voices.begin(),m.voices.end(),[](const auto &v){return v.data;});
+    };
+    CHECK(!breathe(0,35));
+    CHECK(breathe(1,25)==1 && m.breath.take==2);
+    const auto &voice=m.voices.front();
+    CHECK(voice.data==&takes[2] && voice.l==voice.r && voice.send==0 && voice.vocal.cover==Cover::Open);
+    const float light=voice.volume;
+    int due=m.breath.next;
+    CHECK(breathe(1,0)==1 && breathe(due,0)==1 && m.breath.last==1);
+    m.voices={};
+    p.gear.worn[0]=Visor;
+    CHECK(!breathe(due-1,0) && breathe(due,0)==1);
+    CHECK(voice.volume>light && voice.vocal.cover==Cover::Pressure);
+    CHECK(m.breath.take==0 && m.breath.next-due>int(takes[0].size()*60/Mixer::hz));
+    m.voices={};
+    CHECK(breathe(m.breath.next,3)==1 && m.breath.take==1);
+    m.voices={};
+    CHECK(breathe(m.breath.next,30)==1 && m.breath.take==3 && voice.volume<light);
+    m.voices={};
+    CHECK(!breathe(m.breath.next,34) && !breathe(m.breath.next+60,100));
+    CHECK(breathe(1,5)==1); // Fresh raid.
+    ear.heave=1;
+    CHECK(breathe(2,2)==1 && voice.fade && m.breath.take<0);
+    m.voices={};
+    CHECK(!breathe(120,0));
+    ear.heave=0;
+    ear.hp=0;
+    CHECK(!breathe(180,0));
+    ear.hp=100;
+    for(auto &v:m.voices)v.data=&takes[0];
+    CHECK(breathe(240,0)==int(m.voices.size()) && m.breath.take<0);
+    m.voices={};
+}
+
 void playback(Mixer &m) {
     Actor ear{};
     WorldState bits{};
@@ -183,6 +229,7 @@ int main(int argc,char **argv) try {
     auto mixer=std::make_unique<Mixer>(argv[1],false);
     menu(*mixer);
     reports(*mixer->originals);
+    breathing(*mixer);
     playback(*mixer);
     std::cout<<"Centred variation, replicated contacts, isolated mechanisms and shared reflections passed\n";
 } catch(const std::exception &e) {
