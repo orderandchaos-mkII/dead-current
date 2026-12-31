@@ -171,6 +171,17 @@ int main() try {
     tree(18,0,0,-20); tree(21,148,0,25);
     tree(24,0,0,-20); tree(27,148,0,-155);
     tree(30,0,0,-20); tree(33,135,0,-20);
+    // A clipped run can begin or end inside a crown. Each triangle must
+    // reach one program in the original order, even across upload blocks.
+    for(int first=0;first<36;first+=3)for(int end=first;end<=36;end+=3){
+        int cursor=first;
+        ranges.splitPines(0,first,end-first,[&](int start,int n,bool needles){
+            CHECK(start==cursor && n>0 && n%3==0);
+            for(;cursor<start+n;cursor+=3)
+                CHECK(needles==(cursor==6 || cursor==9 || cursor==21 || cursor==27));
+        });
+        CHECK(cursor==end);
+    }
     CHECK(ranges.cells[0][3].box.half.x>.57f);
     calls=0;
     ranges.silhouettes(0,north,100,[&](int start,int n){

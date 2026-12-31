@@ -1,6 +1,7 @@
 #include "render.hpp"
 #include "render-trace.hpp"
 #include "asset_error.hpp"
+#include "daylight.hpp"
 
 namespace dc {
 namespace {
@@ -109,17 +110,21 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
 #endif
     poles.project(view);
     const auto &surface=poles.surface;
-    glUniform1i(u.poleCount,surface.count);
-    glUniform4fv(u.poleOverlap,1,poles.overlap.data());
-    if(surface.count){
-        glUniform4fv(u.poleBulbs,surface.count,surface.bulb.data());
-        glUniform4fv(u.poleAim,surface.count,surface.aim.data());
-    }
+    sceneUniforms([&](const SceneInputs &inputs){
+        glUniform1i(inputs.poleCount,surface.count);
+        glUniform4fv(inputs.poleOverlap,1,poles.overlap.data());
+        if(surface.count){
+            glUniform4fv(inputs.poleBulbs,surface.count,surface.bulb.data());
+            glUniform4fv(inputs.poleAim,surface.count,surface.aim.data());
+        }
+        if(side==1){
+            glUniform4f(inputs.sky,0,0,0,0);
+            glUniform4f(inputs.lamp,0,0,0,-1);
+        }
+    });
     if(side==1) {
         s.lit=s.moving=false;
         s.gel=0;
-        glUniform4f(u.sky,0,0,0,0);
-        glUniform4f(u.lamp,0,0,0,-1);
         return;
     }
     if(!s.program) {
@@ -138,7 +143,7 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
     }
     // Align the projection to world texels. A little camera sway cannot
     // move the map, even on a frame that crosses the cell boundary.
-    const Vec slope=flash>.045f ? strike*1.32f : Vec{.57f,-1.54f};
+    const Vec slope=flash>.045f ? strike*1.32f : Vec{daylight::slopeX,daylight::slopeZ};
     const Vec ground=eye-slope*elevation;
     const Vec centre{6*std::round(ground.x/6),6*std::round(ground.z/6)};
     // Concentrate twice the linear resolution on nearby feet and legs.
@@ -180,11 +185,13 @@ void Renderer::castShadows(const Game &g,const View &v,const DistrictRanges::Fru
     s.poleShare=s.lit ? poles.overlap[index] : 0;
     s.moving=vertices!=0;
     s.district=loaded;
-    glUniform4f(u.sky,centre.x,centre.z,1/extent,vertices?1.f:0.f);
-    glUniform3f(u.live,live.x,live.z,1/liveExtent);
-    glUniform2f(u.direction,s.slope.x,s.slope.z);
-    glUniform4f(u.lamp,bulb.x,bulb.y,bulb.z,float(index));
-    glUniform1f(u.lampMix,s.handoff.weight());
+    sceneUniforms([&](const SceneInputs &inputs){
+        glUniform4f(inputs.sky,centre.x,centre.z,1/extent,vertices?1.f:0.f);
+        glUniform3f(inputs.live,live.x,live.z,1/liveExtent);
+        glUniform2f(inputs.direction,s.slope.x,s.slope.z);
+        glUniform4f(inputs.lamp,bulb.x,bulb.y,bulb.z,float(index));
+        glUniform1f(inputs.lampMix,s.handoff.weight());
+    });
 
     glBindFramebuffer(GL_FRAMEBUFFER,s.target);
     glEnable(GL_SCISSOR_TEST);

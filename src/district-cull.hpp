@@ -20,7 +20,7 @@ struct DistrictRanges {
     struct Stand {
         int start,count;
         V3 lo,hi;
-        bool foliage;
+        bool foliage,needles;
         bool timber() const { return !foliage && hi.y-lo.y<3.f; }
         Box bounds() const {
             return {(lo+hi)*.5f,(hi-lo)*.5f+V3{.7f,.7f,.7f}};
@@ -69,11 +69,12 @@ struct DistrictRanges {
                     if(stands.empty() || stands.back().start+stands.back().count!=index) {
                         // Blackpine also uses bark for stacks of cut logs.
                         if(!stands.empty() && stands.back().timber())stands.pop_back();
-                        stands.push_back({index,0,v,v,false});
+                        stands.push_back({index,0,v,v,false,false});
                     }
                     Stand &s=stands.back();
                     ++s.count;
                     s.foliage|=leaves;
+                    s.needles|=material==148;
                     s.lo={std::min(s.lo.x,v.x),std::min(s.lo.y,v.y),std::min(s.lo.z,v.z)};
                     s.hi={std::max(s.hi.x,v.x),std::max(s.hi.y,v.y),std::max(s.hi.z,v.z)};
                 }
@@ -86,6 +87,23 @@ struct DistrictRanges {
             const float pad=grass?.7f:.32f;
             cells[cell].push_back({start+offset,n,{origin+(b+a)*.5f,(b-a)*.5f+V3{pad,pad,pad}},cutouts});
         }
+    }
+    // Split a visible run in place. A crown and its adjoining trunk may
+    // span several upload blocks or start outside the visible range.
+    // Preserve the exact triangle order for coplanar ink and early depth.
+    template<class Draw>
+    void splitPines(size_t index,int first,int count,const Draw &draw) const {
+        if(count<=0)return;
+        const int end=first+count;
+        for(const auto &s:trees[index]){
+            if(s.start>=end)break;
+            if(!s.needles || s.start+s.count<=first)continue;
+            if(s.start>first)draw(first,s.start-first,false);
+            const int from=std::max(first,s.start),to=std::min(end,s.start+s.count);
+            draw(from,to-from,true);
+            first=to;
+        }
+        if(first<end)draw(first,end-first,false);
     }
     struct Frustum {
         V3 eye;

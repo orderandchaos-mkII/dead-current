@@ -72,8 +72,15 @@ if(DC_BLACKPINE)
     COMMAND dc-works-signs "${PROJECT_SOURCE_DIR}/assets/fonts" "${BLACKPINE_ART}" "${BLACKPINE_BOOK}"
     COMMAND "${DC_NODE}" "${PROJECT_SOURCE_DIR}/tools/surface-finish.cjs" blackpine "${BLACKPINE_ART}"
     DEPENDS dc-works-signs tools/surface-finish.cjs "${BLACKPINE_BOOK}" assets/fonts/Inter-SemiBold.ttf assets/fonts/OverpassMono-Bold.ttf VERBATIM)
-  add_custom_target(works-prints DEPENDS "${BLACKPINE_ART}")
   set(BLACKPINE_MESH "${DISTRICT_DIR}/blackpine.bin.gz")
+  add_executable(dc-canopy tools/districts/canopy.cpp)
+  target_compile_definitions(dc-canopy PRIVATE DC_FULL_DISTRICTS)
+  target_link_libraries(dc-canopy PRIVATE ZLIB::ZLIB)
+  set(BLACKPINE_CANOPY "${DISTRICT_DIR}/blackpine-canopy.bin.gz")
+  add_custom_command(OUTPUT "${BLACKPINE_CANOPY}"
+    COMMAND dc-canopy "${BLACKPINE_MESH}" "${BLACKPINE_CANOPY}"
+    DEPENDS dc-canopy "${BLACKPINE_MESH}" VERBATIM)
+  add_custom_target(works-prints DEPENDS "${BLACKPINE_ART}" "${BLACKPINE_CANOPY}")
   set(BLACKPINE_CONTENT "${BLACKPINE_BOOK}" "${DISTRICT_DIR}/P.json" "${DISTRICT_DIR}/blackpine-ground.inc" "${DISTRICT_DIR}/blackpine_layout.inc"
       "${DISTRICT_DIR}/blackpine.layout.bin" "${DISTRICT_DIR}/blackpine-footing.inc" "${DISTRICT_DIR}/blackpine.checks" "${BLACKPINE_MESH}")
   add_custom_command(OUTPUT ${BLACKPINE_CONTENT}
@@ -183,7 +190,7 @@ add_custom_target(district ALL
   COMMAND ${CMAKE_COMMAND} -E rm -f ${RETIRED_DISTRICT_FILES}
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${BASE_FILES} ${DISTRICT_MAPS} ${DISTRICT_PATHS}
-    ${HIGHCROSS_MESH} ${HIGHCROSS_ART} ${BLACKPINE_MESH} ${BLACKPINE_ART} "${CMAKE_BINARY_DIR}/assets"
+    ${HIGHCROSS_MESH} ${HIGHCROSS_ART} ${BLACKPINE_MESH} ${BLACKPINE_ART} ${BLACKPINE_CANOPY} "${CMAKE_BINARY_DIR}/assets"
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${PROJECT_SOURCE_DIR}/assets/fonts" "${CMAKE_BINARY_DIR}/assets/fonts"
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/assets/audio"
   COMMAND ${CMAKE_COMMAND} "-DRUNTIME=${CMAKE_BINARY_DIR}/assets" "-DBANK=${DC_FIELD_CAST_BANK}"

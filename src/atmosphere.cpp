@@ -1,8 +1,11 @@
 #include "render.hpp"
+#include "asset_error.hpp"
+#include "daylight.hpp"
 #include "atmosphere/bank.hpp"
 #include "atmosphere/litter.hpp"
 #include "atmosphere/vapour.hpp"
 #include "atmosphere/visor.hpp"
+#include <zlib.h>
 
 namespace dc::atmosphere {
 namespace {
@@ -37,13 +40,13 @@ struct Scene::Field {
     float bankTime=0,lensTime=0;
     int viewer=-1,round=-1,district=-1,tickAt=-1;
     uint32_t seed=0;
-    GLuint bankTex=0,wetTex=0;
+    GLuint bankTex=0,wetTex=0,canopyTex=0;
 #ifdef DC_OFFSCREEN
     std::array<uint8_t,Bank::side*Bank::side*4> webTexels{};
 #endif
     struct Inputs {
         GLint eye,across,up,forward,bank,origin,air,light,lens,datum,cover,wet;
-        GLint bulb,sky,shafts;
+        GLint bulb,sky,shafts,canopy,canopyLight;
         GLint poleCount,poleBulbs,poleAim,poleAir;
     } inputs{};
     explicit Field(GLuint program){
@@ -51,8 +54,33 @@ struct Scene::Field {
         inputs={loc("bankEye"),loc("bankRight"),loc("bankUp"),loc("bankForward"),
                 loc("bank"),loc("bankOrigin"),loc("bankAir"),loc("bankLight"),
                 loc("wetFilm"),loc("bankDatum"),loc("bankCover"),loc("wetLens"),
-                loc("shaftLamp"),loc("shaftSky"),loc("shaftGain"),
+                loc("shaftLamp"),loc("shaftSky"),loc("shaftGain"),loc("canopy"),loc("canopyLight"),
                 loc("poleCount"),loc("poleBulbs"),loc("poleAim"),loc("poleAir")};
+    }
+    // The two mip scales distinguish a gap in a stand from open ground.
+    // Unit 6 is shared with an array texture in the separate scene program.
+    void canopy(bool enabled,const string &dir){
+        if(enabled==bool(canopyTex))return;
+        if(!enabled){
+            glDeleteTextures(1,&canopyTex);
+            canopyTex=0;
+            glUniform1i(inputs.canopy,0);
+            glUniform2f(inputs.canopyLight,0,0);
+            return;
+        }
+        constexpr int side=mapSize::surface;
+        std::vector<uint8_t> pixels(side*side);
+        auto file=gzopen((dir+"blackpine-canopy.bin.gz").c_str(),"rb");
+        if(!file)assetError("Missing Blackpine canopy");
+        const bool valid=gzread(file,pixels.data(),side*side)==side*side &&
+                         gzgetc(file)==-1 && gzeof(file);
+        if(gzclose(file)!=Z_OK || !valid)assetError("Invalid Blackpine canopy");
+        upload(canopyTex,6,side,side,GL_R8,GL_UNSIGNED_BYTE,pixels.data());
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAX_LEVEL,5);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        glUniform1i(inputs.canopy,6);
+        glActiveTexture(GL_TEXTURE0);
     }
     void clear(){
         bank.ready=false;
@@ -133,6 +161,7 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
         if(field && field->viewer>=0){
             field->clear();
             glUseProgram(r.film);
+            field->canopy(false,r.assetDir);
             glUniform4f(field->inputs.air,0,0,0,0);
             glUniform3f(field->inputs.shafts,0,0,0);
             glUniform1i(field->inputs.poleCount,0);
@@ -185,7 +214,9 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
     const auto front=fog::forecast(g.bits,g.time);
     const float density=.65f*front.ground*front.ground;
     const bool mist=(layers&Mist) && density>.0001f && (directed || v.quality>=View::Medium);
-    const bool shafts=(layers&Mist) && v.detailTier()>=2 && !g.p[id].vision &&
+    const bool lightShafts=(layers&Mist) && v.detailTier()>=2;
+    f.canopy(lightShafts && r.loaded==mapSize::blackpine,r.assetDir);
+    const bool shafts=lightShafts && !g.p[id].vision &&
                       !g.p[id].diet.left(Benefit::Heat);
     const auto &poles=r.shadows.poles.air;
     const int poleCount=(layers&Mist) && !g.p[id].vision && !g.p[id].diet.left(Benefit::Heat)
@@ -217,6 +248,9 @@ void Scene::expose(Renderer &r,const Game &g,int id,const View &v,V3 eye,float f
             (1-storm::ease(.16f,.87f,weather.cover))*(.44f+.45f*density+.11f*front.dense);
         glUniform4f(u.bulb,s.bulb.x,s.bulb.y,s.bulb.z,s.gel);
         glUniform4f(u.sky,s.centre.x,s.centre.z,s.slope.x,s.slope.z);
+        // A flash uses a different direction from the baked sunlight.
+        const bool match=f.canopyTex && s.slope.x==daylight::slopeX && s.slope.z==daylight::slopeZ;
+        glUniform2f(u.canopyLight,1.f/(2*mapSize::half),match?.072f:0.f);
         glUniform3f(u.shafts,local*(1-s.poleShare)*s.handoff.weight(),sky,s.moving?1.f:0.f);
     }else glUniform3f(u.shafts,0,0,0);
     const bool worn=v.showDevice() && (layers&Glass) && g.p[id].gear.wear(Head)==Visor;
@@ -248,6 +282,7 @@ void Scene::dispose(){
     field->pen.dispose();
     glDeleteTextures(1,&field->bankTex);
     glDeleteTextures(1,&field->wetTex);
+    glDeleteTextures(1,&field->canopyTex);
     field.reset();
 }
 }

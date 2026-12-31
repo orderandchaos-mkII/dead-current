@@ -391,6 +391,19 @@ int main(int argc,char **argv) try {
                 break;
             }
             if(g.p[0].diet.has(Benefit::Echo))throw std::runtime_error("No closed gate for Echo");
+            if(area==mapSize::blackpine) {
+                // Look up through several stands against a bright horizon.
+                // Exercise both sides of the branches and the far silhouette
+                // with wet weather and the actor pass out of the comparison.
+                other.hp=0;
+                v.cleanPlate=true;
+                g.night=false;
+                g.bits.weatherSeed=32;
+                v.time=4.f;
+                look("grove",{297,374},.44f,.33f);
+                look("fence",{280,-329},.32f,.2f);
+                look("tower",{239,355},.36f,.15f);
+            }
         }
     }
     SDL_GL_DestroyContext(context);

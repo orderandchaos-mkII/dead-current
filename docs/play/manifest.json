@@ -1,8 +1,8 @@
 [
   {
     "path": "dead-current.wasm",
-    "bytes": 31769669,
-    "sha256": "016ed2529292a21fcf36ab6013a92254a902a1f900feb0f14ed1feb4f3d233e3"
+    "bytes": 31774612,
+    "sha256": "46072cc83025fc5074f6138c1ffb7ef665a1de6d03b2280b1f29c0df3c058d04"
   },
   {
     "path": "data/type.bin.gz",
@@ -71,8 +71,8 @@
   },
   {
     "path": "data/scene.frag",
-    "bytes": 144768,
-    "sha256": "7e90c4a2bc88449f95e03bd5a9e8baf35ecb6ce2fecb46f9816ab0d422287819"
+    "bytes": 145767,
+    "sha256": "f39ff976860604282c5b526a6ee76e6be4eeec2e152ef6837ece80d7774d031b"
   },
   {
     "path": "data/paint.glsl",
@@ -81,8 +81,8 @@
   },
   {
     "path": "data/tape.frag",
-    "bytes": 31321,
-    "sha256": "b4a974eb1c0ebe396c8055e3957f1ba2b14207a80ce84a7bcccf06144806fda0"
+    "bytes": 32331,
+    "sha256": "213d3d5350c593a59cfcc49e4f8627019cb671bd4a39c7521d09033e494a7fa4"
   },
   {
     "path": "data/highcross.bin.gz",
@@ -91,8 +91,8 @@
   },
   {
     "path": "data/blackpine.bin.gz",
-    "bytes": 48249267,
-    "sha256": "23003e7739df34e8c9beb057c66afa0cc31e51d2dffb7665f062ce10757ad997"
+    "bytes": 49607676,
+    "sha256": "d3bdfd0a108741371f16db7df1a6b94409bc704aef26acb4edf41971c6f661d9"
   },
   {
     "path": "data/brush.bin.gz",
@@ -161,8 +161,8 @@
   },
   {
     "path": "data/blackpine-map.bin.gz",
-    "bytes": 288565,
-    "sha256": "ee56170c28363601ee6351662c6365085a2b40e8ffcd31f965673851f44ab2ec"
+    "bytes": 288611,
+    "sha256": "a2a0eb2558f98c409cbf13f918759fc93cf9ebcbfb28013ba5614f1606b7fa32"
   },
   {
     "path": "data/blackpine-paths.bin.gz",
@@ -181,7 +181,12 @@
   },
   {
     "path": "data/blackpine-art.bin.gz",
-    "bytes": 13314191,
-    "sha256": "4c9065736cd0db58fa87851ab588c58dd99b4988851c87b0881593d1c3d8285e"
+    "bytes": 13319817,
+    "sha256": "f85fdbb2fb439305e44b3892707c31b9c305744145e06b2023ab00349c4babdf"
+  },
+  {
+    "path": "data/blackpine-canopy.bin.gz",
+    "bytes": 278247,
+    "sha256": "897dc8a98952ed577d05823345a50cd1ca06fc66840b460801e7c3aaef1920b5"
   }
 ]

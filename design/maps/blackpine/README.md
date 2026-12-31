@@ -31,6 +31,14 @@ The department letter follows the job from the road sign to the gatepost. A lett
 
 The [print shop](../../../tools/districts/blackpine-art.cpp) shares six inks with Highcross. [Weathering](../../../tools/districts/sign-wear.hpp) is baked into each plate before mipmaps are made. The lettering on the cast gateposts uses the concrete’s own seams and stains. Leave the console screens, lens patterns and cladding maps out of the print pass.
 
+## Pine stands and sunlight
+
+The [tree generator](../../../tools/studio-rs/src/blackpine/stand.rs) keeps the foot of each trunk on its collision post. The upper stem leans, and folded branches carry a needle print on both sides. The same gaps appear in the depth pass and in the silhouettes beyond the street draw distance on every preset.
+
+Ultra and Cinematic also pick out shafts of sunlight in the mist. The [canopy bake](../../../tools/districts/canopy.cpp) projects the branches along the [daylight direction](../../../src/daylight.hpp). The film pass compares each patch with the surrounding crowns so that clearings stay clear. Live shadows still block light behind buildings. Lightning uses a different projection.
+
+The district build regenerates `blackpine-canopy.bin.gz` with the mesh. Only Blackpine on the two upper presets needs the texture on the GPU. It uses about 5.33 MiB including mipmaps.
+
 ## Field guide
 
 From the repository root, build the trial and capture utility with the [native prerequisites](../../../README.md). The stills also require `cwebp`. For an unillustrated site plan, run the Node command without `--guide`.

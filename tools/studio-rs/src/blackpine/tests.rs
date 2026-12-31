@@ -3,11 +3,11 @@ use super::*;
 use std::collections::BTreeSet;
 
 #[test]
-fn fir_folds_clear_their_dark_undersides() {
+fn pine_sprays_keep_their_fold_and_clear_the_path() {
     let mut mesh = MeshStream::with_capacity(1024);
     let frame = Frame::new(14., 2., -33., 0.82, 1.);
     for species in ["Fir", "Pine", "Spruce"] {
-        for seed in 0..128 {
+        for seed in 0..4096 {
             mesh.verts.clear();
             stand::tree(&mut mesh, frame, species, seed);
             let fronds: Vec<_> = mesh
@@ -15,14 +15,16 @@ fn fir_folds_clear_their_dark_undersides() {
                 .iter()
                 .filter(|v| v.mat.floor() == 148.)
                 .collect();
-            let (whorls, branches) = fronds.split_at(3 * 8 * 6);
+            let (whorls, branches) = fronds.split_at(3 * 6 * 6);
             for pair in whorls.chunks_exact(6) {
                 assert!(pair[0].norm[1] > 0. && pair[3].norm[1] < 0.);
                 assert!(pair.iter().all(|p| p.pos[1] >= 4.181));
             }
-            assert!(!branches.is_empty() && branches.len() % 30 == 0);
-            assert!(mesh.verts.len() / 3 <= 316);
-            for branch in branches.chunks_exact(30) {
+            assert_eq!(branches.len(), (16 + seed % 4) * 30);
+            assert!(mesh.verts.len() / 3 <= 304);
+            // A six-facet bough and a smaller four-facet spray. Both have
+            // a ridge, a pinned root and a single two-sided surface.
+            for branch in branches.chunks_exact(30).flat_map(|pair| [&pair[..18], &pair[18..]]) {
                 let height = |corner| {
                     branch
                         .iter()
@@ -30,10 +32,10 @@ fn fir_folds_clear_their_dark_undersides() {
                         .unwrap()
                         .pos[1]
                 };
-                assert!(height(4) > 0.5 * (height(0) + height(2)) + 0.1);
+                assert!(height(4) > 0.5 * (height(0) + height(2)) + 0.08);
                 for (i, tri) in branch.chunks_exact(3).enumerate() {
                     assert!(tri.iter().all(|p| p.pos[1] >= 4.181));
-                    assert_eq!(tri[0].norm[1] > 0., i < 6, "inverted lobe {i} of {species}:{seed}");
+                    assert!(tri[0].norm[1] > 0., "inverted lobe {i} of {species}:{seed}");
                 }
             }
         }

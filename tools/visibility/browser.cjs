@@ -52,6 +52,7 @@ async function run([area,layers,surfaces,presets,compact,vegetation,profile]) {
   }
   const storage={getItem:()=>null,setItem:()=>{}}
   let width=0,shadow=0,poles=0,floors=0
+  let canopy=null,canopyUploads=0
   const sheets=[]
   if(compact){
     const query=gl.getParameter.bind(gl)
@@ -61,12 +62,22 @@ async function run([area,layers,surfaces,presets,compact,vegetation,profile]) {
     const allocate=gl.texImage2D.bind(gl),array=gl.texImage3D.bind(gl)
     gl.texImage2D=(...args)=>{
       if(compact && Math.max(args[3],args[4])>2048)throw Error('Oversize texture')
+      if(args[2]===gl.R8 && args[3]===2048 && args[4]===2048){
+        if(canopy || area!==4 || args[8]?.byteLength!==2048*2048)throw Error('Unexpected canopy upload')
+        canopy=gl.getParameter(gl.TEXTURE_BINDING_2D)
+        canopyUploads++
+      }
       if(args[2]===gl.DEPTH_COMPONENT24)width=args[3]
       if(args[2]===gl.DEPTH_COMPONENT16){
         if(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE12)poles=args[3]
         else shadow=args[3]
       }
       allocate(...args)
+    }
+    const release=gl.deleteTexture.bind(gl)
+    gl.deleteTexture=texture=>{
+      if(texture===canopy)canopy=null
+      release(texture)
     }
     gl.texImage3D=(...args)=>{
       if(args[3]===768 && args[4]===768 && args[5]===2)floors++
@@ -182,6 +193,8 @@ async function run([area,layers,surfaces,presets,compact,vegetation,profile]) {
         }else tick()
         const error=gl.getError()
         const roadSide=({High:512,Ultra:768,Cinematic:1024})[name]||1
+        const litPines=area===4 && (name==='Ultra'||name==='Cinematic')
+        if(!!canopy!==litPines)throw Error('Wrong canopy residency in '+area+' on '+name)
         if(error || gl.isContextLost() || !copies || Math.min(w,compact?2048:w)!==width ||
            Math.min(s,compact?2016:s)!==shadow || expected!==floors || poles!==roadSide)
           throw Error(JSON.stringify({name,pass,error,width,shadow,poles,floors,copies}))
@@ -190,7 +203,8 @@ async function run([area,layers,surfaces,presets,compact,vegetation,profile]) {
       const dense=plants.reduce((n,batch)=>n+(batch.material<=155?batch.n:0),0)
       sequence.push({name,width,shadow,poles,calls,triangles,...(vegetation?{roots,dense}:{})})
     }
-    return {area,gpu,floors,sequence,sheets,compact}
+    if(canopyUploads!==(area===4?2:0))throw Error('Canopy reloaded between upper presets')
+    return {area,gpu,floors,canopyUploads,sequence,sheets,compact}
   }
   if(surfaces){
     // Track the same pale patch used in the Blackpine panel take. Light
@@ -317,7 +331,7 @@ async function main(){
     const settings=[['Eco',-2,768],['Low',-1,960],['Medium',0,1600],['High',1,1600],
       ['Ultra',2,1777],['Cinematic',3,2400]]
     const cases=profiles?settings.flatMap(p=>[[3,false,p],[4,false,p]]):
-      surfaces?[[4,false]]:presets?[[3,false],[3,true],[4,false]]:[[3,false],[4,false]]
+      surfaces?[[4,false]]:presets?[[3,false],[3,true],[4,false],[4,true]]:[[3,false],[4,false]]
     for(const [area,compact,profile] of cases){
       const page=await browser.newPage({viewport:{width:1600,height:900}})
       page.on('pageerror',err=>console.error(err.message))

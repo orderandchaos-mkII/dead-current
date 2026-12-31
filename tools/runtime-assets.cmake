@@ -10,7 +10,7 @@ endif()
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../assets" ABSOLUTE)
 set(required
     highcross.bin.gz highcross-map.bin.gz highcross-art.bin.gz highcross-paths.bin.gz
-    blackpine.bin.gz blackpine-map.bin.gz blackpine-art.bin.gz blackpine-paths.bin.gz
+    blackpine.bin.gz blackpine-map.bin.gz blackpine-art.bin.gz blackpine-paths.bin.gz blackpine-canopy.bin.gz
     NOTICE.txt soundbank.dcb ambience.dca weather.dca window.dca tin.dca retch.dca foliage.dca patrol.dcv telephone.dcl
     finds.bin.gz horrors.bin.gz items.bin.gz traders.bin.gz folio.bin
     motions.bin.gz brush.bin.gz prints.bin.gz litter.bin.gz walls.bin.gz interiors.bin.gz floors.bin.gz paint.glsl scene.vert scene.frag tape.frag
@@ -50,7 +50,7 @@ foreach(asset IN LISTS required)
     endif()
     file(SHA256 "${input}" digest)
     if(NOT asset STREQUAL "soundbank.dcb" AND NOT asset STREQUAL "cast.dcv")
-        if(asset MATCHES "^(highcross|blackpine)(-art|-map|-paths)?[.]bin[.]gz$")
+        if(asset MATCHES "^(highcross|blackpine)(-art|-map|-paths|-canopy)?[.]bin[.]gz$")
             file(SHA256 "${RUNTIME}/../districts/${asset}" original)
         else()
             file(SHA256 "${source}/${asset}" original)

@@ -173,6 +173,8 @@ async function run() {
   const works=data.has('assets/blackpine.bin.gz');
   const districtCount=2;
   assert.ok(highcross&&works);
+  const canopyFile='assets/blackpine-canopy.bin.gz';
+  assert.ok(!reads.has(canopyFile),'The menu should not allocate the Blackpine sunlight texture');
   for(const file of data.keys())assert.doesNotMatch(file,/\/(switchyard|breakwater|meridian)(?:-map)?\.bin\.gz$/);
   if(works){
     for(const id of [-1,0,1,2,5])assert.equal(game.dcChooseMap(id),0);
@@ -439,6 +441,7 @@ async function run() {
   assert.equal(mapUploads,1,'reuse the district texture');
   key(79); check(2); // Blackpine Works
   key(40); check(1);
+  assert.ok(!reads.has(canopyFile),'Low should not load the Blackpine sunlight texture');
   opening();
   key(16); check(16);
   key(9); check(16); // Find the runner
@@ -515,6 +518,7 @@ async function run() {
   assert.deepEqual(shadowMaps.slice(-2),[768,2016],
     'Ultra uses 16 street tiles and whole 24-texel groups for the live atlas under the GPU limit');
   assert.ok(shadowDraws && depthPasses && filterEdges,'Ultra raid rendering');
+  assert.ok(!reads.has(canopyFile),'Highcross should not load the Blackpine sunlight texture');
   // Keep running past deployment. The time on the report is the first
   // zero-padded integer pair the freestanding HUD formatter encounters.
   for (let i=0; i<6010 && again.dcPage()===1; ++i) again.dcStep(.2);
@@ -559,6 +563,10 @@ async function run() {
     assert.ok(reads.has('assets/blackpine.bin.gz'),'Blackpine Works was never loaded');
     assert.ok(reads.has('assets/blackpine-map.bin.gz'),'Blackpine map was never opened');
     assert.ok(reads.has('assets/blackpine-paths.bin.gz'),'Blackpine navigation was never loaded');
+    const canopy=require('node:zlib').gunzipSync(data.get(canopyFile));
+    assert.equal(canopy.length,2048*2048);
+    assert.ok(canopy.includes(0) && canopy.includes(127) && canopy.includes(191),
+              'Blackpine must include open sky, individual boughs and overlapping crowns');
   }
   assert.ok(openings.size>1,'all deployments used the same opening weather');
   // Reset in a second tab, then simulate the first two tabs closing.

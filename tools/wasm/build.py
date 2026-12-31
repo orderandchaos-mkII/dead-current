@@ -136,8 +136,8 @@ def stage(districts=("highcross","blackpine"), *, maps=False):
         names.extend(("highcross-art.bin.gz","highcross.glsl"))
         generated.add("highcross-art.bin.gz")
     if "blackpine" in districts:
-        names.append("blackpine-art.bin.gz")
-        generated.add("blackpine-art.bin.gz")
+        names.extend(("blackpine-art.bin.gz","blackpine-canopy.bin.gz"))
+        generated.update(("blackpine-art.bin.gz","blackpine-canopy.bin.gz"))
     for name in names[1:]:
         if name in generated or name.endswith(("-map.bin.gz","-paths.bin.gz")):
             base = RAIDS/"districts"

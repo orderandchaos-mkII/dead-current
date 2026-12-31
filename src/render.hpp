@@ -466,6 +466,20 @@ struct Renderer {
         GLuint id=0;
         void init(GLuint shader);
     } u{},complete{},solid{};
+    bool splitPines() const {
+        return solid.id && program==solid.id && loaded==mapSize::blackpine;
+    }
+    // Native opaque geometry can reject hidden pixels before shading them.
+    // When the pines need the cutout program too, give both programs the
+    // same frame inputs without querying the driver or rerunning simulation.
+    template<class Set> void sceneUniforms(const Set &set) const {
+        if(splitPines()){
+            glUseProgram(complete.id);
+            set(complete);
+            glUseProgram(program);
+        }
+        set(u);
+    }
     void bindScene(bool cutouts);
     void init(const string &dir);
     void devicePreview(const Kit &kit,const DeviceInspection &view,float left,float top,float w,float h,int selected=-1);

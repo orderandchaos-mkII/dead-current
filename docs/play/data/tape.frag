@@ -3,6 +3,8 @@
 in vec2 coord;
 out vec4 color;
 uniform sampler2D scene, dust;
+uniform sampler2D canopy;
+uniform vec2 canopyLight; // inverse district width, strength of warm light through the gaps
 uniform vec4 settings;   // world dimensions, time, -1 clean / 0 Eco / positive film
 uniform int detailTier;  // scene lighting remains independent of camera grain and bloom
 uniform float sceneScale;
@@ -323,17 +325,31 @@ vec3 shaftLight(vec2 uv,vec2 radial,float fibre){
         if(along>.001){
             int count=detailTier==3?15:8;
             float dt=(min(farT,15.)-.22)/float(count);
-            float weight=0.;
+            float weight=0.,narrow=0.;
             for(int i=0;i<15;i++){
                 if(i>=count)break;
-                vec3 p=bankEye+ray*(.22+(float(i)+phase)*dt);
+                float amount=.22+(float(i)+phase)*dt;
+                vec3 p=bankEye+ray*amount;
                 vec2 ndc=(p.xz-p.y*shaftSky.zw-shaftSky.xy)/18.;
                 float rim=max(abs(ndc.x),abs(ndc.y));
                 if(rim>.96)break;
                 float open=textureLod(shaftDepth,vec3(.25+.25*ndc,.5-p.y/128.-.00008),0.);
-                weight+=open*(1.-smoothstep(.55,.96,rim));
+                float lamp=open*(1.-smoothstep(.55,.96,rim));
+                if(canopyLight.y>0.){
+                    vec2 sky=(p.xz-p.y*shaftSky.zw)*canopyLight.x+.5;
+                    float leaf=textureLod(canopy,sky,.46).r;
+                    float density=textureLod(canopy,sky,3.43).r;
+                    // Keep skylight in the holes between crowns. Let diffuse light
+                    // fill them only when the surrounding canopy is actually dense.
+                    float gaps=smoothstep(.16,.70,density-leaf)*smoothstep(.23,.72,density);
+                    narrow+=lamp*gaps*exp2(-.057*amount)*smoothstep(.84,4.9,amount);
+                    lamp*=1.-.76*leaf;
+                }
+                weight+=lamp;
             }
             air+=vec3(1.,.875,.681)*(.0069*shaftGain.y*along*weight*dt);
+            air+=vec3(1.,.758,.571)*(canopyLight.y*shaftGain.y*along*narrow*dt*
+                smoothstep(.14,1.01,narrow*dt)*smoothstep(3.8,12.5,farT)/(1.+.295*narrow*dt));
         }
     }
     return air;

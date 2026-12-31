@@ -25,7 +25,7 @@ python3 -B tools/visibility/compare.py --ticks 1800 --stride 20 --quality 7 --mo
 
 ### Check the solid scene shader
 
-Native raids can use a program without fragment discard when all visible plot surfaces are solid and Echo is inactive. The `complete` control forces the general program with the same geometry and draw order. The cameras include painted markings, a turn back to the street and Echo through a closed gate.
+Native raids can use a program without fragment discard when all visible plot surfaces are solid and Echo is inactive. Blackpine routes the pine spans through the cutout program in the same triangle order, including the near depth pass and distant silhouettes. The `complete` control forces the general program for the whole scene with the same geometry and draw order. The cameras include painted markings, a turn back to the street and Echo through a closed gate.
 
 ```sh
 python3 -B tools/visibility/compare.py --quality 7 --width 512 --modes complete --coverage
@@ -45,7 +45,7 @@ Arguments are the asset directory with trailing slash, district index, width, pr
 | Mode | Difference from default |
 | --- | --- |
 | default | 512-triangle ranges, current-frame depth and facade openings, 256 cache slots |
-| complete | Force the full scene shader, including the fragment discard instructions for worn markings and Echo |
+| complete | Force the full scene shader, including the fragment discard instructions for pine needles, worn markings and Echo |
 | unculled | Disable facade and hierarchical depth tests and the separate view tests for lamp pools and mist. Geometry frustum and range tests remain active |
 | reference | As unculled, with fully resident geometry and individual prop draws |
 | plants | Photograph individual cameras or time repeatable pans with and without plant instances |
@@ -129,6 +129,8 @@ node tools/visibility/browser.cjs docs/play presets
 The browser check cycles the presets in both directions, checks render and shadow sizes and verifies that the floor texture is shared and released. Texture unit 12 holds a 1 × 1 depth texture when directional lamp shadows are off. High, Ultra and Cinematic use square depth atlases with sides of 512, 768 and 1024 pixels. The check repeats Highcross with a simulated 2048-pixel texture cap and compares the inventory, archive and map against the usual HUD layout. Test the native frame budget on the intended device. A desktop GPU at handheld resolution can establish relative cost only.
 
 ## Check vegetation at all six presets
+
+The default Blackpine camera run ends with the grove, fence and watchtower against the sky. Use the `complete` comparison above to check the needle edges in depth and colour. The browser vegetation test switches presets on both maps with the normal device limit and a simulated 2048-pixel limit. It checks when the canopy texture is allocated, reused and released.
 
 Build `visibility-survey` with the full districts enabled. The first command checks concealment across the six presets. The second compares Ultra and Cinematic with supersampling on and off. The third adds timing runs for views filled with plants. Run the raid survey separately for end-to-end costs.
 

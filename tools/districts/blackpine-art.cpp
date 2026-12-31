@@ -410,33 +410,74 @@ Sheet dispatch(int id){
     }
     return worn(a,id,i==10||i==11?Stock::label:Stock::works,i==14?.31f:i<10?1.14f:.89f);
 }
-// A flat two-sided study in the press. R is the foliage mass, G picks
-// young needles on the upper folds, B the exposed timber of the midrib.
+// One print for the seven wind-weighted corners of a folded spray. Red is
+// coverage, green is new growth and blue is exposed wood along the spine.
+// These are data channels, so keep the sign press's weathering off this page.
 Sheet spruce(){
-    Print a(edge,edge,0x751D06);
-    a.line(192,0,192,350,8,0x4926CA);
-    for(int j=0;j<18;j++)for(float side:{-1.f,1.f}){
-        auto sample=[&](int i){return float(hashXY(j,i,side>0?121:139)%1000)/1000.f;};
-        float y=j*19.f+16+sample(121)*16;
-        float reach=42+166*sinf(3.141593f*y/391.f);
-        float x=192+side*reach*(.81f+.32f*sample(11));
-        float drop=32+sample(3)*77;
-        a.line(192,y,x,y+drop,12,0x401F04);
-        for(int k=0;k<32;k++){
-            float t=k/32.f,ox=192+(x-192)*t,oy=y+drop*t;
-            float d=(.5f+sample(k+637))*(1.19f-t*.519f);
-            float shift=(k%2==0?17:-16)+sample(k)*11;
-            float u=ox+side*(21+shift)*d,v=oy+(42-shift)*d;
-            auto ink=mix(0x511408,0xB9BD04,int(215*sample(715+k)));
-            a.line(ox,oy,u,v,5.2f*d,ink);
-            for(int n=1;n<9;n++){
-                float f=n/9.f;
-                float x2=ox+(u-ox)*f,y2=oy+(v-oy)*f;
-                a.line(x2,y2,x2+(n%2?9:2)*side*d,y2+(n%2?4:11)*d,1.48f,0xD0B101);
+    static_assert(edge==384);
+    vector<uint8_t> ink(edge*edge*3);
+    auto stroke=[&](double x0,double y0,double x1,double y1,double w0,double w1,double tone,int stem=0){
+        const double dx=x1-x0,dy=y1-y0,inv=1./(dx*dx+dy*dy);
+        const double pad=max(w0,w1)+2.;
+        const int left=max(0,int(floor(min(x0,x1)-pad))),right=min(edge-1,int(ceil(max(x0,x1)+pad)));
+        const int top=max(0,int(floor(min(y0,y1)-pad))),bottom=min(edge-1,int(ceil(max(y0,y1)+pad)));
+        for(int y=top;y<=bottom;++y)for(int x=left;x<=right;++x){
+            const double t=clamp(((x-x0)*dx+(y-y0)*dy)*inv,0.,1.);
+            const double distance=hypot(x-x0-dx*t,y-y0-dy*t);
+            const double cover=clamp(.56+(w0+(w1-w0)*t-distance)*.81,0.,1.);
+            auto *pixel=ink.data()+(y*edge+x)*3;
+            pixel[0]=max(pixel[0],uint8_t(round(255*cover)));
+            if(cover>.45){
+                pixel[1]=max(pixel[1],uint8_t((.59+.41*t)*tone));
+                pixel[2]=max(pixel[2],uint8_t(stem));
+            }
+        }
+    };
+    uint32_t state=0x3a91fff;
+    auto next=[&](){
+        state=1664525u*state+1013904223u;
+        return (state>>8)/16777216.;
+    };
+    stroke(192,0,192,379,15,3,86,185);
+    for(int side:{-1,1})for(int j=0;j<9;++j){
+        const double u=j/9.,base=-16+u*335+next()*13;
+        const double radius=39+105*pow(max(0.,sin(.18+u*3.02)),.91);
+        const double width=radius*(.7+.43*next()),rise=(44+next()*55)*(1-.4*u);
+        const double level=63+next()*73,mass=10+next()*15;
+        stroke(192,base,192+side*width,base+rise,mass,2,level);
+        stroke(192,base+4,192+side*width*.81,base+rise*.84,3.8,1.6,47,120);
+        for(int k=0;k<9;++k){
+            const double t=(k+.2)/9.,x=192+side*width*t,y=base+rise*t;
+            const double len=(1-t*.44)*(.63+next()*.53);
+            const double tx=x+side*(k%2?46+next()*35:10+next()*36)*len;
+            const double ty=y+(k%2?4+next()*19:33+next()*38)*len;
+            const double light=level+(k%3?20:60)+next()*29;
+            stroke(x,y,tx,ty,(7+next()*6)*len,1.17,light);
+            for(int m=0;m<4;++m){
+                const double f=m*.176+.24,ax=x+f*(tx-x),ay=y+f*(ty-y);
+                stroke(ax,ay,ax+side*(m%2?17:30)*len,ay+(m%2?24:8)*len,4.9*len,.28,min(240.,light+next()*57));
             }
         }
     }
-    return a.finish(88);
+
+    // Merge individual needles into readable groups before mip generation.
+    // The central wood stays continuous even when a gust twists the tip.
+    Sheet out;
+    for(int y=0;y<edge;++y)for(int x=0;x<edge;++x){
+        int cover=0,young=0;
+        for(int j=-3;j<=3;++j)for(int i=-3;i<=3;++i){
+            const auto *p=ink.data()+3*(clamp(y+j,0,edge-1)*edge+clamp(x+i,0,edge-1));
+            cover+=p[0];young+=p[1];
+        }
+        const int k=3*(y*edge+x);
+        const double v=y/383.,side=abs(x-192)/192.;
+        const double taper=min({1.,v/.56,(1-v)/.44});
+        const double core=1.-clamp((side/(.07+taper)-.35)/.25,0.,1.);
+        out[k]=uint8_t(round(max({255.*(1.-side/.136),255.*core,cover/49.*.74+ink[k]*.26})));
+        out[k+1]=uint8_t(min(255.,round(85.+young/49.*.675+ink[k+1]*.17)));
+        out[k+2]=ink[k+2];
+    }
+    return out;
 }
 // Control-room switch diagram. East is down on the table so both
 // loading points and all six crossings fit beside the lever key.

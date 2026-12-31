@@ -815,6 +815,20 @@ in vec3 P,inkRGB,N;
       return;
     }
 #endif
+#if defined(BLACKPINE) && defined(HIGHCROSS) && !defined(DC_SOLID)
+    // The depth pass, colour pass and distant silhouettes need identical
+    // holes. Otherwise a discarded tip can still obscure the sky.
+    vec3 spray=vec3(0.);
+    if((material&255)==148){
+      spray=texture(wallInk,vec3(.008+.984*Fibre.xy/255.,WORKS_FIRST+88.)).rgb;
+      float edge=abs(Fibre.x-127.)/127.;
+      // Let the opaque core support distant silhouettes. Across the outer
+      // spray the printed edge breaks into groups rather than fine needles.
+      float feather=smoothstep(.29,.79,edge);
+      float level=mix(.13,.551,feather)-.055*smoothstep(.2,.71,length(P-eye)/80.);
+      if(spray.r<level)discard;
+    }
+#endif
     if(mode==6){color=vec4(0.);return;} // Nearby opaque depth only.
     // The district exporter tags the top faces of workshop and arcade
     // floors. Keep their original lighting and ink response at every tier.
@@ -852,15 +866,19 @@ in vec3 P,inkRGB,N;
       C=mix(paper*vec3(.34,.26,.24),paper,stock.a)*C.z;
     }
 #ifdef HIGHCROSS
-#ifdef BLACKPINE
+#if defined(BLACKPINE) && !defined(DC_SOLID)
     if(M==148){
-      vec3 frond=texture(wallInk,vec3(.008+.984*Fibre.xy/255.,WORKS_FIRST+88.)).rgb;
-      // Reserve the darkest green for the collar. The printed needles
-      // follow the bough as it bends, with one broad band of light at the tip.
-      float open=smoothstep(.27,.89,Fibre.y/255.+.22*(frond.r-.5));
-      C=C*(.549+.776*frond.r+.19*open)+vec3(.029,.051,.018)*frond.g;
-      C=mix(C,vec3(.213,.14,.103),frond.b*.52);
-      C+=vec3(.02,.053,.064)*(1.-max(N.y,0.));
+      // Use broad steps of value on new growth. Keep the turn under
+      // the branch cool and cast a warmer rim towards the skyline.
+      float turn=smoothstep(.16,.91,Fibre.y/255.);
+      float tip=smoothstep(.71,.91,spray.g);
+      float clump=.57+.40*smoothstep(.49,.75,spray.g)+.25*tip+.18*turn;
+      vec3 leaf=C*clump;
+      float back=smoothstep(-.4,.86,dot(normalize(P-eye),normalize(vec3(.37,.29,-1.))));
+      leaf+=vec3(.029,.041,.019)*tip+vec3(.039,.032,.017)*back*tip*turn;
+      leaf+=vec3(.009,.024,.031);
+      C=mix(leaf,vec3(.139,.092,.068),smoothstep(.34,.8,spray.b)*.44);
+      if(!gl_FrontFacing)C=C*.771+vec3(.006,.012,.019);
       M=4;
     }
 #endif
@@ -1268,6 +1286,7 @@ in vec3 P,inkRGB,N;
       pigmentPos=vec3(q,Fibre.z);
     }
     vec3 n=N*inversesqrt(max(.00001,dot(N,N)));
+    if((material&255)==148 && !gl_FrontFacing)n=-n;
     if(mode==4){
       color=lightbox(C,n,pigmentPos,M,printedCase,radiant);
       return;
@@ -1529,7 +1548,7 @@ in vec3 P,inkRGB,N;
       }
       if(M==4){
         vec3 leaves=mix(vec3(.043,.067,.102),vec3(.182,.375,.217),smoothstep(.03,.95,N.y));
-        base=mix(base,leaves,.47);
+        base=mix(base,leaves,(material&255)==148?.154:.47);
         base+=.13*vec3(.51,.889,.446)*step(.75,marks.x)*max(N.y,0.);
       }
       if(!groundSurface&&!actor){
