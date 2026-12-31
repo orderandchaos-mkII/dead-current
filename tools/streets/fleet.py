@@ -1,4 +1,5 @@
 """Three yard vehicles. Positive local Z is the rear of the vehicle."""
+from math import ceil
 from form import Form
 from works import tyre
 
@@ -8,10 +9,12 @@ def wheels(m,r,w,track,zs,missing=False):
         for z in zs:
             if z<0 and missing and s<0:
                 m.box(-track,0,z,.302,.261,.502,'cast')
+                m.hull(-track,z,.302,.502,.261)
                 m.rod((-track+.222,r,z),(-track-.078,r,z),r*.484,'rust',8)
                 m.rod((-track-.083,r,z),(-track-.153,r,z),r*.275,'steel',6)
                 continue
             tyre(m,lambda a,u,v:(s*(track+a),r+u,z+s*v),r,w,10,True)
+            m.hull(s*track,z,w,r*1.66,r*1.87)
 
 
 def stickers(m,z,y,w,cols):
@@ -19,16 +22,39 @@ def stickers(m,z,y,w,cols):
         m.plate((i-(len(cols)-1)*.5)*w,y,z,w-.019,.162,c)
 
 
-def shell(m,a,b,w,t,w2,h,start,end,c,window='glass'):
+def shell(m,a,b,w,t,w2,h,start,end,c,window='glass',side_x=None,pillar=None):
     # Creased pillars and roof. Keep the sills straight on all three vehicles.
     for s in (-1,1):
         m.face([(w*s,t,a),(w*s,t,b),(w2*s,h,end),(w2*s,h,start)],c,(s,0,0))
     m.face([(-w,t,a),(w,t,a),(w2,h,start),(-w2,h,start)],c,(0,1,-1))
     m.face([(-w,t,b),(w,t,b),(w2,h,end),(-w2,h,end)],c,(0,1,1))
     m.box(0,h-.015,(start+end)*.5,w2*2+.056,.061,end-start+.064,c,edge=c)
+    # Match the rake of each pane without filling the air inside the cab
+    # or above the bonnet. The flatter side windows need fewer strips.
+    m.info['cover']=True
+    def bands(n):
+        rise=(h-t)/n
+        for i in range(n):
+            yield (i+.5)/n,t+rise*i,rise
+    # Track the side window's taper and the movement of its leading edge.
+    side_bands=max(1,ceil(abs(start-a)/.19),ceil(abs(w2-w)/.068) if side_x is None else 1)
+    for f,y,rise in bands(side_bands):
+        front=a+(start-a)*f
+        rear=b+(end-b)*f
+        x=side_x or w+(w2-w)*f
+        for s in (-1,1):
+            m.hull(s*x,(front+rear)/2,.068,rear-front,rise,y,1)
+            if pillar:
+                left,right=pillar
+                m.hull(s*x,(left+right)/2,.068,right-left,rise,y)
     # Glass is opaque tinted glass with an ink gasket and angled shine.
     for s,z0,z1 in [(-1,a,start),(1,b,end)]:
         if s==1 and not window:continue
+        # Adjacent strips meet even for a shot dropping onto the glass.
+        n=max(1,ceil(abs(z1-z0)/.115))
+        for f,y,rise in bands(n):
+            z=z0+(z1-z0)*f+s*.035
+            m.hull(0,z,2*(w+(w2-w)*f),max(.052,abs(z1-z0)/n+.006),rise,y,1)
         for rise,low,up,edge,col in [(.017,.04,.953,.04,'ink'),(.035,.115,.866,.097,window or 'glass')]:
             def corner(sign,portion):
                 return (sign*(w+(w2-w)*portion-edge),t+(h-t)*portion,z0+(z1-z0)*portion+s*rise)
@@ -67,6 +93,7 @@ def saloon():
              (1.559,.682),(1.355,.744),(1.14,.693),(.976,.513),(.96,.336),
              (-.953,.336),(-.976,.505),(-1.131,.694),(-1.338,.744),
              (-1.558,.689),(-1.704,.514),(-1.732,.358)]
+    pillar=(-.027,.079)
     for s in (-1,1):
         m.cut(profile,.635 if s>0 else -.879,.879 if s>0 else -.635,'bleached',0,'enamel')
         m.box(s*.884,.813,-.016,.025,.042,4.094,'pink')
@@ -77,8 +104,8 @@ def saloon():
             m.box(s*.893,.414,z,.019,.565,.022,'metal')
         mirror(m,s,.941,1.118,-.796)
         # Split the side windows at the B pillar rather than painting it on.
-        for pts in [[(-.921,1.049),(-.398,1.478),(-.027,1.478),(-.027,1.049)],
-                    [(.079,1.049),(.079,1.478),(.623,1.478),(1.041,1.049)]]:
+        for pts in [[(-.921,1.049),(-.398,1.478),(pillar[0],1.478),(pillar[0],1.049)],
+                    [(pillar[1],1.049),(pillar[1],1.478),(.623,1.478),(1.041,1.049)]]:
             m.face([(s*(.875-.384*(y-1.024)),y,z) for z,y in pts],'glass',(s,.383,0))
         with m.part('trim'):
             m.face([(s*(.899-.384*(y-1.024)),y,z) for z,y in [(.15,1.088),(.469,1.445),(.554,1.445),(.235,1.088)]],'pane',(s,.383,0))
@@ -91,13 +118,15 @@ def saloon():
         m.plate(s*.69,.661,-2.177,.312,.126,'bleached')
         m.box(0,.322,s*2.119,1.828,.187,.163,'tyre')
         m.box(0,.479,s*2.124,1.781,.051,.168,'zinc')
-    shell(m,-1.097,1.204,.854,1.024,.66,1.532,-.466,.672,'enamel')
+    shell(m,-1.097,1.204,.854,1.024,.66,1.532,-.466,.672,'enamel',pillar=pillar)
     m.box(0,.566,-2.118,1.062,.275,.098,'shadow')
     for y in (.606,.684,.766):m.plate(0,y,-2.183,.952,.032,'zinc')
     m.plate(0,.355,-2.223,.473,.114,'enamel')
     m.rod((.561,.249,1.638),(.561,.249,2.158),.063,'steel',7)
-    m.hull(0,.02,1.751,4.286,.991)
-    m.hull(0,.028,1.544,1.689,.535,.99)
+    m.hull(0,-.01,1.758,4.23,.688,.336)
+    m.hull(0,.103,1.376,1.202,.061,1.517)
+    for s in (-1,1):
+        m.hull(0,s*2.119,1.828,.163,.187,.322)
     with m.part('boot'):
         m.box(0,.597,1.643,1.285,.068,.908,'shadow')
         m.box(0,.647,1.188,1.277,.369,.079,'ink')
@@ -129,7 +158,7 @@ def van():
     m.box(0,.769,-.007,1.948,.416,4.48,'tide')
     m.box(0,1.18,.782,1.91,1.053,2.907,'tide')
     m.box(0,2.211,.321,1.973,.136,4.041,'bleached')
-    shell(m,-2.224,-.517,.96,1.152,.905,2.18,-1.628,-.526,'tide',None)
+    shell(m,-2.224,-.517,.96,1.152,.905,2.18,-1.628,-.526,'tide',None,side_x=.969)
     for s in (-1,1):
         m.cut([(-2.269,.429),(-2.269,.905),(-2.206,1.195),(.022,1.199),(2.298,1.147),(2.292,.362),
            (2.007,.369),(1.945,.601),(1.768,.779),(1.57,.812),(1.323,.767),(1.163,.64),(1.126,.375),
@@ -157,8 +186,11 @@ def van():
     m.box(0,.602,-2.251,.927,.39,.111,'shadow')
     for j in range(4):m.plate(0,.659+.08*j,-2.323,.889,.034,'zinc')
     for j in range(2):m.plate(0,.414,(-1 if j else 1)*2.383,.49,.136,'enamel')
-    m.hull(0,0,1.947,4.532,1.155)
-    m.hull(0,.189,1.899,4.056,1.184,1.15)
+    m.hull(0,0,1.966,4.532,.819,.366)
+    m.hull(0,.79,1.91,2.92,1.167,1.18)
+    m.hull(0,-1.185,1.973,1.03,.182,2.165)
+    for s in (-1,1):
+        m.hull(0,s*2.256,2.063,.226,.217,.377)
 
 
 def lorry():
@@ -169,7 +201,7 @@ def lorry():
     m.box(0,.91,.042,2.364,.209,6.611,'steel')
     m.box(0,1.091,-2.333,2.348,.624,2.098,'cab')
     m.box(0,1.689,-1.559,2.311,1.055,.41,'cab')
-    shell(m,-3.371,-1.674,1.174,1.69,1.094,2.846,-3.213,-1.61,'cab','pane')
+    shell(m,-3.371,-1.674,1.174,1.69,1.094,2.846,-3.213,-1.61,'cab','pane',side_x=1.16)
     m.box(0,2.851,-2.282,2.393,.115,2.028,'cab')
     m.box(0,1.354,-3.327,.066,1.465,.118,'red')
     m.box(0,.78,-3.368,1.456,.644,.145,'shadow')
@@ -201,8 +233,13 @@ def lorry():
         for z in (-1.094,.429,1.793,3.24):
             m.box(s*1.232,1.04,z,.071,.649,.108,'rust')
             m.box(s*1.268,1.087,z,.076,.122,.157,'metal')
-    m.hull(0,-2.309,2.329,2.24,2.899)
-    m.hull(0,1.091,2.35,4.509,1.2)
+    m.hull(0,0,1.596,6.364,.476,.433)
+    m.hull(0,.042,2.364,6.611,.307,.91)
+    m.hull(0,-2.333,2.348,2.098,.998,.717)
+    m.hull(0,-1.559,2.311,.41,1.055,1.689)
+    m.hull(0,-2.282,2.393,2.028,.135,2.831)
+    m.hull(0,-3.404,2.489,.233,.264,.493)
+    for s in (-1,1):m.hull(s*.939,.064,.399,1.804,.464,.466)
     m.hull(0,3.314,2.427,.137,.468,1.199)
     for s in (-1,1):m.hull(s*1.173,1.08,.131,4.454,.481,1.2)
     m.info['deck']=1.219

@@ -167,6 +167,7 @@ struct MeshInspection {
     int placements(int area,const string &path) {
         WorldState bits(0x3fff,area);
         bits.liftTravel=44;
+        auto game=std::make_unique<Game>();
         std::ifstream rows(path);
         if(!rows)throw std::runtime_error("Missing geometry checks "+path);
         int failed=0,cases=0,walks=0,solid=0,gaps=0,racks=0,points=0,street=0;
@@ -232,10 +233,22 @@ struct MeshInspection {
                 else throw std::runtime_error("Unknown test "+kind);
                 visit(a,b,a,[&](auto &group){group.push_back(int(rays.size()));});
                 rays.push_back({kind,a,b-a});
+                const auto expected=[&](float loss) {
+                    if(sheet)return loss>0 && loss<1;
+                    if(cover)return loss>=1;
+                    return prop ? loss==0 : loss<1;
+                };
                 for(int pass=0;pass<2;++pass) {
-                    const float loss=Ray{u,v,a.y,b.y}.loss(bits);
-                    check(sheet ? loss>0 && loss<1 : cover ? loss>=1 : prop ? loss==0 : loss<1,
-                          "collision "+kind,a);
+                    const Ray ray{u,v,a.y,b.y};
+                    check(expected(ray.loss(bits)),"collision "+kind,a);
+                    // A clear sightline must also be free of impact marks.
+                    // Fire a zero-drop pulse along the same segment so glass
+                    // can register a surface without stopping the shot.
+                    if(prop) {
+                        const auto shot=game->sweep(0,ray,{},bits,Game::NoTarget);
+                        check((shot.trail.kind==Fx::Surface)==(sheet || cover) && expected(shot.loss),
+                              "projectile "+kind,a);
+                    }
                     std::swap(u,v);
                 }
             }

@@ -23,7 +23,9 @@ inline constexpr Walk city[]={
     {2, {109,390}}, // South heat gate to Ambulance yard
     {23, {-224,-379}}, // Coach approach to Tram works
     {22, {-124,-361}}, // Pathology lane to Terminus mews
-    {18, {-64,-387}}, // Ambulance approach to Refrigeration yard
+    // Pass Pathology and follow the delivery lane. Crossing Central Line
+    // here would put the detour in view of the patrol outside the ward.
+    {18, {104,-318}}, // Ambulance approach to Refrigeration yard
     {18, {297,-88}}, // Bailiffs’ bend to Refrigeration yard
     {20, {-202,-176}, {-273,-223}}, // Inspection lane to Valve store
     {23, {-238,-98}}, // Library steps to Tram works

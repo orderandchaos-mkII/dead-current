@@ -55,6 +55,9 @@ for(const [id,m] of Object.entries(models)){
   if(m.hinge)assert.ok(m.parts.lid?.length&&m.parts.boot?.length,id)
   for(const [x,z,w,d,h,y] of m.boxes)
     assert.ok([x,z,w,d,h,y].every(Number.isFinite)&&Math.min(w,d,h)>0,id+' collision volume')
+  // Without this opt-in the exporter silently replaces even authored
+  // vehicle hulls with a roof-high block extending out to the mirrors.
+  if(m.group==='fleet')assert.equal(m.cover,true,id+' must export its collision shapes')
   if(m.cover){
     assert.ok(m.boxes.length,id+' has no cover')
     const stairs=m.stairs||[]

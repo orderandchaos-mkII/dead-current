@@ -136,6 +136,30 @@ fn street_checks(data: &mut String, id: &str, origin: Vec2, angle: f32, base: f3
             across("sheet",0.,0.32,1.12,1.12,0.);
             across("gap",0.,1.69,1.12,1.12,0.);
         }
+        "saloon-86" => {
+            // A crouched shot can clear the bonnet or skim the wing.
+            // Check both against the rendered car at its actual street angle.
+            across("gap",0.,-1.52,1.15,1.12,0.);
+            across("gap",0.99,-1.53,1.15,0.,0.65);
+            across("cover",0.,-1.52,0.84,1.12,0.);
+            across("sheet",0.,-0.31,1.25,1.12,0.);
+            across("cover",0.,0.026,1.25,1.12,0.);
+            across("sheet",0.,0.38,1.25,1.12,0.);
+            across("sheet",0.,0.,1.25,0.,1.43);
+            across("cover",0.,0.12,1.55,1.12,0.);
+        }
+        "line-van" => {
+            across("sheet",0.,-1.27,1.61,1.13,0.);
+            across("cover",0.,0.43,1.61,1.13,0.);
+            across("gap",0.,-2.13,1.89,1.13,0.);
+            across("gap",0.,0.,2.46,1.13,0.);
+        }
+        "flatbed" => {
+            across("sheet",0.,-2.57,2.18,1.32,0.);
+            across("cover",0.,-2.57,1.43,1.32,0.);
+            across("cover",0.,0.31,1.42,1.32,0.);
+            across("gap",0.,0.31,1.79,1.32,0.);
+        }
         "van" => {
             across("sheet",0.,1.17,1.62,1.21,0.);
             across("cover",0.,-1.17,1.62,1.21,0.);

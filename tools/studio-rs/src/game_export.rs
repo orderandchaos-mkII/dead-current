@@ -1186,13 +1186,18 @@ fn fitting(blocks:&mut Vec<CollBlock>,id:&str,origin:glam::Vec2,r:crate::footpri
     }
 }
 
-/// Exact oriented-box staircase decomposition matching `tools/districts/bake.cjs` `hull()`!
-/// Keeps thin rotated walls & vehicles razor-accurate without sealing nearby doorways!
-fn emit_hull(blocks: &mut Vec<CollBlock>, cx: f32, cz: f32, angle: f32, w: f32, d: f32, h: f32, y: f32, sheet: i32) {
-    emit_slices(blocks,cx,cz,angle,w,d,h,y,sheet,0.16)
+// Tight passages retain the original axis-aligned clearance budget. On
+// vehicles the tolerance is measured perpendicular to the bodywork.
+enum SliceLimit {
+    Axis(f32),
+    Face(f32),
 }
 
-fn emit_slices(blocks:&mut Vec<CollBlock>,cx:f32,cz:f32,angle:f32,w:f32,d:f32,h:f32,y:f32,sheet:i32,limit:f32) {
+fn emit_hull(blocks: &mut Vec<CollBlock>, cx: f32, cz: f32, angle: f32, w: f32, d: f32, h: f32, y: f32, sheet: i32) {
+    emit_slices(blocks,cx,cz,angle,w,d,h,y,sheet,SliceLimit::Axis(0.16))
+}
+
+fn emit_slices(blocks:&mut Vec<CollBlock>,cx:f32,cz:f32,angle:f32,w:f32,d:f32,h:f32,y:f32,sheet:i32,limit:SliceLimit) {
     let s = angle.sin().abs();
     let c = angle.cos().abs();
     if s * c < 0.00001 {
@@ -1216,7 +1221,10 @@ fn emit_slices(blocks:&mut Vec<CollBlock>,cx:f32,cz:f32,angle:f32,w:f32,d:f32,h:
     let mut cuts = [poly[0][0], poly[1][0], poly[2][0], poly[3][0]];
     cuts.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let min_dim = w.min(d);
-    let precision = limit.min(if min_dim > 2.0 {0.16} else { (min_dim*0.18).clamp(0.044,0.09) });
+    let precision = match limit {
+        SliceLimit::Axis(cap) => cap.min(if min_dim > 2.0 {0.16} else { (min_dim*0.18).clamp(0.044,0.09) }),
+        SliceLimit::Face(cap) => cap,
+    };
     for k in 1..4 {
         let l = cuts[k - 1];
         let r = cuts[k];
@@ -1240,7 +1248,14 @@ fn emit_slices(blocks:&mut Vec<CollBlock>,cx:f32,cz:f32,angle:f32,w:f32,d:f32,h:
         let e0 = edges[0];
         let e1 = edges[1];
         let max_slope = e0.2.abs().max(e1.2.abs());
-        let count = (((r - l) * max_slope / precision).ceil() as usize).clamp(1, 256);
+        // A near-vertical edge can travel metres along one axis while
+        // advancing only millimetres across the panel. Project the span
+        // onto its unit normal to avoid hundreds of overlapping slivers.
+        let rate = match limit {
+            SliceLimit::Axis(_) => max_slope,
+            SliceLimit::Face(_) => max_slope / max_slope.hypot(1.),
+        };
+        let count = (((r - l) * rate / precision).ceil() as usize).clamp(1, 256);
         let step = (r - l) / count as f32;
         for i in 0..count {
             let a = l + (i as f32 + 0.5) * step;
@@ -1276,7 +1291,7 @@ fn emit_wall_segment(blocks: &mut Vec<CollBlock>, ax: f32, az: f32, bx: f32, bz:
         let r=(len+q.a.distance(q.b))*0.5+1.;
         ((q.a+q.b)*0.5).distance_squared(glam::vec2(cx,cz))<=r*r
     });
-    emit_slices(blocks, cx, cz, angle, thick, len, h, 0.0, sheet, if close{0.014}else{0.16});
+    emit_slices(blocks, cx, cz, angle, thick, len, h, 0.0, sheet, SliceLimit::Axis(if close{0.014}else{0.16}));
 }
 
 fn point_inside_building(b: &SolvedBuilding, wx: f32, wz: f32, pad: f32) -> bool {
@@ -2442,7 +2457,11 @@ fn build_layout(scene: &Scene, solved: &SolvedScene, plots:Option<&plots::Plots>
                 let tag=if full_size {sheet} else {sheet.max(0.)};
                 // A long seat on a slightly diagonal street must not round
                 // out into the narrow footway between the uprights.
-                let limit=if id=="shelter" && base<1.88 {0.014}else{0.16};
+                let limit=match id {
+                    "saloon-86" | "line-van" | "flatbed" => SliceLimit::Face(0.04),
+                    "shelter" if base<1.88 => SliceLimit::Axis(0.014),
+                    _ => SliceLimit::Axis(0.16),
+                };
                 emit_slices(&mut blocks,c.x,c.y,angle,w*scale,d*scale,height*scale,
                     base*scale,tag as i32,limit);
             }
